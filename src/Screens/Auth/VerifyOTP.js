@@ -1,0 +1,258 @@
+import {
+  Image,
+  Keyboard,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
+} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  CodeField,
+  Cursor,
+  useBlurOnFulfill,
+  useClearByFocusCell,
+} from 'react-native-confirmation-code-field';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { goBack, navigate } from '../../Helpers';
+import { CONST, ICONS } from '../../Config';
+import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { Button, Header } from '../../Components/Common';
+import { i18nKeys } from '../../i18n/locales/keys';
+
+const VerifyOTP = () => {
+  const { t } = useTranslation();
+  const [value, setValue] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [timer, setTimer] = useState(60);
+  const [isResendActive, setIsResendActive] = useState(false);
+
+  const ref = useBlurOnFulfill({ value, cellCount: 4 });
+  const [props, getCellOnLayoutHandler] = useClearByFocusCell({
+    value,
+    setValue,
+  });
+
+  useEffect(() => {
+    let interval = null;
+    if (timer > 0) {
+      interval = setInterval(() => {
+        setTimer(prev => prev - 1);
+      }, 1000);
+    } else {
+      setIsResendActive(true);
+    }
+    return () => clearInterval(interval);
+  }, [timer]);
+
+  const handleVerify = () => {
+    Keyboard.dismiss();
+    if (value.length < 4) return;
+    setLoading(true);
+    navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE);
+  };
+
+  const handleResend = () => {
+    if (!isResendActive) return;
+    setTimer(60);
+    setIsResendActive(false);
+  };
+
+  const formatTime = seconds => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs
+      .toString()
+      .padStart(2, '0')}`;
+  };
+  return (
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <SafeAreaView style={styles.safeView}>
+        <View style={styles.container}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={goBack}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={ICONS.BACK_BLUE}
+              resizeMode="cover"
+              style={styles.backArrowCircle}
+            />
+          </TouchableOpacity>
+
+          <Header
+            title={t(i18nKeys.TEXTS.VERIFICATION_CODE)}
+            subtitle={t(i18nKeys.TEXTS.OTP_TITLE)}
+          />
+
+          <View style={styles.formContainer}>
+            <Text style={styles.otpLabel}>{t(i18nKeys.LABELS.OTP)}</Text>
+            <CodeField
+              ref={ref}
+              {...props}
+              value={value}
+              onChangeText={text => {
+                const numericText = text.replace(/[^0-9]/g, '').slice(0, 4);
+                setValue(numericText);
+              }}
+              cellCount={4}
+              rootStyle={styles.codeFieldRoot}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              renderCell={({ index, symbol, isFocused }) => (
+                <View
+                  key={index}
+                  onLayout={getCellOnLayoutHandler(index)}
+                  style={[styles.cellRoot, isFocused && styles.focusCell]}
+                >
+                  <Text style={styles.cellText}>
+                    {symbol || (isFocused ? <Cursor /> : '-')}
+                  </Text>
+                </View>
+              )}
+            />
+
+            <View style={styles.resendContainer}>
+              <TouchableOpacity
+                onPress={handleResend}
+                disabled={!isResendActive}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.resendText,
+                    !isResendActive && styles.resendTextDisabled,
+                  ]}
+                >
+                  {t(i18nKeys.BUTTONS.RESEND_CODE)}
+                </Text>
+              </TouchableOpacity>
+              <Text style={styles.timerText}>{formatTime(timer)}</Text>
+            </View>
+          </View>
+
+          <View style={styles.footerContainer}>
+            <Button
+              title={
+                loading
+                  ? t(i18nKeys.BUTTONS.VERIFYING)
+                  : t(i18nKeys.BUTTONS.VERIFY_NOW)
+              }
+              loading={loading}
+              onPress={handleVerify}
+              disabled={value.length < 4}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
+  );
+};
+
+export default VerifyOTP;
+
+const styles = StyleSheet.create({
+  safeView: {
+    flex: 1,
+    backgroundColor: COLORS.BACKGROUND,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: METRICS.ms(24),
+    paddingVertical: METRICS.ms(12),
+  },
+  backButton: {
+    marginBottom: METRICS.ms(30),
+  },
+  backArrowCircle: {
+    width: METRICS.s(40),
+    height: METRICS.s(40),
+    borderRadius: METRICS.s(20),
+    backgroundColor: COLORS.PRIMARY,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backArrowText: {
+    color: COLORS.WHITE,
+    fontSize: Typography.fontSizes.fs18 || 18,
+    fontWeight: 'bold',
+  },
+  headerContainer: {
+    alignItems: 'center',
+    marginBottom: METRICS.ms(30),
+  },
+  title: {
+    fontSize: Typography.fontSizes.fs20,
+    color: COLORS.TEXT_DARK,
+    marginBottom: METRICS.ms(8),
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+  },
+  subtitle: {
+    fontSize: Typography.fontSizes.fs13,
+    color: COLORS.TEXT_MUTED,
+    textAlign: 'center',
+    lineHeight: METRICS.ms(18),
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    paddingHorizontal: METRICS.ms(10),
+  },
+  formContainer: {
+    width: '100%',
+    marginBottom: METRICS.ms(30),
+  },
+  otpLabel: {
+    fontSize: Typography.fontSizes.fs12,
+    color: COLORS.TEXT_MUTED,
+    marginBottom: METRICS.ms(10),
+    fontFamily: Typography.fontFamily.Primary.Medium,
+  },
+  codeFieldRoot: {
+    marginVertical: METRICS.ms(10),
+    justifyContent: 'space-between',
+  },
+  cellRoot: {
+    width: METRICS.s(65),
+    height: METRICS.s(50),
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.BORDER,
+    backgroundColor: 'transparent',
+  },
+  focusCell: {
+    borderBottomColor: COLORS.PRIMARY,
+  },
+  cellText: {
+    color: COLORS.TEXT_DARK,
+    fontSize: Typography.fontSizes.fs20,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    textAlign: 'center',
+  },
+  resendContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: METRICS.ms(20),
+  },
+  resendText: {
+    color: COLORS.PRIMARY,
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+  },
+  resendTextDisabled: {
+    color: COLORS.TEXT_LIGHT,
+  },
+  timerText: {
+    color: COLORS.TEXT_MUTED,
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    marginLeft: METRICS.ms(4),
+  },
+  footerContainer: {
+    width: '100%',
+    alignItems: 'center',
+    marginVertical: METRICS.ms(20),
+  },
+});

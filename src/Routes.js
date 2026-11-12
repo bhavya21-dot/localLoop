@@ -1,0 +1,97 @@
+import { Image, ImageBackground, StyleSheet, View } from 'react-native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { Login, VerifyOTP, CompleteProfile } from './Screens/Auth';
+import { Dashboard, Placeholder } from './Screens/Dashboard';
+import { Profile, EditProfile, ChangePhone } from './Screens/Profile';
+import { CONST, IMAGES } from './Config';
+import { navigationRef } from './Helpers';
+import { TabBar } from './Components/Common';
+
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+const Root = createNativeStackNavigator();
+
+const AuthStack = () => (
+  <Stack.Navigator
+    screenOptions={{
+      headerShown: false,
+      contentStyle: { backgroundColor: 'transparent' },
+    }}
+  >
+    <Stack.Screen name={CONST.SCREENS.AUTH.LOGIN} component={Login} />
+    <Stack.Screen name={CONST.SCREENS.AUTH.VERIFY_OTP} component={VerifyOTP} />
+    <Stack.Screen
+      name={CONST.SCREENS.AUTH.COMPLETE_PROFILE}
+      component={CompleteProfile}
+    />
+  </Stack.Navigator>
+);
+
+const BottomTabs = () => (
+  <Tab.Navigator
+    screenOptions={{ headerShown: false }}
+    tabBar={props => <TabBar {...props} />}
+  >
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.HOME} component={Dashboard} />
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.DEALS} component={Placeholder} />
+    <Tab.Screen name="Add" component={Placeholder} />
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.CHAT} component={Placeholder} />
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.PROFILE} component={Profile} />
+  </Tab.Navigator>
+);
+
+const NavigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: 'transparent' },
+};
+
+const Routes = () => {
+  return (
+    <ImageBackground
+      source={IMAGES.MAIN_BG}
+      style={styles.container}
+      resizeMode="cover"
+    >
+      <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
+        <Root.Navigator
+          initialRouteName={CONST.SCREENS.MAIN}
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          <Root.Screen
+            name={CONST.SCREENS.AUTHENTICATION}
+            component={AuthStack}
+          />
+          <Root.Screen name={CONST.SCREENS.MAIN} component={BottomTabs} />
+
+          {/* Other Screens */}
+
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.EDIT_PROFILE}
+            component={EditProfile}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.CHANGE_NUMBER}
+            component={ChangePhone}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.AUTH.VERIFY_OTP}
+            component={VerifyOTP}
+          />
+        </Root.Navigator>
+      </NavigationContainer>
+    </ImageBackground>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+export default Routes;

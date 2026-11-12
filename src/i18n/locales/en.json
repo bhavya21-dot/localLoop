@@ -1,0 +1,68 @@
+{
+  "tabs": {
+    "home": "Home",
+    "deals": "Deals",
+    "chat": "Chat",
+    "profile": "Profile"
+  },
+  "headers": {
+    "profile": "Profile",
+    "editProfile": "Edit Profile"
+  },
+  "labels": {
+    "email": "Email ID",
+    "phone": "Phone Number",
+    "fullName": "Full Name",
+    "district": "District",
+    "otp": "OTP",
+    "myPosts": "My Posts",
+    "businessDeals": "My Business &\n Deals",
+    "helpSupport": "Help and\n Support",
+    "notifications": "Notifications",
+    "deleteAccount": "Delete Account",
+    "logout": "Logout"
+  },
+  "placeholders": {
+    "phoneNumber": "Enter Your Phone Number",
+    "fullName": "Enter your full name",
+    "email": "Enter your email ID",
+    "district": "Select your district"
+  },
+  "buttonTexts": {
+    "continue": "Continue",
+    "loggingIn": "Logging In...",
+    "verify": "Verify Now",
+    "verifying": "Verifying...",
+    "continueAsGuest": "Continue as a Guest",
+    "done": "Done",
+    "resendCode": "Resend Code",
+    "save": "Save",
+    "saving": "Saving..."
+  },
+  "texts": {
+    "joinapp": "Join Local Loop",
+    "rememberMe": "Remember Me",
+    "agreement": "I Agree with the ",
+    "tandc": "Terms and Conditions",
+    "and": "and ",
+    "privacyPolicy": "Privacy Policy",
+    "disclaimer": "Your number is never shared with other users",
+    "subtitle": "Use your phone number to get started.\nWe use this to keep the community safe and local. No Spam. No ads.",
+    "agreementCheck": "You must agree to the terms and conditions to proceed",
+    "verificationCode": "Verification Code",
+    "otpTitle": "Please enter the OTP received via SMS on the phone number you have provided.",
+    "completeProfile": "Complete your profile",
+    "completeProfileSubtitle": "Just one more step to join your local community",
+    "changeNumber": "Change Phone Number",
+    "changeNumberSubtitle": "We will send OTP via phone number\n which you have provided",
+    "appVersion": "App Version:"
+  },
+  "error": {
+    "noPhone": "Please enter a phone number to continue",
+    "invalidPhone": "Please enter a valid phone number for {{countryCode}}",
+    "districtValidation": "Please select a district",
+    "fullNameError": "Please enter your full name",
+    "emailError": "Please enter your email address",
+    "validateEmail": "Please enter a valid email address"
+  }
+}

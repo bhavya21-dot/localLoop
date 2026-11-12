@@ -1,0 +1,176 @@
+import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import React from 'react';
+import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
+import { CONST, ICONS } from '../../Config';
+import { navigate } from '../../Helpers';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const TAB_ICONS = {
+  Home: {
+    active: ICONS.HOME_SELECTED,
+    inactive: ICONS.HOME,
+  },
+  Deals: {
+    active: ICONS.DEALS_SELECTED,
+    inactive: ICONS.DEALS,
+  },
+  Add: {
+    icon: ICONS.BOTTOM_BAR_ADD,
+  },
+  Chat: {
+    active: ICONS.CHAT_SELECTED,
+    inactive: ICONS.CHAT,
+  },
+  Profile: {
+    active: ICONS.PROFILE_SELECTED,
+    inactive: ICONS.PROFILE,
+  },
+};
+
+const TabBar = ({ state, navigation }) => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, METRICS.ms(8)) },
+      ]}
+    >
+      <TouchableOpacity
+        style={styles.centerButtonWrapper}
+        activeOpacity={0.8}
+        onPress={() => navigate(CONST.SCREENS.DASHBOARD.ADD)}
+      >
+        <View style={styles.centerButtonCircle}>
+          <Image
+            source={TAB_ICONS.Add.icon}
+            resizeMode="contain"
+            style={styles.centerIcon}
+          />
+        </View>
+      </TouchableOpacity>
+
+      <View style={styles.tabItemsContainer}>
+        {state.routes.map((route, index) => {
+          const isSelected = state.index === index;
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+
+            if (!isSelected && !event.defaultPrevented) {
+              navigate(route.name);
+            }
+          };
+
+          const isCenter = route.name === 'Add';
+          if (isCenter) {
+            return <View key={route.key} style={styles.emptySpace} />;
+          }
+
+          const iconSource = isSelected
+            ? TAB_ICONS[route.name]?.active
+            : TAB_ICONS[route.name]?.inactive;
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isSelected ? { selected: true } : {}}
+              onPress={onPress}
+              style={styles.tabButton}
+              activeOpacity={0.8}
+            >
+              {iconSource && (
+                <Image
+                  source={iconSource}
+                  resizeMode="contain"
+                  style={styles.tabIcon}
+                />
+              )}
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: isSelected ? COLORS.PRIMARY : COLORS.TEXT_MUTED },
+                ]}
+              >
+                {route.name}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
+
+export default TabBar;
+
+const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: COLORS.WHITE,
+    borderTopLeftRadius: METRICS.ms(20),
+    borderTopRightRadius: METRICS.ms(20),
+    shadowColor: COLORS.BLACK,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 10,
+  },
+  tabItemsContainer: {
+    flexDirection: 'row',
+    height: METRICS.s(60),
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: METRICS.ms(10),
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: METRICS.ms(4),
+  },
+  tabIcon: {
+    width: METRICS.s(20),
+    height: METRICS.s(20),
+    marginBottom: METRICS.ms(2),
+  },
+  tabLabel: {
+    fontSize: Typography.fontSizes.fs10,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+  },
+  emptySpace: {
+    flex: 1,
+  },
+  centerButtonWrapper: {
+    position: 'absolute',
+    top: METRICS.s(-28),
+    left: '50%',
+    transform: [{ translateX: METRICS.s(-28) }],
+    zIndex: 10,
+  },
+  centerButtonCircle: {
+    width: METRICS.s(60),
+    height: METRICS.s(60),
+    alignItems: 'center',
+    borderWidth: METRICS.ms(2),
+    borderColor: COLORS.WHITE,
+    borderRadius: 999,
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  centerIcon: {
+    width: '100%',
+    height: '100%',
+    //tintColor: COLORS.WHITE,
+  },
+});
