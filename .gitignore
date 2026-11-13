@@ -76,4 +76,6 @@ yarn-error.log
 
 # Environemnt Variables
 .env
+keys*.json
 src/Assets
+ios/tmp.xcconfig

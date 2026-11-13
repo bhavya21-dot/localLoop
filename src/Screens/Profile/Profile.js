@@ -52,7 +52,7 @@ const Profile = () => {
       id: '4',
       title: t(i18nKeys.LABELS.HELP_SUPPORT),
       icon: ICONS.HELP_SUPPORT,
-      onPress: () => {},
+      onPress: () => navigate(CONST.SCREENS.PROFILE.HELP_SUPPORT),
     },
     {
       id: '5',

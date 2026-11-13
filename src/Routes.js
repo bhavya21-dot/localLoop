@@ -4,7 +4,12 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { Login, VerifyOTP, CompleteProfile } from './Screens/Auth';
 import { Dashboard, Placeholder } from './Screens/Dashboard';
-import { Profile, EditProfile, ChangePhone } from './Screens/Profile';
+import {
+  Profile,
+  EditProfile,
+  ChangePhone,
+  HelpAndSupport,
+} from './Screens/Profile';
 import { CONST, IMAGES } from './Config';
 import { navigationRef } from './Helpers';
 import { TabBar } from './Components/Common';
@@ -77,6 +82,10 @@ const Routes = () => {
           <Root.Screen
             name={CONST.SCREENS.PROFILE.CHANGE_NUMBER}
             component={ChangePhone}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.HELP_SUPPORT}
+            component={HelpAndSupport}
           />
           <Root.Screen
             name={CONST.SCREENS.AUTH.VERIFY_OTP}

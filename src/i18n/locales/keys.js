@@ -8,6 +8,7 @@ export const i18nKeys = {
   HEADERS: {
     PROFILE: 'headers:profile',
     EDIT_PROFILE: 'headers:editProfile',
+    HELP_SUPPORT: 'headers:helpAndSupport',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -39,8 +40,11 @@ export const i18nKeys = {
     RESEND_CODE: 'buttonTexts:resendCode',
     SAVE: 'buttonTexts:save',
     SAVING: 'buttonTexts:saving',
+    CONTACT_US: 'buttonTexts:contactUs',
+    EMAIL_US: 'buttonTexts:emailUs',
   },
   TEXTS: {
+    BRAND: 'texts:localLoop',
     JOIN: 'texts:joinapp',
     REMEMBER_ME: 'texts:rememberMe',
     AGREEMENT: 'texts:agreement',
@@ -56,6 +60,10 @@ export const i18nKeys = {
     COMPLETE_PROFILE_SUBTITLE: 'texts:completeProfileSubtitle',
     CHANGE_NUMBER: 'texts:changeNumber',
     CHANGE_NUMBER_SUB: 'texts:changeNumberSubtitle',
+    GREETING: 'texts:greeting',
+    GREETING_SUB: 'texts:greetingSub',
+    GREETING_SUB2: 'texts:gretingSub2',
+    BODY: 'texts:body',
     APP_VERSION: 'texts:appVersion',
   },
   ERROR: {

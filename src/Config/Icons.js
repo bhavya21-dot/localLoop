@@ -34,6 +34,8 @@ export const ICONS = {
   TOGGLE_ON: require('../Assets/Icons/toggleOn.png'),
   DELETE_ACCOUNT_MODAL: require('../Assets/Icons/deleteAccountModal.png'),
   LOGOUT_MODAL: require('../Assets/Icons/logoutModal.png'),
+  CALL_SUPPORT: require('../Assets/Icons/call_support.png'),
+  EMAIL_SUPPORT: require('../Assets/Icons/email_support.png'),
 };
 
 export const IMAGES = {
@@ -42,4 +44,5 @@ export const IMAGES = {
   LOGIN_LOGO: require('../Assets/Images/loginlogo.png'),
   BUTTON_BG: require('../Assets/Images/Receivebubble.png'),
   PROFILE_BG: require('../Assets/Images/ProfileBg.png'),
+  SUPPORT_PLACEHOLDER: require('../Assets/Images/support.png'),
 };

@@ -7,7 +7,8 @@
   },
   "headers": {
     "profile": "Profile",
-    "editProfile": "Edit Profile"
+    "editProfile": "Edit Profile",
+    "helpAndSupport": "Help And Support"
   },
   "labels": {
     "email": "Email ID",
@@ -37,9 +38,12 @@
     "done": "Done",
     "resendCode": "Resend Code",
     "save": "Save",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "contactUs": "Contact Us",
+    "emailUs": "Email Us"
   },
   "texts": {
+    "localLoop": "Local Loop",
     "joinapp": "Join Local Loop",
     "rememberMe": "Remember Me",
     "agreement": "I Agree with the ",
@@ -55,6 +59,10 @@
     "completeProfileSubtitle": "Just one more step to join your local community",
     "changeNumber": "Change Phone Number",
     "changeNumberSubtitle": "We will send OTP via phone number\n which you have provided",
+    "greeting": "💙 We’re Here for You!",
+    "greetingSub": "Have a question, idea, or want to share your journey with",
+    "gretingSub2": "We’d love to hear from you! 💙",
+    "body": "Your feedback helps us improve and build a stronger community for everyone living on a clean area. We’ll do our best to respond as soon as possible. Until then, stay connected, stay healthy, and keep inspiring others one share at a time!",
     "appVersion": "App Version:"
   },
   "error": {
