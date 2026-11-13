@@ -2,8 +2,27 @@ import { Animated, StyleSheet, View, Image } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { IMAGES } from '../Config';
 import { COLORS, METRICS } from '../Config/AppStyling';
+import { useDispatch, useSelector } from 'react-redux';
+import { refreshTokenRequest } from '../Redux/Slices/AuthSlice';
+import { GLOBAL } from '../Helpers';
 
 const Splash = ({ onFinish }) => {
+  const dispatch = useDispatch();
+  const { refreshRes } = useSelector(state => state.auth);
+
+  useEffect(() => {
+    dispatch(refreshTokenRequest());
+  }, [dispatch]);
+
+  // useEffect(() => {
+  //   const getRefreshToken = () => {
+  //     if (!refreshRes) return;
+
+  //     const { response, status } = refreshRes;
+  //     console.log('Refresh from Global: ', GLOBAL.refreshToken);
+  //   };
+  //   getRefreshToken();
+  // });
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 

@@ -20,11 +20,11 @@ export const CONST = {
     MAIN: 'Main',
     AUTHENTICATION: 'Auth',
   },
-  IS_DEVELOPING_MODE: true,
   IS_TESTDATA: 1,
-  BASE_URL: {
-    DEV: 'http://192.168.1.225:9591',
-    PRODUCTION: 'https://api.localloop.co',
-  },
   TIMEOUT: 15000,
+  RESPONSES: {
+    NULL: 'NULL',
+    SUCCESS: 'SUCCESS',
+    FAILED: 'FAILED',
+  },
 };

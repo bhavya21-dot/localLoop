@@ -1,4 +1,6 @@
 export { validatePhone, validateEmail } from './phoneValidation';
+export { GLOBAL } from './Global';
+export { storage, reduxStorage } from './Storage';
 export {
   goBack,
   navigate,

@@ -1,4 +1,5 @@
 import {
+  Alert,
   Image,
   Keyboard,
   StyleSheet,
@@ -21,9 +22,17 @@ import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { useDispatch, useSelector } from 'react-redux';
+import { otpRequest, resendOtpRequest } from '../../Redux/Slices/AuthSlice';
 
-const VerifyOTP = () => {
+const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+
+  const { phoneNumber, countryCode } = route.params || {};
+  const { resendOtpRes, otpRes } = useSelector(state => state.auth);
+
+  // Screen States
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(60);
@@ -47,17 +56,59 @@ const VerifyOTP = () => {
     return () => clearInterval(interval);
   }, [timer]);
 
+  useEffect(() => {
+    const checkResend = () => {
+      if (!resendOtpRes) return;
+
+      const { response, status } = resendOtpRes;
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        setTimer(60);
+        setIsResendActive(false);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        Alert.alert('Something went wrong', response);
+      }
+    };
+    checkResend();
+  }, [resendOtpRes]);
+
+  useEffect(() => {
+    const checkOtp = () => {
+      if (!otpRes) return;
+
+      const { response, status } = otpRes;
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        setLoading(false);
+        navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        setLoading(false);
+        const message =
+          typeof response === 'string'
+            ? response
+            : response?.message ||
+              response?.error ||
+              'OTP verification failed. Please try again.';
+        Alert.alert('Something went wrong', message);
+      }
+    };
+    checkOtp();
+  }, [otpRes]);
+
   const handleVerify = () => {
     Keyboard.dismiss();
     if (value.length < 4) return;
     setLoading(true);
-    navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE);
+    const formData = new FormData();
+    formData.append('otp_type', 'phone');
+    formData.append('otp_code', value);
+    console.log('FormData', formData);
+    dispatch(otpRequest(formData));
   };
 
   const handleResend = () => {
     if (!isResendActive) return;
-    setTimer(60);
-    setIsResendActive(false);
+    dispatch(resendOtpRequest());
   };
 
   const formatTime = seconds => {

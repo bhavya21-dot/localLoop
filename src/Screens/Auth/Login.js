@@ -7,8 +7,9 @@ import {
   TouchableOpacity,
   View,
   TouchableWithoutFeedback,
+  Alert,
 } from 'react-native';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { WebView } from 'react-native-webview';
 import { Button, Header, Input } from '../../Components/Common';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,11 +17,18 @@ import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useTranslation } from 'react-i18next';
-import { navigate, validatePhone } from '../../Helpers';
+import { navigate, reduxStorage, storage, validatePhone } from '../../Helpers';
 import { useFocusEffect } from '@react-navigation/native';
+import { useDispatch, useSelector } from 'react-redux';
+import { loginRequest, setToken } from '../../Redux/Slices/AuthSlice';
 
 const Login = () => {
   const { t } = useTranslation();
+
+  const { loginRes, userToken } = useSelector(state => state.auth);
+  const dispatch = useDispatch();
+
+  // Screen States
   const [phoneNumber, setPhoneNumber] = useState('');
   const [countryCode, setCountryCode] = useState('IN');
   const [callingCode, setCallingCode] = useState('91');
@@ -36,6 +44,32 @@ const Login = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [webViewUrl, setWebViewUrl] = useState('');
   const [webViewTitle, setWebViewTitle] = useState('');
+
+  useEffect(() => {
+    if (!loginRes) return;
+
+    const { response, status } = loginRes;
+    const userData = response?.data;
+
+    if (status === CONST.RESPONSES.NULL) {
+      setLoading(true);
+    }
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      // if (rememberMe && response?.token) {
+      //   reduxStorage.setItem('user-token', response?.token);
+      // }
+      setLoading(false);
+      navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+        phoneNumber: userData?.phone_number,
+        countryCode: userData?.country_code,
+      });
+    }
+    if (status === CONST.RESPONSES.FAILED) {
+      setLoading(false);
+      Alert.alert('Something went wrong', response?.message);
+    }
+  }, [loginRes, rememberMe, dispatch, navigate]);
 
   useFocusEffect(
     useCallback(() => {
@@ -58,29 +92,35 @@ const Login = () => {
     Keyboard.dismiss();
     const validation = validatePhone(countryCode, phoneNumber);
 
-    // if (!phoneNumber) {
-    //   setHasError(true);
-    //   setErrorMsg(t(i18nKeys.ERROR.NO_PHONE));
-    //   return;
-    // }
+    if (!phoneNumber) {
+      setHasError(true);
+      setErrorMsg(t(i18nKeys.ERROR.NO_PHONE));
+      return;
+    }
 
-    // if (!validation.isValid) {
-    //   setHasError(true);
-    //   setErrorMsg(
-    //     t(i18nKeys.ERROR.INVALID_PHONE, { countryCode: countryCode }),
-    //   );
-    //   return;
-    // }
-    // if (!agreed) {
-    //   setAgreedError(true);
-    //   return;
-    // }
+    if (!validation.isValid) {
+      setHasError(true);
+      setErrorMsg(
+        t(i18nKeys.ERROR.INVALID_PHONE, { countryCode: countryCode }),
+      );
+      return;
+    }
+    if (!agreed) {
+      setAgreedError(true);
+      return;
+    }
 
     setErrorMsg('');
     setHasError(false);
     setAgreedError(false);
     setLoading(true);
-    navigate(CONST.SCREENS.AUTH.VERIFY_OTP);
+
+    const formData = new FormData();
+    formData.append('country_code', '+91');
+    formData.append('phone_number', phoneNumber);
+    formData.append('step', '1');
+
+    dispatch(loginRequest(formData));
   };
 
   const handleSelectCountry = country => {

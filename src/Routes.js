@@ -11,8 +11,11 @@ import {
   HelpAndSupport,
 } from './Screens/Profile';
 import { CONST, IMAGES } from './Config';
-import { navigationRef } from './Helpers';
+import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
 import { TabBar } from './Components/Common';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setToken } from './Redux/Slices/AuthSlice';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -53,6 +56,23 @@ const NavigationTheme = {
 };
 
 const Routes = () => {
+  const [authToken, setAuthToken] = useState(null);
+  const dispatch = useDispatch();
+  useEffect(() => {
+    const checkToken = async () => {
+      try {
+        const savedToken = await reduxStorage.getItem('user-token');
+        if (savedToken) {
+          dispatch(setToken(savedToken));
+          setAuthToken(savedToken);
+          GLOBAL.userToken = savedToken;
+        }
+      } catch (error) {
+        console.log('Error verifying token: ', error);
+      }
+    };
+    checkToken();
+  }, [dispatch]);
   return (
     <ImageBackground
       source={IMAGES.MAIN_BG}
@@ -61,7 +81,9 @@ const Routes = () => {
     >
       <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
         <Root.Navigator
-          initialRouteName={CONST.SCREENS.MAIN}
+          initialRouteName={
+            authToken ? CONST.SCREENS.MAIN : CONST.SCREENS.AUTHENTICATION
+          }
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: 'transparent' },
