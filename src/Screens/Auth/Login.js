@@ -22,10 +22,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginRequest, setToken } from '../../Redux/Slices/AuthSlice';
 
-const Login = () => {
+const Login = ({ navigation }) => {
   const { t } = useTranslation();
 
-  const { loginRes, userToken } = useSelector(state => state.auth);
+  const { loginRes } = useSelector(state => state.auth);
   const dispatch = useDispatch();
 
   // Screen States
@@ -45,30 +45,55 @@ const Login = () => {
   const [webViewUrl, setWebViewUrl] = useState('');
   const [webViewTitle, setWebViewTitle] = useState('');
 
+  const getScreenForStep = step => {
+    switch (step) {
+      case 0:
+        return CONST.SCREENS.AUTH.VERIFY_OTP;
+      case 1:
+        return CONST.SCREENS.AUTH.COMPLETE_PROFILE;
+      case 2:
+        return CONST.SCREENS.AUTH.COMPLETE_PROFILE;
+      case 3:
+        return CONST.SCREENS.MAIN;
+    }
+  };
+
   useEffect(() => {
-    if (!loginRes) return;
+    const handleLogin = async () => {
+      if (!loginRes) return;
 
-    const { response, status } = loginRes;
-    const userData = response?.data;
+      const { response, status } = loginRes;
+      const userData = response?.data;
+      console.log('User Data: ', userData);
 
-    if (status === CONST.RESPONSES.NULL) {
-      setLoading(true);
-    }
+      if (status === CONST.RESPONSES.NULL) {
+        setLoading(true);
+      }
 
-    if (status === CONST.RESPONSES.SUCCESS) {
-      // if (rememberMe && response?.token) {
-      //   reduxStorage.setItem('user-token', response?.token);
-      // }
-      setLoading(false);
-      navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
-        phoneNumber: userData?.phone_number,
-        countryCode: userData?.country_code,
-      });
-    }
-    if (status === CONST.RESPONSES.FAILED) {
-      setLoading(false);
-      Alert.alert('Something went wrong', response?.message);
-    }
+      if (status === CONST.RESPONSES.SUCCESS) {
+        if (rememberMe && response?.token) {
+          await reduxStorage.setItem('user-token', response?.token);
+        }
+        setLoading(false);
+
+        const currentStep = userData?.completed_steps;
+        const targetScreen = getScreenForStep(currentStep);
+        console.log('Steps and Target: ', currentStep, targetScreen);
+
+        if (targetScreen) {
+          navigate(targetScreen, {
+            phoneNumber: userData?.phone_number,
+            countryCode: userData?.country_code,
+          });
+        }
+      }
+      if (status === CONST.RESPONSES.FAILED) {
+        setLoading(false);
+        Alert.alert('Something went wrong', response?.message);
+        return;
+      }
+    };
+    handleLogin();
   }, [loginRes, rememberMe, dispatch, navigate]);
 
   useFocusEffect(
@@ -116,7 +141,7 @@ const Login = () => {
     setLoading(true);
 
     const formData = new FormData();
-    formData.append('country_code', '+91');
+    formData.append('country_code', `+${callingCode}`);
     formData.append('phone_number', phoneNumber);
     formData.append('step', '1');
 

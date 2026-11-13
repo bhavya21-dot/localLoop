@@ -32,6 +32,7 @@ const HelpAndSupport = () => {
     } catch (error) {
       console.log('Failed to open URL:', url, error);
       Alert.alert('Something went wrong', msg);
+      return;
     }
   };
 

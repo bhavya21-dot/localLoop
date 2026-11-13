@@ -67,6 +67,7 @@ const VerifyOTP = ({ route }) => {
         setIsResendActive(false);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Something went wrong', response);
+        return;
       }
     };
     checkResend();
@@ -80,7 +81,10 @@ const VerifyOTP = ({ route }) => {
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
-        navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE);
+        navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
+          phoneNumber: phoneNumber,
+          countryCode: countryCode,
+        });
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         const message =
@@ -90,6 +94,7 @@ const VerifyOTP = ({ route }) => {
               response?.error ||
               'OTP verification failed. Please try again.';
         Alert.alert('Something went wrong', message);
+        return;
       }
     };
     checkOtp();

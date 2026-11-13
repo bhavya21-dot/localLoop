@@ -1,4 +1,9 @@
-import { Image, ImageBackground, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  ImageBackground,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -21,18 +26,20 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const Root = createNativeStackNavigator();
 
-const AuthStack = () => (
+const AuthStack = ({ startAt, profileParams }) => (
   <Stack.Navigator
     screenOptions={{
       headerShown: false,
       contentStyle: { backgroundColor: 'transparent' },
     }}
+    initialRouteName={startAt}
   >
     <Stack.Screen name={CONST.SCREENS.AUTH.LOGIN} component={Login} />
     <Stack.Screen name={CONST.SCREENS.AUTH.VERIFY_OTP} component={VerifyOTP} />
     <Stack.Screen
       name={CONST.SCREENS.AUTH.COMPLETE_PROFILE}
       component={CompleteProfile}
+      initialParams={profileParams}
     />
   </Stack.Navigator>
 );
@@ -60,15 +67,15 @@ const Routes = () => {
   const dispatch = useDispatch();
   useEffect(() => {
     const checkToken = async () => {
-      try {
-        const savedToken = await reduxStorage.getItem('user-token');
-        if (savedToken) {
-          dispatch(setToken(savedToken));
-          setAuthToken(savedToken);
-          GLOBAL.userToken = savedToken;
-        }
-      } catch (error) {
-        console.log('Error verifying token: ', error);
+    try {
+      const savedToken = await reduxStorage.getItem('user-token');
+      if (savedToken) {
+        dispatch(setToken(savedToken));
+        setAuthToken(savedToken);
+        GLOBAL.userToken = savedToken;
+      }
+    } catch (error) {
+      console.log('Error verifying token: ', error);
       }
     };
     checkToken();

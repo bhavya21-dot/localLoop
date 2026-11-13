@@ -43,7 +43,8 @@ export const API = {
   GET_DISTRICTS: '/master/getDistricts',
   LOGIN: '/auth/login',
   VERIFY_OTP: '/auth/verifyOTP',
-  RESEND_OTP: '/auth/resendOTP',
+  RESEND_OTP: '/auth/resendOTP?type=phone',
+  GET_PROFILE: '/user/getUserProfile',
 };
 
 export const ApiService = {
@@ -125,6 +126,20 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while fetching districts: ', error);
+        throw error;
+      });
+  },
+  getProfile() {
+    return apiClient
+      .get(API.GET_PROFILE, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while fetching user profile: ', error);
         throw error;
       });
   },

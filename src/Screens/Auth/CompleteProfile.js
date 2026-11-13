@@ -1,4 +1,5 @@
 import {
+  Alert,
   Image,
   Keyboard,
   StyleSheet,
@@ -6,7 +7,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { goBack, replace, validateEmail } from '../../Helpers';
@@ -14,17 +15,20 @@ import { CONST, ICONS, IMAGES } from '../../Config';
 import { Button, DropdownInput, Header, Input } from '../../Components/Common';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { useDispatch, useSelector } from 'react-redux';
+import { getDistrictRequest, loginRequest } from '../../Redux/Slices/AuthSlice';
 
-const CompleteProfile = () => {
+const CompleteProfile = ({ route }) => {
   const { t } = useTranslation();
+  const { phoneNumber, countryCode } = route.params;
+  const dispatch = useDispatch();
+  const { districtRes, loginRes } = useSelector(state => state.auth);
+
+  // Screen States
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [district, setDistrict] = useState('');
-  const districtOptions = [
-    { label: 'M8', value: 'M8' },
-    { label: 'M9', value: 'M9' },
-    { label: 'M10', value: 'M10' },
-  ];
+  const [district, setDistrict] = useState([]);
+  const [selectedDistrict, setSelectedDistrict] = useState(null);
 
   // Individual Field Error States
   const [nameError, setNameError] = useState(false);
@@ -37,6 +41,57 @@ const CompleteProfile = () => {
   const [districtErrorMsg, setDistrictErrorMsg] = useState('');
 
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    dispatch(getDistrictRequest());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!districtRes) return;
+
+    const { response, status } = districtRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const list = response?.data || [];
+      const options = list.map(item => ({
+        label: item.district,
+        value: item.id,
+      }));
+      setDistrict(options);
+    }
+  }, [districtRes]);
+
+  const submit = (step, extra = {}) => {
+    const formData = new FormData();
+    formData.append('country_code', countryCode);
+    formData.append('phone_number', phoneNumber);
+    formData.append('step', String(step));
+    Object.entries(extra).forEach(([key, val]) =>
+      formData.append(key, String(val)),
+    );
+    dispatch(loginRequest(formData));
+  };
+
+  useEffect(() => {
+    if (!loginRes || !loading) return;
+
+    const { response, status } = loginRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const completedSteps = response?.data?.completed_steps;
+
+      if (completedSteps >= 3) {
+        setLoading(false);
+        replace(CONST.SCREENS.MAIN);
+      } else if (completedSteps == 2) {
+        submit(3, { district_id: selectedDistrict });
+      }
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setLoading(false);
+      Alert.alert('Something went wrong', response);
+      return;
+    }
+  }, [loginRes]);
 
   const handleContinue = () => {
     Keyboard.dismiss();
@@ -65,7 +120,7 @@ const CompleteProfile = () => {
       setEmailErrorMsg('');
     }
 
-    if (!district) {
+    if (!selectedDistrict) {
       setDistrictError(true);
       setDistrictErrorMsg(t(i18nKeys.ERROR.DISTRICT_VALIDATION));
       isValid = false;
@@ -76,7 +131,7 @@ const CompleteProfile = () => {
 
     if (!isValid) return;
     setLoading(true);
-    replace(CONST.SCREENS.MAIN);
+    submit(2, { full_name: fullName.trim(), email_id: email.trim() });
   };
 
   return (
@@ -146,10 +201,10 @@ const CompleteProfile = () => {
               label={t(i18nKeys.LABELS.DISTRICT)}
               placeholder={t(i18nKeys.PLACEHOLDERS.DISTRICT)}
               iconSource={ICONS.SEARCH}
-              value={district}
-              data={districtOptions}
+              value={selectedDistrict}
+              data={district}
               onChange={item => {
-                setDistrict(item.value);
+                setSelectedDistrict(item.value);
                 if (districtError) {
                   setDistrictError(false);
                   setDistrictErrorMsg('');
@@ -196,7 +251,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(40),
     height: METRICS.s(40),
     borderRadius: METRICS.s(20),
-    //backgroundColor: COLORS.PRIMARY,
     alignItems: 'center',
     justifyContent: 'center',
   },
