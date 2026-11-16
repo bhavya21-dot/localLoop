@@ -1,9 +1,4 @@
-import {
-  Image,
-  ImageBackground,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Image, ImageBackground, StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -64,22 +59,29 @@ const NavigationTheme = {
 
 const Routes = () => {
   const [authToken, setAuthToken] = useState(null);
+  const [initialRoute, setInitialRoute] = useState(null);
   const dispatch = useDispatch();
   useEffect(() => {
     const checkToken = async () => {
-    try {
-      const savedToken = await reduxStorage.getItem('user-token');
-      if (savedToken) {
-        dispatch(setToken(savedToken));
-        setAuthToken(savedToken);
-        GLOBAL.userToken = savedToken;
-      }
-    } catch (error) {
-      console.log('Error verifying token: ', error);
+      try {
+        const savedToken = await reduxStorage.getItem('user-token');
+        if (savedToken) {
+          dispatch(setToken(savedToken));
+          setAuthToken(savedToken);
+          GLOBAL.userToken = savedToken;
+          setInitialRoute(CONST.SCREENS.MAIN);
+        } else {
+          setInitialRoute(CONST.SCREENS.AUTHENTICATION);
+        }
+      } catch (error) {
+        console.log('Error verifying token: ', error);
+        setInitialRoute(CONST.SCREENS.AUTHENTICATION);
       }
     };
     checkToken();
   }, [dispatch]);
+
+  if (!initialRoute) return;
   return (
     <ImageBackground
       source={IMAGES.MAIN_BG}
@@ -88,9 +90,7 @@ const Routes = () => {
     >
       <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
         <Root.Navigator
-          initialRouteName={
-            authToken ? CONST.SCREENS.MAIN : CONST.SCREENS.AUTHENTICATION
-          }
+          initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: 'transparent' },

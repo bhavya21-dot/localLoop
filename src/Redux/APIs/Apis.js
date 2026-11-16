@@ -20,14 +20,13 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   config => {
-    console.log('Request:', config.method, config.url);
+    console.log('Request:', config.method?.toUpperCase(), config.url);
+
     if (config.data && config.data._parts) {
-      console.log(
-        'Form fields:',
-        config.data._parts.map(([key]) => key),
-      );
+      const formDataObject = Object.fromEntries(config.data._parts);
+      console.log('FormData payload:', formDataObject);
     } else if (config.data && typeof config.data === 'object') {
-      console.log('Body fields:', Object.keys(config.data));
+      console.log('Body fields:', config.data);
     }
 
     return config;
@@ -45,6 +44,8 @@ export const API = {
   VERIFY_OTP: '/auth/verifyOTP',
   RESEND_OTP: '/auth/resendOTP?type=phone',
   GET_PROFILE: '/user/getUserProfile',
+  DELETE_ACCOUNT: '/user/deleteAccount',
+  LOGOUT: '/user/logout',
 };
 
 export const ApiService = {
@@ -140,6 +141,34 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while fetching user profile: ', error);
+        throw error;
+      });
+  },
+  deleteAccount() {
+    return apiClient
+      .delete(API.DELETE_ACCOUNT, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while deleting account: ', error);
+        throw error;
+      });
+  },
+  logout() {
+    return apiClient
+      .get(API.LOGOUT, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while logging out: ', error);
         throw error;
       });
   },

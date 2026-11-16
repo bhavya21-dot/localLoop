@@ -19,6 +19,12 @@ export const {
   refreshTokenFailed,
   refreshTokenRequest,
   refreshTokenSuccess,
+  deleteAccRequest,
+  deleteAccSuccess,
+  deleteAccFailed,
+  logoutFailed,
+  logoutRequest,
+  logoutSuccess,
   resendOtpFailed,
   resendOtpRequest,
   resendOtpSuccess,
@@ -29,6 +35,8 @@ export const {
   otpRequest,
   otpSuccess,
   setToken,
+  clearDeleteAccRes,
+  clearLogoutRes,
 } = AuthSlice.actions;
 
 const authReducer = AuthSlice.reducer;

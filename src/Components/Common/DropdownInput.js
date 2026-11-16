@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   inputContainer: {
     height: METRICS.s(45),
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER || '#E2E8F0',
+    borderBottomColor: COLORS.BORDER,
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
@@ -122,15 +122,13 @@ const styles = StyleSheet.create({
     height: METRICS.s(20),
     tintColor: COLORS.PRIMARY,
   },
-  // --- Floating Card Menu Styling ---
   dropdownMenuContainer: {
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
     paddingVertical: METRICS.ms(8),
     marginTop: METRICS.ms(6),
     borderWidth: 0,
-    // Soft shadow / elevation
-    shadowColor: '#000',
+    shadowColor: COLORS.BLACK,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -164,7 +162,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: COLORS.RED,
-    fontSize: Typography.fontSizes.fs11 || 11,
+    fontSize: Typography.fontSizes.fs11,
     marginTop: METRICS.ms(4),
     fontFamily: Typography.fontFamily.Primary.Medium,
   },

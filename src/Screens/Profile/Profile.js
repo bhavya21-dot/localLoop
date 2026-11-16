@@ -7,27 +7,102 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { navigate } from '../../Helpers';
+import { GLOBAL, navigate, reduxStorage, replace } from '../../Helpers';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { DestructiveModal } from '../../Components/Modals';
+import { useDispatch, useSelector } from 'react-redux';
+import { getProfileRequest } from '../../Redux/Slices/ProfileSlice';
+import {
+  logoutRequest,
+  deleteAccRequest,
+  clearDeleteAccRes,
+  clearLogoutRes,
+} from '../../Redux/Slices/AuthSlice';
 
 const Profile = () => {
+  const dispatch = useDispatch();
+  const { getProfileRes } = useSelector(state => state.profile);
+  const { logoutRes, deleteRes } = useSelector(state => state.auth);
   const { t } = useTranslation();
+
+  // Screen States
+  const [profileData, setProfileData] = useState(null);
   const [notificationOn, setNotificationOn] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
 
   const handleDelete = () => {
-    setModalType('delete'), setModalVisible(true);
+    setModalType('delete');
+    setModalVisible(true);
   };
   const handleLogout = () => {
-    setModalType('logout'), setModalVisible(true);
+    setModalType('logout');
+    setModalVisible(true);
   };
+
+  useEffect(() => {
+    dispatch(getProfileRequest());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const getProfile = () => {
+      if (!getProfileRes) return;
+
+      const { status, response } = getProfileRes;
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        const data = response;
+        setProfileData(data);
+        setNotificationOn(data?.is_notifications_on === 1);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        Alert.alert('Error', response?.message);
+      }
+    };
+    getProfile();
+  }, [getProfileRes]);
+
+  useEffect(() => {
+    const handleLogoutSuccess = async () => {
+      if (!logoutRes || logoutRes.status === CONST.RESPONSES.NULL) return;
+
+      const { response, status } = logoutRes;
+      console.log('Logout Response: ', response);
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        await reduxStorage.removeItem('user-token');
+        GLOBAL.userToken = null;
+        dispatch(clearLogoutRes());
+        replace(CONST.SCREENS.AUTHENTICATION);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        Alert.alert('Error', logoutRes.response?.message);
+      }
+    };
+    handleLogoutSuccess();
+  }, [logoutRes, dispatch]);
+
+  useEffect(() => {
+    const deleteAccountSuccess = async () => {
+      if (!deleteRes || deleteRes?.status === CONST.RESPONSES.NULL) return;
+
+      const { status, response } = deleteRes;
+      console.log('Delete Account response: ', response);
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        await reduxStorage.removeItem('user-token');
+        GLOBAL.userToken = null;
+        dispatch(clearDeleteAccRes());
+        replace(CONST.SCREENS.AUTHENTICATION);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        Alert.alert('Error', deleteRes.response?.message);
+      }
+    };
+    deleteAccountSuccess();
+  }, [deleteRes, dispatch]);
 
   const actionItems = [
     {
@@ -113,8 +188,14 @@ const Profile = () => {
                   style={styles.avatarImage}
                 />
               </View>
-              <Text style={styles.userName}>Adam Peterson</Text>
-              <Text style={styles.userPhone}>1234567898</Text>
+              <Text style={styles.userName}>
+                {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
+              <Text style={styles.userPhone}>
+                {profileData
+                  ? `${profileData.country_code} ${profileData.phone_number}`
+                  : t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
             </View>
 
             <View style={styles.gridContainer}>
@@ -165,16 +246,21 @@ const Profile = () => {
           }
           title={
             modalType === 'delete'
-              ? 'Are you sure you want to delete this account?'
-              : 'Are you sure you want to logout?'
+              ? t(i18nKeys.MODALS.DELETE)
+              : t(i18nKeys.MODALS.LOGOUT)
           }
-          cancelText="CANCEL"
-          actionText={modalType === 'delete' ? 'DELETE' : 'LOGOUT'}
+          actionText={
+            modalType === 'delete'
+              ? t(i18nKeys.BUTTONS.DELETE)
+              : t(i18nKeys.BUTTONS.LOGOUT)
+          }
           onCancel={() => setModalVisible(false)}
           onAction={() => {
             setModalVisible(false);
             if (modalType === 'delete') {
+              dispatch(deleteAccRequest());
             } else {
+              dispatch(logoutRequest());
             }
           }}
         />

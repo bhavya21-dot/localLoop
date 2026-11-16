@@ -4,7 +4,7 @@ import profileReducer from './ProfileSlice';
 
 const appReducer = combineReducers({
   auth: authReducer,
-  pofile: profileReducer,
+  profile: profileReducer,
 });
 
 export default appReducer;

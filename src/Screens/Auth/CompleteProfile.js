@@ -7,20 +7,37 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, replace, validateEmail } from '../../Helpers';
+import {
+  GLOBAL,
+  goBack,
+  reduxStorage,
+  replace,
+  validateEmail,
+} from '../../Helpers';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { Button, DropdownInput, Header, Input } from '../../Components/Common';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
-import { getDistrictRequest, loginRequest } from '../../Redux/Slices/AuthSlice';
+import {
+  getDistrictRequest,
+  loginRequest,
+  setToken,
+} from '../../Redux/Slices/AuthSlice';
 
 const CompleteProfile = ({ route }) => {
   const { t } = useTranslation();
-  const { phoneNumber, countryCode } = route.params;
+  const {
+    phoneNumber,
+    countryCode,
+    completedSteps = 0,
+    rememberMe,
+  } = route.params;
+  const lastStep = useRef(null);
+  const profileDone = completedSteps >= 2;
   const dispatch = useDispatch();
   const { districtRes, loginRes } = useSelector(state => state.auth);
 
@@ -62,6 +79,7 @@ const CompleteProfile = ({ route }) => {
   }, [districtRes]);
 
   const submit = (step, extra = {}) => {
+    lastStep.current = step;
     const formData = new FormData();
     formData.append('country_code', countryCode);
     formData.append('phone_number', phoneNumber);
@@ -73,24 +91,33 @@ const CompleteProfile = ({ route }) => {
   };
 
   useEffect(() => {
-    if (!loginRes || !loading) return;
+    const login = async () => {
+      if (!loginRes || !loading) return;
 
-    const { response, status } = loginRes;
+      const { response, status } = loginRes;
 
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const completedSteps = response?.data?.completed_steps;
+      if (status === CONST.RESPONSES.SUCCESS) {
+        const doneSteps = response?.data?.completed_steps;
 
-      if (completedSteps >= 3) {
+        if (completedSteps >= 3) {
+          setLoading(false);
+          if (GLOBAL.userToken) {
+            dispatch(setToken(GLOBAL.userToken));
+            if (rememberMe) {
+              await reduxStorage.setItem('user-token', GLOBAL.userToken);
+            }
+          }
+          replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
+        } else if (doneSteps === 2 && lastStep.current === 2) {
+          submit(3, { district_id: selectedDistrict });
+        }
+      } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        replace(CONST.SCREENS.MAIN);
-      } else if (completedSteps == 2) {
-        submit(3, { district_id: selectedDistrict });
+        Alert.alert('Something went wrong', response);
+        return;
       }
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setLoading(false);
-      Alert.alert('Something went wrong', response);
-      return;
-    }
+    };
+    login();
   }, [loginRes]);
 
   const handleContinue = () => {
@@ -98,26 +125,28 @@ const CompleteProfile = ({ route }) => {
 
     let isValid = true;
 
-    if (!fullName.trim()) {
-      setNameError(true);
-      setNameErrorMsg(t(i18nKeys.ERROR.FULLNAME_ERROR));
-      isValid = false;
-    } else {
-      setNameError(false);
-      setNameErrorMsg('');
-    }
+    if (!profileDone) {
+      if (!fullName.trim()) {
+        setNameError(true);
+        setNameErrorMsg(t(i18nKeys.ERROR.FULLNAME_ERROR));
+        isValid = false;
+      } else {
+        setNameError(false);
+        setNameErrorMsg('');
+      }
 
-    if (!email.trim()) {
-      setEmailError(true);
-      setEmailErrorMsg(t(i18nKeys.ERROR.EMAIL_ERROR));
-      isValid = false;
-    } else if (!validateEmail(email)) {
-      setEmailError(true);
-      setEmailErrorMsg(t(i18nKeys.ERROR.VALIDATE_EMAIL));
-      isValid = false;
-    } else {
-      setEmailError(false);
-      setEmailErrorMsg('');
+      if (!email.trim()) {
+        setEmailError(true);
+        setEmailErrorMsg(t(i18nKeys.ERROR.EMAIL_ERROR));
+        isValid = false;
+      } else if (!validateEmail(email)) {
+        setEmailError(true);
+        setEmailErrorMsg(t(i18nKeys.ERROR.VALIDATE_EMAIL));
+        isValid = false;
+      } else {
+        setEmailError(false);
+        setEmailErrorMsg('');
+      }
     }
 
     if (!selectedDistrict) {
@@ -130,8 +159,13 @@ const CompleteProfile = ({ route }) => {
     }
 
     if (!isValid) return;
+
     setLoading(true);
-    submit(2, { full_name: fullName.trim(), email_id: email.trim() });
+    if (profileDone) {
+      submit(3, { district_id: selectedDistrict });
+    } else {
+      submit(2, { full_name: fullName.trim(), email_id: email.trim() });
+    }
   };
 
   return (
@@ -257,7 +291,6 @@ const styles = StyleSheet.create({
   backIcon: {
     width: '100%',
     height: '100%',
-    //tintColor: COLORS.WHITE,
   },
   headerContainer: {
     alignItems: 'center',

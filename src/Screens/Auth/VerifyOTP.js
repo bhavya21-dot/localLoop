@@ -17,19 +17,23 @@ import {
   useClearByFocusCell,
 } from 'react-native-confirmation-code-field';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { goBack, navigate } from '../../Helpers';
+import { GLOBAL, goBack, navigate, reduxStorage, replace } from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
-import { otpRequest, resendOtpRequest } from '../../Redux/Slices/AuthSlice';
+import {
+  otpRequest,
+  resendOtpRequest,
+  setToken,
+} from '../../Redux/Slices/AuthSlice';
 
 const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
-  const { phoneNumber, countryCode } = route.params || {};
+  const { phoneNumber, countryCode, rememberMe } = route.params || {};
   const { resendOtpRes, otpRes } = useSelector(state => state.auth);
 
   // Screen States
@@ -74,17 +78,31 @@ const VerifyOTP = ({ route }) => {
   }, [resendOtpRes]);
 
   useEffect(() => {
-    const checkOtp = () => {
-      if (!otpRes) return;
+    const checkOtp = async () => {
+      if (!otpRes || !loading) return;
 
       const { response, status } = otpRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
-        navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
-          phoneNumber: phoneNumber,
-          countryCode: countryCode,
-        });
+        const completedSteps = response?.data?.completed_steps ?? 0;
+
+        if (completedSteps >= 3) {
+          if (GLOBAL.userToken) {
+            dispatch(setToken(GLOBAL.userToken));
+            if (rememberMe) {
+              await reduxStorage.setItem('user-token', GLOBAL.userToken);
+            }
+          }
+          replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
+        } else {
+          navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
+            phoneNumber: phoneNumber,
+            countryCode: countryCode,
+            completedSteps: completedSteps,
+            rememberMe: rememberMe,
+          });
+        }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         const message =

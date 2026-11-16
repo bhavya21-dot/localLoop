@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.PRIMARY,
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   destructiveText: {
     color: COLORS.RED,

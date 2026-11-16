@@ -11,6 +11,12 @@ import {
   resendOtpRequest,
   resendOtpSuccess,
   resendOtpFailed,
+  deleteAccRequest,
+  deleteAccSuccess,
+  deleteAccFailed,
+  logoutFailed,
+  logoutRequest,
+  logoutSuccess,
   loginRequest,
   loginSuccess,
   loginFailed,
@@ -38,7 +44,7 @@ const loginSaga = function* loginWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.login, payload);
     if (response && response?.token) {
-      yield put(setToken(response?.token));
+      //yield put(setToken(response?.token));
       GLOBAL.userToken = response?.token;
       yield put(loginSuccess(response));
     } else {
@@ -58,9 +64,7 @@ const verifyOtpSaga = function* verifyOtpWorkerSaga({ payload }) {
       yield put(otpFailed(response));
     }
   } catch (error) {
-    yield put(
-      otpFailed(error?.response?.data ?? { message: error?.message }),
-    );
+    yield put(otpFailed(error?.response?.data ?? { message: error?.message }));
   }
 };
 
@@ -89,6 +93,31 @@ const getDistrictSaga = function* getDistrictWorkerSaga() {
     yield put(getDistrictFailed({ message: error?.message }));
   }
 };
+const logoutSaga = function* logoutWorkerSaga() {
+  try {
+    const response = yield call(ApiService.logout);
+    if (response && response?.status === 200) {
+      yield put(logoutSuccess(response));
+    } else {
+      yield put(logoutFailed(response));
+    }
+  } catch (error) {
+    yield put(logoutFailed({ message: error?.message }));
+  }
+};
+
+const deleteAccountSaga = function* deleteAccountWorkerSaga() {
+  try {
+    const response = yield call(ApiService.deleteAccount);
+    if (response && response?.status === 200) {
+      yield put(deleteAccSuccess(response));
+    } else {
+      yield put(deleteAccFailed(response));
+    }
+  } catch (error) {
+    yield put(deleteAccFailed({ message: error?.message }));
+  }
+};
 
 export function* watchAuthSaga() {
   yield all([
@@ -97,5 +126,7 @@ export function* watchAuthSaga() {
     takeEvery(otpRequest.type, verifyOtpSaga),
     takeEvery(getDistrictRequest.type, getDistrictSaga),
     takeEvery(resendOtpRequest.type, resendOtpSaga),
+    takeEvery(logoutRequest.type, logoutSaga),
+    takeEvery(deleteAccRequest.type, deleteAccountSaga),
   ]);
 }

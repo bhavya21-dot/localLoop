@@ -40,7 +40,9 @@
     "save": "Save",
     "saving": "Saving...",
     "contactUs": "Contact Us",
-    "emailUs": "Email Us"
+    "emailUs": "Email Us",
+    "delete": "delete",
+    "logout": "logout"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -63,7 +65,8 @@
     "greetingSub": "Have a question, idea, or want to share your journey with",
     "gretingSub2": "We’d love to hear from you! 💙",
     "body": "Your feedback helps us improve and build a stronger community for everyone living on a clean area. We’ll do our best to respond as soon as possible. Until then, stay connected, stay healthy, and keep inspiring others one share at a time!",
-    "appVersion": "App Version:"
+    "appVersion": "App Version:",
+    "fetching": "Fetching..."
   },
   "error": {
     "noPhone": "Please enter a phone number to continue",
@@ -72,5 +75,9 @@
     "fullNameError": "Please enter your full name",
     "emailError": "Please enter your email address",
     "validateEmail": "Please enter a valid email address"
+  },
+  "modal": {
+    "delete": "Are you sure you want to delete this account?",
+    "logout": "Are you sure you want to logout?"
   }
 }

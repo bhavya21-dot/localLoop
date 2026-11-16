@@ -9,7 +9,7 @@ import {
   TouchableWithoutFeedback,
   Alert,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WebView } from 'react-native-webview';
 import { Button, Header, Input } from '../../Components/Common';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,16 +17,23 @@ import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useTranslation } from 'react-i18next';
-import { navigate, reduxStorage, storage, validatePhone } from '../../Helpers';
+import {
+  navigate,
+  reduxStorage,
+  replace,
+  storage,
+  validatePhone,
+} from '../../Helpers';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginRequest, setToken } from '../../Redux/Slices/AuthSlice';
+import { loginRequest } from '../../Redux/Slices/AuthSlice';
 
-const Login = ({ navigation }) => {
+const Login = () => {
   const { t } = useTranslation();
 
   const { loginRes } = useSelector(state => state.auth);
   const dispatch = useDispatch();
+  const isSubmitting = useRef(false);
 
   // Screen States
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -45,49 +52,52 @@ const Login = ({ navigation }) => {
   const [webViewUrl, setWebViewUrl] = useState('');
   const [webViewTitle, setWebViewTitle] = useState('');
 
-  const getScreenForStep = step => {
-    switch (step) {
-      case 0:
-        return CONST.SCREENS.AUTH.VERIFY_OTP;
-      case 1:
-        return CONST.SCREENS.AUTH.COMPLETE_PROFILE;
-      case 2:
-        return CONST.SCREENS.AUTH.COMPLETE_PROFILE;
-      case 3:
-        return CONST.SCREENS.MAIN;
-    }
-  };
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const savedPhone = await reduxStorage.getItem('user-phone');
+        const savedCountry = await reduxStorage.getItem('user-country');
+        if (savedPhone) {
+          setPhoneNumber(savedPhone);
+          setRememberMe(true);
+        }
+        if (savedCountry) {
+          setCountryCode(savedCountry);
+        }
+      } catch (error) {
+        console.log('Error loading remembered data:', error);
+      }
+    };
+    loadData();
+  }, []);
 
   useEffect(() => {
     const handleLogin = async () => {
-      if (!loginRes) return;
+      if (!loginRes || !isSubmitting.current) return;
 
       const { response, status } = loginRes;
-      const userData = response?.data;
-      console.log('User Data: ', userData);
+      //console.log('User Data: ', userData);
 
       if (status === CONST.RESPONSES.NULL) {
         setLoading(true);
       }
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        if (rememberMe && response?.token) {
-          await reduxStorage.setItem('user-token', response?.token);
+        isSubmitting.current = false;
+        if (rememberMe) {
+          await reduxStorage.setItem('user-phone', phoneNumber);
+          await reduxStorage.setItem('user-country', countryCode);
         }
         setLoading(false);
 
-        const currentStep = userData?.completed_steps;
-        const targetScreen = getScreenForStep(currentStep);
-        console.log('Steps and Target: ', currentStep, targetScreen);
-
-        if (targetScreen) {
-          navigate(targetScreen, {
-            phoneNumber: userData?.phone_number,
-            countryCode: userData?.country_code,
-          });
-        }
+        navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+          phoneNumber: phoneNumber,
+          countryCode: `+${callingCode}`,
+          rememberMe: rememberMe,
+        });
       }
       if (status === CONST.RESPONSES.FAILED) {
+        isSubmitting.current = false;
         setLoading(false);
         Alert.alert('Something went wrong', response?.message);
         return;
@@ -102,6 +112,7 @@ const Login = ({ navigation }) => {
       setHasError(false);
       setAgreedError(false);
       setErrorMsg('');
+      isSubmitting.current = false;
     }, []),
   );
 
@@ -139,6 +150,7 @@ const Login = ({ navigation }) => {
     setHasError(false);
     setAgreedError(false);
     setLoading(true);
+    isSubmitting.current = true;
 
     const formData = new FormData();
     formData.append('country_code', `+${callingCode}`);

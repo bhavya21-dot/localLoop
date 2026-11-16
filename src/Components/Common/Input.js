@@ -130,8 +130,6 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
     paddingBottom: METRICS.ms(4),
   },
   errorInput: {
@@ -141,7 +139,9 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: Typography.fontSizes.fs15,
     color: COLORS.TEXT_DARK,
-    paddingVertical: METRICS.ms(4),
+    paddingVertical: METRICS.ms(8),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BOTTOM_BORDER,
   },
   icon: {
     marginLeft: METRICS.ms(8),
@@ -156,6 +156,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: METRICS.ms(12),
     paddingRight: METRICS.ms(8),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BOTTOM_BORDER,
+    paddingBottom: METRICS.ms(8),
   },
   countryPickerButton: {
     flexDirection: 'row',

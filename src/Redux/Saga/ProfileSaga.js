@@ -1,9 +1,15 @@
 import { all, call, put, takeEvery } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
+  deleteAccFailed,
+  deleteAccRequest,
+  deleteAccSuccess,
   getProfileFailed,
   getProfileRequest,
   getProfileSuccess,
+  logoutFailed,
+  logoutRequest,
+  logoutSuccess,
 } from '../Slices/ProfileSlice';
 
 const getProfileSaga = function* getProfileWorkerSaga() {

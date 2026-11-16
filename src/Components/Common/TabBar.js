@@ -171,6 +171,5 @@ const styles = StyleSheet.create({
   centerIcon: {
     width: '100%',
     height: '100%',
-    //tintColor: COLORS.WHITE,
   },
 });

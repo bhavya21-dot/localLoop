@@ -42,6 +42,8 @@ export const i18nKeys = {
     SAVING: 'buttonTexts:saving',
     CONTACT_US: 'buttonTexts:contactUs',
     EMAIL_US: 'buttonTexts:emailUs',
+    DELETE: 'buttonTexts:delete',
+    LOGOUT: 'buttonTexts:logout',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -65,6 +67,7 @@ export const i18nKeys = {
     GREETING_SUB2: 'texts:gretingSub2',
     BODY: 'texts:body',
     APP_VERSION: 'texts:appVersion',
+    FETCHING: 'texts:fetching',
   },
   ERROR: {
     NO_PHONE: 'error:noPhone',
@@ -73,5 +76,9 @@ export const i18nKeys = {
     FULLNAME_ERROR: 'error:fullNameError',
     EMAIL_ERROR: 'error:emailError',
     VALIDATE_EMAIL: 'error:validateEmail',
+  },
+  MODALS: {
+    DELETE: 'modal:delete',
+    LOGOUT: 'modal:logout',
   },
 };

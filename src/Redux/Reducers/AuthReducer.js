@@ -83,6 +83,54 @@ const authReducer = {
       response: action.payload,
     };
   },
+
+  logoutRequest: state => {
+    state.logoutRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  logoutSuccess: (state, action) => {
+    state.logoutRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+    state.loginRes = null;
+    state.userToken = null;
+  },
+  logoutFailed: (state, action) => {
+    state.logoutRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearLogoutRes: state => {
+    state.logoutRes = null;
+  },
+
+  deleteAccRequest: state => {
+    state.deleteRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  deleteAccSuccess: (state, action) => {
+    state.deleteRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+    state.loginRes = null;
+    state.userToken = null;
+  },
+  deleteAccFailed: (state, action) => {
+    state.deleteRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearDeleteAccRes: state => {
+    state.deleteRes = null;
+  },
 };
 
 export const AuthReducer = { ...authReducer };
