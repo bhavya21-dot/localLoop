@@ -46,6 +46,9 @@ export const API = {
   GET_PROFILE: '/user/getUserProfile',
   DELETE_ACCOUNT: '/user/deleteAccount',
   LOGOUT: '/user/logout',
+  EDIT_PROFILE: '/user/updateUserProfile',
+  CHANGE_NUMBER: '/user/changePhoneNumber',
+  VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
 };
 
 export const ApiService = {
@@ -169,6 +172,50 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while logging out: ', error);
+        throw error;
+      });
+  },
+  editProfile(params) {
+    return apiClient
+      .post(API.EDIT_PROFILE, params, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while updating user infor: ', error);
+        throw error;
+      });
+  },
+  changeNumber(data) {
+    return apiClient
+      .get(API.CHANGE_NUMBER, {
+        params: data,
+        headers: {
+          istestdata: IS_TESTDATA,
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when changing phone number: ', error);
+        throw error;
+      });
+  },
+  verifyChangeNumber(params) {
+    return apiClient
+      .post(API.VERIFY_CHANGE_NUMBER, params, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while verifying changed number: ', error);
         throw error;
       });
   },

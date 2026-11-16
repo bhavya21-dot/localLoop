@@ -18,12 +18,17 @@ export const {
   getProfileFailed,
   getProfileRequest,
   getProfileSuccess,
-  deleteAccRequest,
-  deleteAccSuccess,
-  deleteAccFailed,
-  logoutRequest,
-  logoutSuccess,
-  logoutFailed,
+  editProfileFailed,
+  editProfileRequest,
+  editProfileSuccess,
+  changeNumberFailed,
+  changeNumberReq,
+  changeNumberSuccess,
+  clearChangeNum,
+  clearEditState,
+  verifyChangeNumFailed,
+  verifyChangeNumSuccess,
+  verifyChangeNumberReq,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;

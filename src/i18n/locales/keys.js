@@ -44,6 +44,7 @@ export const i18nKeys = {
     EMAIL_US: 'buttonTexts:emailUs',
     DELETE: 'buttonTexts:delete',
     LOGOUT: 'buttonTexts:logout',
+    CHANGE: 'buttonTexts:change',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',

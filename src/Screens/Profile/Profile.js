@@ -55,12 +55,15 @@ const Profile = () => {
 
       const { status, response } = getProfileRes;
 
+      console.log('Profile Response: ', response);
+
       if (status === CONST.RESPONSES.SUCCESS) {
         const data = response;
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', response?.message);
+        return;
       }
     };
     getProfile();
@@ -80,6 +83,7 @@ const Profile = () => {
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', logoutRes.response?.message);
+        return;
       }
     };
     handleLogoutSuccess();
@@ -99,6 +103,7 @@ const Profile = () => {
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', deleteRes.response?.message);
+        return;
       }
     };
     deleteAccountSuccess();

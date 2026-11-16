@@ -1,4 +1,5 @@
 import {
+  Alert,
   Image,
   ImageBackground,
   Keyboard,
@@ -8,7 +9,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { goBack, navigate } from '../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,15 +18,43 @@ import { Input, Button } from '../../Components/Common';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  clearEditState,
+  editProfileRequest,
+  getProfileRequest,
+} from '../../Redux/Slices/ProfileSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
+  const profileData = getProfileRes?.response;
+
+  // Screen States
   const [fullName, setFullName] = useState('Adam Smith');
   const [district, setDistrict] = useState('M8');
   const [phoneNumber, setPhoneNumber] = useState('1234567890');
   const [loading, setLoading] = useState(false);
 
   const [profileUri, setProfileUrl] = useState(null);
+
+  useEffect(() => {
+    dispatch(getProfileRequest());
+  }, [dispatch]);
+
+  //console.log('Districts: ', profileData);
+
+  useEffect(() => {
+    if (profileData) {
+      setFullName(profileData?.full_name || '');
+      setDistrict(profileData?.districts?.[0]?.district || null);
+      setPhoneNumber(profileData?.phone_number);
+      if (profileData?.profile_image) {
+        setProfileUrl(profileData.profile_image);
+      }
+    }
+  }, [profileData]);
 
   const handleImagePick = () => {
     Keyboard.dismiss();
@@ -66,11 +95,39 @@ const EditProfile = () => {
   const handleSave = () => {
     Keyboard.dismiss();
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      goBack();
-    }, 2000);
+    const formData = new FormData();
+    formData.append('full_name', fullName);
+    formData.append('email', profileData?.email_id);
+    if (profileUri && profileUri?.startsWith('file://')) {
+      formData.append('profile_image', {
+        uri: profileUri,
+        type: 'image/jpeg',
+        name: 'profile.png',
+      });
+    }
+    dispatch(editProfileRequest(formData));
   };
+
+  useEffect(() => {
+    const handleEditProfile = () => {
+      if (!editProfileRes) return;
+
+      const { status, response } = editProfileRes;
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        setLoading(false);
+        dispatch(getProfileRequest());
+        dispatch(clearEditState());
+        goBack();
+      } else if (status === CONST.RESPONSES.FAILED) {
+        setLoading(false);
+        dispatch(clearEditState());
+        Alert.alert('Error', response?.message);
+        return;
+      }
+    };
+    handleEditProfile();
+  }, [editProfileRes]);
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
@@ -129,6 +186,7 @@ const EditProfile = () => {
             value={district}
             onChangeText={setDistrict}
             rowStyles={styles.inputRow}
+            editable={false}
           />
 
           <View style={styles.phoneInputWrapper}>
@@ -140,9 +198,15 @@ const EditProfile = () => {
             <TouchableOpacity
               style={styles.changeButton}
               activeOpacity={0.8}
-              onPress={() => navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER)}
+              onPress={() =>
+                navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
+                  phone: phoneNumber,
+                })
+              }
             >
-              <Text style={styles.changeButtonText}>CHANGE</Text>
+              <Text style={styles.changeButtonText}>
+                {t(i18nKeys.BUTTONS.CHANGE)}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -250,6 +314,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Bold,
     color: COLORS.PRIMARY,
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   footerContainer: {
     width: '100%',

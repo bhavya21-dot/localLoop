@@ -120,6 +120,10 @@ const Routes = () => {
             name={CONST.SCREENS.AUTH.VERIFY_OTP}
             component={VerifyOTP}
           />
+          <Root.Screen
+            name={CONST.SCREENS.DASHBOARD.PROFILE}
+            component={Profile}
+          />
         </Root.Navigator>
       </NavigationContainer>
     </ImageBackground>

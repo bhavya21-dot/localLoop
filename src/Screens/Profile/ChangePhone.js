@@ -1,13 +1,13 @@
 import {
+  Alert,
   Image,
   Keyboard,
   StyleSheet,
-  Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS } from '../../Config/AppStyling';
@@ -16,9 +16,19 @@ import { CONST, ICONS } from '../../Config';
 import { Button, Header, Input } from '../../Components/Common';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  changeNumberReq,
+  clearChangeNum,
+} from '../../Redux/Slices/ProfileSlice';
 
-const ChangePhone = () => {
+const ChangePhone = ({ route }) => {
+  const { phone } = route.params;
+  const dispatch = useDispatch();
+  const { changeNumRes } = useSelector(state => state.profile);
   const { t } = useTranslation();
+
+  // Screen States
   const [loading, setLoading] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [hasError, setHasError] = useState(false);
@@ -33,6 +43,37 @@ const ChangePhone = () => {
       setErrorMsg('');
     }, []),
   );
+
+  useEffect(() => {
+    if (phone) {
+      setPhoneNumber(phone);
+    }
+  }, [route.params]);
+
+  useEffect(() => {
+    const changePhone = () => {
+      if (!changeNumRes) return;
+
+      const { status, response } = changeNumRes;
+      console.log('OTP: ', response);
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        setLoading(false);
+        dispatch(clearChangeNum());
+        navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+          phoneNumber: phoneNumber,
+          countryCode: `+${callingCode}`,
+          changeNumber: true,
+        });
+      } else if (status === CONST.RESPONSES.FAILED) {
+        setLoading(false);
+        dispatch(clearChangeNum());
+        Alert.alert('Error', response?.message);
+        return;
+      }
+    };
+    changePhone();
+  });
 
   const handleSelectCountry = country => {
     setCountryCode(country.code);
@@ -59,7 +100,13 @@ const ChangePhone = () => {
     setErrorMsg('');
     setHasError(false);
     setLoading(true);
-    navigate(CONST.SCREENS.AUTH.VERIFY_OTP);
+
+    const params = {
+      type: 'phone',
+      country_code: `+${callingCode}`,
+      phone_number: phoneNumber.trim(),
+    };
+    dispatch(changeNumberReq(params));
   };
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>

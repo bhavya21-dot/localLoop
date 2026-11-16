@@ -42,7 +42,8 @@
     "contactUs": "Contact Us",
     "emailUs": "Email Us",
     "delete": "delete",
-    "logout": "logout"
+    "logout": "logout",
+    "change": "change"
   },
   "texts": {
     "localLoop": "Local Loop",

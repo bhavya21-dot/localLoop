@@ -28,13 +28,16 @@ import {
   resendOtpRequest,
   setToken,
 } from '../../Redux/Slices/AuthSlice';
+import { verifyChangeNumberReq } from '../../Redux/Slices/ProfileSlice';
 
 const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
-  const { phoneNumber, countryCode, rememberMe } = route.params || {};
+  const { phoneNumber, countryCode, rememberMe, changeNumber } =
+    route.params || {};
   const { resendOtpRes, otpRes } = useSelector(state => state.auth);
+  const { verifyChangeNumRes } = useSelector(state => state.profile);
 
   // Screen States
   const [value, setValue] = useState('');
@@ -61,6 +64,25 @@ const VerifyOTP = ({ route }) => {
   }, [timer]);
 
   useEffect(() => {
+    const verifyChangedNumber = () => {
+      if (!verifyChangeNumRes) return;
+
+      const { status, response } = verifyChangeNumRes;
+      console.log('Verify Changed Number: ', response);
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        setLoading(false);
+        replace(CONST.SCREENS.DASHBOARD.PROFILE);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        setLoading(false);
+        Alert.alert('Error', response?.message);
+        return;
+      }
+    };
+    verifyChangedNumber();
+  }, [verifyChangeNumRes]);
+
+  useEffect(() => {
     const checkResend = () => {
       if (!resendOtpRes) return;
 
@@ -82,6 +104,7 @@ const VerifyOTP = ({ route }) => {
       if (!otpRes || !loading) return;
 
       const { response, status } = otpRes;
+      console.log('OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
@@ -122,11 +145,21 @@ const VerifyOTP = ({ route }) => {
     Keyboard.dismiss();
     if (value.length < 4) return;
     setLoading(true);
-    const formData = new FormData();
-    formData.append('otp_type', 'phone');
-    formData.append('otp_code', value);
-    console.log('FormData', formData);
-    dispatch(otpRequest(formData));
+    if (changeNumber) {
+      const formData = new FormData();
+      formData.append('type', 'phone');
+      formData.append('country_code', countryCode);
+      formData.append('phone_number', phoneNumber);
+      formData.append('otp_code', value);
+
+      dispatch(verifyChangeNumberReq(formData));
+    } else {
+      const formData = new FormData();
+      formData.append('otp_type', 'phone');
+      formData.append('otp_code', value);
+      console.log('FormData', formData);
+      dispatch(otpRequest(formData));
+    }
   };
 
   const handleResend = () => {
