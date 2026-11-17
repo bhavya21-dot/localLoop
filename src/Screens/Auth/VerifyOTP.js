@@ -28,7 +28,10 @@ import {
   resendOtpRequest,
   setToken,
 } from '../../Redux/Slices/AuthSlice';
-import { verifyChangeNumberReq } from '../../Redux/Slices/ProfileSlice';
+import {
+  clearVerifyState,
+  verifyChangeNumberReq,
+} from '../../Redux/Slices/ProfileSlice';
 
 const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
@@ -73,8 +76,10 @@ const VerifyOTP = ({ route }) => {
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
         replace(CONST.SCREENS.DASHBOARD.PROFILE);
+        dispatch(clearVerifyState());
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
+        dispatch(clearVerifyState());
         Alert.alert('Error', response?.message);
         return;
       }

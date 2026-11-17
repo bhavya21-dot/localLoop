@@ -37,6 +37,7 @@ export const {
   setToken,
   clearDeleteAccRes,
   clearLogoutRes,
+  clearSession,
 } = AuthSlice.actions;
 
 const authReducer = AuthSlice.reducer;

@@ -2,6 +2,9 @@ import { Platform } from 'react-native';
 import { CONST, VARIABLE } from '../../Config';
 import axios from 'axios';
 import { GLOBAL } from '../../Helpers/Global';
+import { error } from '../../Helpers/ToastMessage';
+import { store } from '../store';
+import { userAutoLogout } from '../Slices/CommonSlice';
 
 const BASE_URL = VARIABLE.BASE_URL;
 const IS_TESTDATA = VARIABLE.IS_TESTDATA;
@@ -32,6 +35,18 @@ apiClient.interceptors.request.use(
     return config;
   },
   error => Promise.reject(error),
+);
+
+// Auto-Logout
+
+apiClient.interceptors.response.use(
+  response => response,
+  error => {
+    if (error?.response?.status === 401) {
+      store.dispatch(userAutoLogout(true));
+    }
+    return Promise.reject(error);
+  },
 );
 
 export default apiClient;

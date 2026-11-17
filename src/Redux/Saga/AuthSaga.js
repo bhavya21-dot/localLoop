@@ -51,7 +51,9 @@ const loginSaga = function* loginWorkerSaga({ payload }) {
       yield put(loginFailed(response));
     }
   } catch (error) {
-    yield put(loginFailed({ message: error?.message }));
+    yield put(
+      loginFailed(error?.response?.data ?? { message: error?.message }),
+    );
   }
 };
 

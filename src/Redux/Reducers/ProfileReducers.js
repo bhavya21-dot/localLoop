@@ -73,6 +73,9 @@ const profileReducer = {
       response: action.payload,
     };
   },
+  clearVerifyState: state => {
+    state.verifyChangeNumRes = null;
+  },
 };
 
 export const ProfileReducer = { ...profileReducer };

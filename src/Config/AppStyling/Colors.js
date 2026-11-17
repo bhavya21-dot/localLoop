@@ -15,5 +15,10 @@ export const COLORS = {
 
   RED: '#EF4444',
 
+  SUCCESSTOAST: '#61BB84',
+  INFO: '#FFBF00',
+  TOMATO: '#f07970',
+  PURPLE: '#211623',
+
   MODAL_OVERLAY: '#00000080',
 };

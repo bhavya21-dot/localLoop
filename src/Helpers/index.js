@@ -8,3 +8,4 @@ export {
   popToTop,
   replace,
 } from './Navigation';
+export { default as ToastMessage, toastConfig } from './ToastMessage';

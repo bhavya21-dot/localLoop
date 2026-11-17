@@ -131,6 +131,13 @@ const authReducer = {
   clearDeleteAccRes: state => {
     state.deleteRes = null;
   },
+
+  clearSession: state => {
+    state.loginRes = null;
+    state.otpRes = null;
+    state.resendOtpRes = null;
+    state.userToken = null;
+  },
 };
 
 export const AuthReducer = { ...authReducer };

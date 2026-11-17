@@ -46,6 +46,7 @@ const CompleteProfile = ({ route }) => {
   const [email, setEmail] = useState('');
   const [district, setDistrict] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
+  //console.log('Selected District: ', selectedDistrict);
 
   // Individual Field Error States
   const [nameError, setNameError] = useState(false);
@@ -113,7 +114,13 @@ const CompleteProfile = ({ route }) => {
         }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        Alert.alert('Something went wrong', response);
+        const message =
+          typeof response === 'string'
+            ? response
+            : response?.message ||
+              response?.error ||
+              'Something went wrong. Please try again.';
+        Alert.alert('Something went wrong', message);
         return;
       }
     };

@@ -36,6 +36,8 @@ export const ICONS = {
   LOGOUT_MODAL: require('../Assets/Icons/logoutModal.png'),
   CALL_SUPPORT: require('../Assets/Icons/call_support.png'),
   EMAIL_SUPPORT: require('../Assets/Icons/email_support.png'),
+  SUCCESS: require('../Assets/Icons/success.png'),
+  WARNING: require('../Assets/Icons/warning.png'),
 };
 
 export const IMAGES = {
