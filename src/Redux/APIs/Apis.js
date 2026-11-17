@@ -64,6 +64,7 @@ export const API = {
   EDIT_PROFILE: '/user/updateUserProfile',
   CHANGE_NUMBER: '/user/changePhoneNumber',
   VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
+  CHECK_UPDATE: '/master/checkForceUpdate',
 };
 
 export const ApiService = {
@@ -231,6 +232,20 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while verifying changed number: ', error);
+        throw error;
+      });
+  },
+  checkUpdate() {
+    return apiClient
+      .get(API.CHECK_UPDATE, {
+        headers: {
+          istestdata: IS_TESTDATA,
+          Authorization: `Bearer ${GLOBAL.refreshToken}`,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when checking for update: ', error);
         throw error;
       });
   },

@@ -81,5 +81,7 @@ export const i18nKeys = {
   MODALS: {
     DELETE: 'modal:delete',
     LOGOUT: 'modal:logout',
+    SESSION_EXPIRED: 'modal:sessionExpired',
+    AUTO_LOGOUT: 'modal:autoLogout',
   },
 };

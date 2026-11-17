@@ -1,5 +1,4 @@
 import {
-  Alert,
   Image,
   Keyboard,
   StyleSheet,
@@ -24,6 +23,7 @@ import { Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  clearOtpState,
   otpRequest,
   resendOtpRequest,
   setToken,
@@ -47,6 +47,7 @@ const VerifyOTP = ({ route }) => {
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(60);
   const [isResendActive, setIsResendActive] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const ref = useBlurOnFulfill({ value, cellCount: 4 });
   const [props, getCellOnLayoutHandler] = useClearByFocusCell({
@@ -80,8 +81,11 @@ const VerifyOTP = ({ route }) => {
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         dispatch(clearVerifyState());
-        Alert.alert('Error', response?.message);
-        return;
+        const message =
+          typeof response === 'string'
+            ? response
+            : response?.message || response?.error;
+        setErrorMsg(message);
       }
     };
     verifyChangedNumber();
@@ -97,8 +101,11 @@ const VerifyOTP = ({ route }) => {
         setTimer(60);
         setIsResendActive(false);
       } else if (status === CONST.RESPONSES.FAILED) {
-        Alert.alert('Something went wrong', response);
-        return;
+        const message =
+          typeof response === 'string'
+            ? response
+            : response?.message || response?.error;
+        setErrorMsg(message);
       }
     };
     checkResend();
@@ -114,7 +121,6 @@ const VerifyOTP = ({ route }) => {
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
         const completedSteps = response?.data?.completed_steps ?? 0;
-
         if (completedSteps >= 3) {
           if (GLOBAL.userToken) {
             dispatch(setToken(GLOBAL.userToken));
@@ -123,6 +129,7 @@ const VerifyOTP = ({ route }) => {
             }
           }
           replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
+          dispatch(clearOtpState());
         } else {
           navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
             phoneNumber: phoneNumber,
@@ -130,6 +137,7 @@ const VerifyOTP = ({ route }) => {
             completedSteps: completedSteps,
             rememberMe: rememberMe,
           });
+          dispatch(clearOtpState());
         }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
@@ -139,8 +147,8 @@ const VerifyOTP = ({ route }) => {
             : response?.message ||
               response?.error ||
               'OTP verification failed. Please try again.';
-        Alert.alert('Something went wrong', message);
-        return;
+        setErrorMsg(message);
+        dispatch(clearOtpState());
       }
     };
     checkOtp();
@@ -149,7 +157,10 @@ const VerifyOTP = ({ route }) => {
   const handleVerify = () => {
     Keyboard.dismiss();
     if (value.length < 4) return;
+
     setLoading(true);
+    setErrorMsg('');
+
     if (changeNumber) {
       const formData = new FormData();
       formData.append('type', 'phone');
@@ -209,6 +220,7 @@ const VerifyOTP = ({ route }) => {
               onChangeText={text => {
                 const numericText = text.replace(/[^0-9]/g, '').slice(0, 4);
                 setValue(numericText);
+                if (errorMsg) setErrorMsg('');
               }}
               cellCount={4}
               rootStyle={styles.codeFieldRoot}
@@ -218,7 +230,11 @@ const VerifyOTP = ({ route }) => {
                 <View
                   key={index}
                   onLayout={getCellOnLayoutHandler(index)}
-                  style={[styles.cellRoot, isFocused && styles.focusCell]}
+                  style={[
+                    styles.cellRoot,
+                    isFocused && styles.focusCell,
+                    errorMsg ? styles.errorCell : null,
+                  ]}
                 >
                   <Text style={styles.cellText}>
                     {symbol || (isFocused ? <Cursor /> : '-')}
@@ -226,6 +242,8 @@ const VerifyOTP = ({ route }) => {
                 </View>
               )}
             />
+
+            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
             <View style={styles.resendContainer}>
               <TouchableOpacity
@@ -289,7 +307,7 @@ const styles = StyleSheet.create({
   },
   backArrowText: {
     color: COLORS.WHITE,
-    fontSize: Typography.fontSizes.fs18 || 18,
+    fontSize: Typography.fontSizes.fs18,
     fontWeight: 'bold',
   },
   headerContainer: {
@@ -336,6 +354,9 @@ const styles = StyleSheet.create({
   focusCell: {
     borderBottomColor: COLORS.PRIMARY,
   },
+  errorCell: {
+    borderBottomColor: COLORS.RED,
+  },
   cellText: {
     color: COLORS.TEXT_DARK,
     fontSize: Typography.fontSizes.fs20,
@@ -366,5 +387,10 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     marginVertical: METRICS.ms(20),
+  },
+  errorText: {
+    color: COLORS.RED,
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
 });

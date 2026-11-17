@@ -1,18 +1,71 @@
-import { Animated, StyleSheet, View, Image } from 'react-native';
+import { Animated, StyleSheet, View, Image, Platform } from 'react-native';
 import { useEffect, useRef } from 'react';
-import { IMAGES } from '../Config';
+import { CONST, IMAGES } from '../Config';
 import { COLORS, METRICS } from '../Config/AppStyling';
 import { useDispatch, useSelector } from 'react-redux';
-import { refreshTokenRequest } from '../Redux/Slices/AuthSlice';
-import { GLOBAL } from '../Helpers';
+import {
+  checkUpdateRequest,
+  refreshTokenRequest,
+  setVersion,
+} from '../Redux/Slices/AuthSlice';
+import { GLOBAL, isNewerVersion } from '../Helpers';
+import { version as currentVersion } from '../../package.json';
 
 const Splash = ({ onFinish }) => {
   const dispatch = useDispatch();
-  const { refreshRes } = useSelector(state => state.auth);
+  const { refreshRes, updateRes } = useSelector(state => state.auth);
+  const isForceUpdate = useRef(false);
 
   useEffect(() => {
     dispatch(refreshTokenRequest());
+    dispatch(checkUpdateRequest());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!updateRes) return;
+
+    const { status, response } = updateRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const appSettings = response?.app_settings;
+
+      const platformConfig = Platform.select({
+        ios: appSettings?.ios,
+        android: appSettings?.android,
+      });
+
+      if (platformConfig) {
+        const { app_version: serverVersion, is_force_update } = platformConfig;
+        dispatch(setVersion(currentVersion));
+
+        const shouldUpdate =
+          is_force_update && isNewerVersion(serverVersion, currentVersion);
+
+        if (shouldUpdate) {
+          isForceUpdate.current = true;
+
+          const url =
+            Platform.OS === 'ios'
+              ? 'https://apps.apple.com/app/idYOUR_APP_ID'
+              : 'https://play.google.com/store/apps/details?id=YOUR_PACKAGE_NAME';
+
+          Alert.alert(
+            'Update Required',
+            'A critical update is available. Please update the app to continue.',
+            [
+              {
+                text: 'Update Now',
+                onPress: () => {
+                  Linking.openURL(storeUrl);
+                },
+              },
+            ],
+            { cancelable: false },
+          );
+        }
+      }
+    }
+  }, [updateRes, dispatch]);
 
   // useEffect(() => {
   //   const getRefreshToken = () => {
@@ -40,7 +93,6 @@ const Splash = ({ onFinish }) => {
       }),
     ]).start();
 
-    // Timer to automatically transition away from the splash screen after 2.5 seconds
     const timer = setTimeout(() => {
       if (onFinish) {
         onFinish();

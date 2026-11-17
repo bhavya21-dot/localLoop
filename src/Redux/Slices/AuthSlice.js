@@ -4,6 +4,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 export const initialState = {
   userToken: '',
+  appVersion: '',
 };
 
 const AuthSlice = createSlice({
@@ -13,6 +14,7 @@ const AuthSlice = createSlice({
 });
 
 export const {
+  setVersion,
   getDistrictFailed,
   getDistrictRequest,
   getDistrictSuccess,
@@ -38,6 +40,10 @@ export const {
   clearDeleteAccRes,
   clearLogoutRes,
   clearSession,
+  clearOtpState,
+  checkUpdateFailed,
+  checkUpdateRequest,
+  checkUpdateSuccess,
 } = AuthSlice.actions;
 
 const authReducer = AuthSlice.reducer;

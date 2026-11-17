@@ -2,17 +2,19 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import React, { createContext, useEffect, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearSession, logoutRequest } from '../../Redux/Slices/AuthSlice';
+import { clearSession } from '../../Redux/Slices/AuthSlice';
 import { userAutoLogout } from '../../Redux/Slices/CommonSlice';
 import { GLOBAL, reduxStorage } from '../../Helpers';
 import { replace } from '../../Helpers';
 import { CONST } from '../../Config';
+import { useTranslation } from 'react-i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const AutoLogoutContext = createContext({});
 
 const AutoLogoutProvider = ({ children }) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { logoutRes } = useSelector(state => state.auth);
   const Common = useSelector(state => state.common);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -53,10 +55,11 @@ const AutoLogoutProvider = ({ children }) => {
         <View style={styles.container}>
           <View style={styles.modal}>
             <View style={styles.contentView}>
-              <Text style={styles.header}>Session Expired</Text>
+              <Text style={styles.header}>
+                {t(i18nKeys.MODALS.AUTO_LOGOUT)}
+              </Text>
               <Text style={styles.desc}>
-                Your session has expired or your account has been logged in
-                elsewhere. Please login again
+                {t(i18nKeys.MODALS.SESSION_EXPIRED)}
               </Text>
             </View>
             <View style={styles.buttonView}>
@@ -65,7 +68,9 @@ const AutoLogoutProvider = ({ children }) => {
                 style={styles.buttonTouchView}
                 activeOpacity={0.8}
               >
-                <Text style={styles.buttonLabel}>logout</Text>
+                <Text style={styles.buttonLabel}>
+                  {t(i18nKeys.BUTTONS.LOGOUT)}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

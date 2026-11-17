@@ -24,7 +24,23 @@ import {
   otpSuccess,
   otpFailed,
   setToken,
+  checkUpdateSuccess,
+  checkUpdateFailed,
+  checkUpdateRequest,
 } from '../Slices/AuthSlice';
+
+const checkUpdateSaga = function* checkUpdateWorkerSaga() {
+  try {
+    const response = yield call(ApiService.checkUpdate);
+    if (response && response?.data) {
+      yield put(checkUpdateSuccess(response?.data));
+    } else {
+      yield put(checkUpdateFailed(response));
+    }
+  } catch (error) {
+    yield put(checkUpdateFailed({ message: error?.message }));
+  }
+};
 
 const refreshTokenSaga = function* refreshTokenWorkerSaga() {
   try {
@@ -123,6 +139,7 @@ const deleteAccountSaga = function* deleteAccountWorkerSaga() {
 
 export function* watchAuthSaga() {
   yield all([
+    takeEvery(checkUpdateRequest.type, checkUpdateSaga),
     takeEvery(refreshTokenRequest.type, refreshTokenSaga),
     takeEvery(loginRequest.type, loginSaga),
     takeEvery(otpRequest.type, verifyOtpSaga),

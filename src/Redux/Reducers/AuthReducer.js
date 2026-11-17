@@ -1,6 +1,10 @@
 import { CONST } from '../../Config';
 
 const authReducer = {
+  setVersion: (state, action) => {
+    state.appVersion = action.payload;
+  },
+
   refreshTokenRequest: state => {
     state.refreshRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -47,6 +51,9 @@ const authReducer = {
   },
   otpFailed: (state, action) => {
     state.otpRes = { status: CONST.RESPONSES.FAILED, response: action.payload };
+  },
+  clearOtpState: state => {
+    state.otpRes = null;
   },
 
   resendOtpRequest: state => {
@@ -137,6 +144,22 @@ const authReducer = {
     state.otpRes = null;
     state.resendOtpRes = null;
     state.userToken = null;
+  },
+
+  checkUpdateRequest: state => {
+    state.updateRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  checkUpdateSuccess: (state, action) => {
+    state.updateRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  checkUpdateFailed: (state, action) => {
+    state.updateRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
   },
 };
 

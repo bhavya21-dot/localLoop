@@ -27,7 +27,7 @@ import {
 const Profile = () => {
   const dispatch = useDispatch();
   const { getProfileRes } = useSelector(state => state.profile);
-  const { logoutRes, deleteRes } = useSelector(state => state.auth);
+  const { logoutRes, deleteRes, appVersion } = useSelector(state => state.auth);
   const { t } = useTranslation();
 
   // Screen States
@@ -83,6 +83,7 @@ const Profile = () => {
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', logoutRes.response?.message);
+        dispatch(clearLogoutRes());
         return;
       }
     };
@@ -103,6 +104,7 @@ const Profile = () => {
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', deleteRes.response?.message);
+        dispatch(clearDeleteAccRes());
         return;
       }
     };
@@ -237,7 +239,7 @@ const Profile = () => {
 
             <Text style={styles.versionText}>
               {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-              <Text style={styles.versionNumber}>0.0.0</Text>
+              <Text style={styles.versionNumber}>{appVersion}</Text>
             </Text>
           </View>
         </SafeAreaView>
