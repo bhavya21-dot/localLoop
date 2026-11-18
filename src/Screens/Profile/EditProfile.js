@@ -1,7 +1,6 @@
 import {
   Alert,
   Image,
-  ImageBackground,
   Keyboard,
   StyleSheet,
   Text,
@@ -24,6 +23,7 @@ import {
   editProfileRequest,
   getProfileRequest,
 } from '../../Redux/Slices/ProfileSlice';
+import { ImagePickerModal } from '../../Components/Modals';
 
 const EditProfile = () => {
   const { t } = useTranslation();
@@ -36,14 +36,8 @@ const EditProfile = () => {
   const [district, setDistrict] = useState(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
-
   const [profileUri, setProfileUrl] = useState(null);
-
-  // useEffect(() => {
-  //   dispatch(getProfileRequest());
-  // }, [dispatch]);
-
-  //console.log('Districts: ', profileData);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (profileData) {
@@ -56,40 +50,37 @@ const EditProfile = () => {
     }
   }, [profileData]);
 
-  const handleImagePick = () => {
-    Keyboard.dismiss();
-    const options = {
-      width: 40,
-      height: 400,
-      cropping: true,
-      cropperCircleOverlay: true,
-      compressImageQuality: 0.8,
-      mediaType: 'photo',
-    };
+  const pickerOptions = {
+    width: 400,
+    height: 400,
+    cropping: true,
+    cropperCircleOverlay: true,
+    compressImageQuality: 0.8,
+    mediaType: 'photo',
+  };
 
-    const openCamera = () => {
-      ImageCropPicker.openCamera(options)
-        .then(image => {
-          setProfileUrl(image.path);
-        })
-        .catch(error => {
-          if (error.code !== 'E_PICKER_CANCELLED') {
-            console.log('Camera Error: ', error);
-          }
-        });
-    };
+  const handleOpenCamera = () => {
+    ImageCropPicker.openCamera(pickerOptions)
+      .then(image => {
+        setProfileUrl(image.path);
+      })
+      .catch(error => {
+        if (error.code !== 'E_PICKER_CANCELLED') {
+          console.log('Camera Error: ', error);
+        }
+      });
+  };
 
-    const openGallery = () => {
-      ImageCropPicker.openPicker(options)
-        .then(image => {
-          setProfileUrl(image.path);
-        })
-        .catch(error => {
-          if (error.code !== 'E_PICKER_CANCELLED') {
-            console.log('Gallery Error: ', error);
-          }
-        });
-    };
+  const handleOpenGallery = () => {
+    ImageCropPicker.openPicker(pickerOptions)
+      .then(image => {
+        setProfileUrl(image.path);
+      })
+      .catch(error => {
+        if (error.code !== 'E_PICKER_CANCELLED') {
+          console.log('Gallery Error: ', error);
+        }
+      });
   };
 
   const handleSave = () => {
@@ -98,15 +89,15 @@ const EditProfile = () => {
     const formData = new FormData();
     formData.append('full_name', fullName);
     formData.append('email', profileData?.email_id);
-    if (profileUri && profileUri?.startsWith('file://')) {
+
+    if (profileUri && profileUri.startsWith('file://')) {
       formData.append('profile_image', {
         uri: profileUri,
         type: 'image/jpeg',
-        name: 'profile.png',
+        name: 'profile.jpg',
       });
-    } else {
-      formData.append('profile_image', null);
     }
+
     dispatch(editProfileRequest(formData));
   };
 
@@ -123,13 +114,14 @@ const EditProfile = () => {
         goBack();
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        Alert.alert('Error', response?.message);
+        Alert.alert('Error', response?.message || 'Something went wrong');
         dispatch(clearEditState());
         return;
       }
     };
     handleEditProfile();
   }, [editProfileRes]);
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
@@ -150,6 +142,7 @@ const EditProfile = () => {
           </Text>
           <View style={{ width: METRICS.s(24) }} />
         </View>
+
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
             <Image
@@ -162,7 +155,10 @@ const EditProfile = () => {
             <TouchableOpacity
               style={styles.cameraBadge}
               activeOpacity={0.8}
-              onPress={handleImagePick}
+              onPress={() => {
+                Keyboard.dismiss();
+                setVisible(true); // Open modal correctly
+              }}
             >
               <Image
                 source={ICONS.CAMERA}
@@ -172,6 +168,7 @@ const EditProfile = () => {
             </TouchableOpacity>
           </View>
         </View>
+
         <View style={styles.formContainer}>
           <Input
             label={t(i18nKeys.LABELS.FULL_NAME)}
@@ -215,6 +212,7 @@ const EditProfile = () => {
             </TouchableOpacity>
           </View>
         </View>
+
         <View style={styles.footerContainer}>
           <Button
             title={
@@ -224,6 +222,13 @@ const EditProfile = () => {
             onPress={handleSave}
           />
         </View>
+
+        <ImagePickerModal
+          visible={visible}
+          onClose={() => setVisible(false)}
+          onCameraPress={handleOpenCamera}
+          onGalleryPress={handleOpenGallery}
+        />
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );
@@ -232,11 +237,6 @@ const EditProfile = () => {
 export default EditProfile;
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
   safeContainer: {
     flex: 1,
     paddingHorizontal: METRICS.ms(24),
@@ -333,7 +333,6 @@ const styles = StyleSheet.create({
   wrapperStyles: {
     flex: 1,
     height: METRICS.s(24),
-    //paddingBottom: METRICS.ms(6),
     marginLeft: -METRICS.ms(10),
     paddingLeft: METRICS.ms(10),
   },

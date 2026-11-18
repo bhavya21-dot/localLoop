@@ -43,7 +43,8 @@
     "emailUs": "Email Us",
     "delete": "delete",
     "logout": "logout",
-    "change": "change"
+    "change": "change",
+    "cancel": "cancel"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -81,7 +82,10 @@
     "delete": "Are you sure you want to delete this account?",
     "logout": "Are you sure you want to logout?",
     "sessionExpired": "Your session has expired or your account has been logged in elsewhere. Please login again",
-    "autoLogout": "Session Expired"
+    "autoLogout": "Session Expired",
+    "choosePhoto": "Choose Profile Photo",
+    "takePhoto": "Take Photo",
+    "takeGallery": "Choose From Gallery"
   },
   "toast": {
     "agree": "Please accept the Terms and Conditions and Privacy Policy to continue."

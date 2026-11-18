@@ -93,7 +93,7 @@ const Routes = () => {
     >
       <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
         <Root.Navigator
-          initialRouteName={CONST.SCREENS.MAIN}
+          initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: 'transparent' },

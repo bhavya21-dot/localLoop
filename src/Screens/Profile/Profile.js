@@ -48,9 +48,9 @@ const Profile = () => {
     setModalVisible(true);
   };
 
-  // useEffect(() => {
-  //   dispatch(getProfileRequest());
-  // }, [dispatch]);
+  useEffect(() => {
+    dispatch(getProfileRequest());
+  }, [dispatch]);
 
   useEffect(() => {
     const getProfile = () => {

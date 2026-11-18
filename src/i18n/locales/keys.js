@@ -45,6 +45,7 @@ export const i18nKeys = {
     DELETE: 'buttonTexts:delete',
     LOGOUT: 'buttonTexts:logout',
     CHANGE: 'buttonTexts:change',
+    CANCEL: 'buttonTexts:cancel',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -83,6 +84,9 @@ export const i18nKeys = {
     LOGOUT: 'modal:logout',
     SESSION_EXPIRED: 'modal:sessionExpired',
     AUTO_LOGOUT: 'modal:autoLogout',
+    CHOOSE_PHOTO: 'modal:choosePhoto',
+    TAKE_PHOTO: 'modal:takePhoto',
+    TAKE_GALLERY: 'modal:takeGallery',
   },
   TOAST: {
     AGREE: 'toast:agree',
