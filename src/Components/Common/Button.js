@@ -51,14 +51,14 @@ export default Button;
 
 const styles = StyleSheet.create({
   button: {
-    width: '80%',
-    paddingVertical: METRICS.s(1),
+    width: '75%',
     borderRadius: METRICS.s(16),
+    paddingVertical: METRICS.ms(2),
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: COLORS.PRIMARY,
-    minHeight: METRICS.s(50),
+    minHeight: METRICS.s(45),
     shadowColor: COLORS.PRIMARY,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,

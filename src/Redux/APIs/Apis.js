@@ -195,6 +195,7 @@ export const ApiService = {
     return apiClient
       .post(API.EDIT_PROFILE, params, {
         headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
           'Content-Type': 'multipart/form-data',
           istestdata: IS_TESTDATA,
         },

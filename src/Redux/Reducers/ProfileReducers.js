@@ -19,13 +19,16 @@ const profileReducer = {
       response: action.payload,
     };
   },
+  clearProfileState: state => {
+    state.getProfileRes = null;
+  },
 
   editProfileRequest: state => {
     state.editProfileRes = { status: CONST.RESPONSES.NULL, response: null };
   },
   editProfileSuccess: (state, action) => {
     state.editProfileRes = {
-      staus: CONST.RESPONSES.SUCCESS,
+      status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
   },

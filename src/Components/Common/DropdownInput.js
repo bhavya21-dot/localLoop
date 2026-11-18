@@ -5,6 +5,7 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 
 const DropdownInput = ({
   label,
+  labelStyles,
   placeholder = 'Select a option',
   iconSource,
   data = [],
@@ -13,6 +14,7 @@ const DropdownInput = ({
   error = false,
   errorMessage = '',
   disabeld = false,
+  containerStyles,
 }) => {
   const [focus, setFocus] = useState(false);
 
@@ -29,11 +31,12 @@ const DropdownInput = ({
   };
   return (
     <View style={styles.container}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, labelStyles]}>{label}</Text>}
 
       <View
         style={[
           styles.inputContainer,
+          containerStyles,
           focus && styles.focusContainer,
           error && styles.errorContainer,
         ]}
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
   },
   inputContainer: {
-    height: METRICS.s(45),
+    height: METRICS.s(30),
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
     justifyContent: 'center',

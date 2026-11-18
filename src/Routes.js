@@ -1,9 +1,10 @@
-import { Image, ImageBackground, StyleSheet, View } from 'react-native';
+import { ImageBackground, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { Login, VerifyOTP, CompleteProfile } from './Screens/Auth';
 import { Dashboard, Placeholder } from './Screens/Dashboard';
+import Splash from './Screens/Splash';
 import {
   Profile,
   EditProfile,
@@ -14,7 +15,7 @@ import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
 import { TabBar } from './Components/Common';
 import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { setToken } from './Redux/Slices/AuthSlice';
 
 const Stack = createNativeStackNavigator();
@@ -36,6 +37,8 @@ const AuthStack = ({ startAt, profileParams }) => (
       component={CompleteProfile}
       initialParams={profileParams}
     />
+
+    <Stack.Screen name="Splash" component={Splash} />
   </Stack.Navigator>
 );
 
@@ -90,7 +93,7 @@ const Routes = () => {
     >
       <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
         <Root.Navigator
-          initialRouteName={initialRoute}
+          initialRouteName={CONST.SCREENS.MAIN}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: 'transparent' },

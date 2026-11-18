@@ -6,6 +6,9 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +30,7 @@ import {
   loginRequest,
   setToken,
 } from '../../Redux/Slices/AuthSlice';
+import ScreenOverlay from '../../Components/Common/ScreenOverlay';
 
 const CompleteProfile = ({ route }) => {
   const { t } = useTranslation();
@@ -36,6 +40,7 @@ const CompleteProfile = ({ route }) => {
     completedSteps = 0,
     rememberMe,
   } = route.params;
+
   const lastStep = useRef(null);
   const profileDone = completedSteps >= 2;
   const dispatch = useDispatch();
@@ -44,6 +49,9 @@ const CompleteProfile = ({ route }) => {
   // Screen States
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const emailRef = useRef(null);
+  const scrollRef = useRef(null);
+  const emailY = useRef(0);
   const [district, setDistrict] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
   //console.log('Selected District: ', selectedDistrict);
@@ -59,6 +67,11 @@ const CompleteProfile = ({ route }) => {
   const [districtErrorMsg, setDistrictErrorMsg] = useState('');
 
   const [loading, setLoading] = useState(false);
+
+  const handleName = () => {
+    scrollRef?.current?.scrollTo({ y: emailY.current, animated: true });
+    emailRef?.current?.focus();
+  };
 
   useEffect(() => {
     dispatch(getDistrictRequest());
@@ -98,9 +111,11 @@ const CompleteProfile = ({ route }) => {
       const { response, status } = loginRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        const doneSteps = response?.data?.completed_steps;
+        const doneSteps = response?.data?.completed_steps ?? 0;
 
-        if (completedSteps >= 3) {
+        if (lastStep.current === 2 && doneSteps === 2) {
+          submit(3, { district_id: selectedDistrict });
+        } else if (doneSteps >= 3 || lastStep.current === 3) {
           setLoading(false);
           if (GLOBAL.userToken) {
             dispatch(setToken(GLOBAL.userToken));
@@ -109,8 +124,6 @@ const CompleteProfile = ({ route }) => {
             }
           }
           replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
-        } else if (doneSteps === 2 && lastStep.current === 2) {
-          submit(3, { district_id: selectedDistrict });
         }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
@@ -178,96 +191,117 @@ const CompleteProfile = ({ route }) => {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeView}>
-        <View style={styles.container}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={goBack}
-            activeOpacity={0.8}
+        <KeyboardAvoidingView
+          style={styles.safeView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            style={styles.container}
+            ref={scrollRef}
+            scrollEnabled={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <View style={styles.backArrowCircle}>
-              <Image
-                source={ICONS.BACK_BLUE}
-                resizeMode="cover"
-                style={styles.backIcon}
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={goBack}
+              activeOpacity={0.8}
+            >
+              <View style={styles.backArrowCircle}>
+                <Image
+                  source={ICONS.BACK_BLUE}
+                  resizeMode="cover"
+                  style={styles.backIcon}
+                />
+              </View>
+            </TouchableOpacity>
+            <Header
+              isLogo={true}
+              logo={IMAGES.LOGIN_LOGO}
+              title={t(i18nKeys.TEXTS.COMPLETE_PROFILE)}
+              subtitle={t(i18nKeys.TEXTS.COMPLETE_PROFILE_SUBTITLE)}
+              containerStyles={styles.containerStyle}
+              logoStyles={styles.logoStyles}
+            />
+            <View style={styles.formContainer}>
+              <Input
+                label={t(i18nKeys.LABELS.FULL_NAME)}
+                labelStyles={styles.labelStyles}
+                placeholder={t(i18nKeys.PLACEHOLDERS.FULL_NAME)}
+                iconSource={ICONS.USERNAME}
+                iconStyle={styles.iconStyle}
+                value={fullName}
+                onChangeText={text => {
+                  setFullName(text);
+                  if (nameError) {
+                    setNameError(false);
+                    setNameErrorMsg('');
+                  }
+                }}
+                onSubmitEditing={handleName}
+                error={nameError}
+                erroMessage={nameErrorMsg}
+                rowStyles={styles.rowStyle}
+                capitalize={true}
+                returnKeyType="next"
+              />
+              <View
+                onLayout={e => {
+                  emailY.current = e.nativeEvent.layout.y;
+                }}
+              >
+                <Input
+                  ref={emailRef}
+                  label={t(i18nKeys.LABELS.EMAIL)}
+                  labelStyles={styles.labelStyles}
+                  placeholder={t(i18nKeys.PLACEHOLDERS.EMAIL)}
+                  iconSource={ICONS.EMAIL}
+                  value={email}
+                  onChangeText={text => {
+                    setEmail(text);
+                    if (emailError) {
+                      setEmailError(false);
+                      setEmailErrorMsg('');
+                    }
+                  }}
+                  keyboardType="email-address"
+                  error={emailError}
+                  erroMessage={emailErrorMsg}
+                  rowStyles={styles.rowStyle}
+                />
+              </View>
+              <DropdownInput
+                containerStyles={styles.dropdownInput}
+                label={t(i18nKeys.LABELS.DISTRICT)}
+                labelStyles={styles.labelStyles}
+                placeholder={t(i18nKeys.PLACEHOLDERS.DISTRICT)}
+                iconSource={ICONS.SEARCH}
+                value={selectedDistrict}
+                data={district}
+                onChange={item => {
+                  setSelectedDistrict(item.value);
+                  if (districtError) {
+                    setDistrictError(false);
+                    setDistrictErrorMsg('');
+                  }
+                }}
+                error={districtError}
+                errorMessage={districtErrorMsg}
               />
             </View>
-          </TouchableOpacity>
-
-          <Header
-            isLogo={true}
-            logo={IMAGES.LOGIN_LOGO}
-            title={t(i18nKeys.TEXTS.COMPLETE_PROFILE)}
-            subtitle={t(i18nKeys.TEXTS.COMPLETE_PROFILE_SUBTITLE)}
-            containerStyles={styles.containerStyle}
-          />
-
-          <View style={styles.formContainer}>
-            <Input
-              label={t(i18nKeys.LABELS.FULL_NAME)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.FULL_NAME)}
-              iconSource={ICONS.USERNAME}
-              value={fullName}
-              onChangeText={text => {
-                setFullName(text);
-                if (nameError) {
-                  setNameError(false);
-                  setNameErrorMsg('');
+            <View style={styles.footerContainer}>
+              <Button
+                title={
+                  loading
+                    ? t(i18nKeys.BUTTONS.SAVING)
+                    : t(i18nKeys.BUTTONS.CONTINUE)
                 }
-              }}
-              error={nameError}
-              erroMessage={nameErrorMsg}
-              rowStyles={styles.rowStyle}
-              capitalize={true}
-            />
-
-            <Input
-              label={t(i18nKeys.LABELS.EMAIL)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.EMAIL)}
-              iconSource={ICONS.EMAIL}
-              value={email}
-              onChangeText={text => {
-                setEmail(text);
-                if (emailError) {
-                  setEmailError(false);
-                  setEmailErrorMsg('');
-                }
-              }}
-              keyboardType="email-address"
-              error={emailError}
-              erroMessage={emailErrorMsg}
-              rowStyles={styles.rowStyle}
-            />
-
-            <DropdownInput
-              label={t(i18nKeys.LABELS.DISTRICT)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.DISTRICT)}
-              iconSource={ICONS.SEARCH}
-              value={selectedDistrict}
-              data={district}
-              onChange={item => {
-                setSelectedDistrict(item.value);
-                if (districtError) {
-                  setDistrictError(false);
-                  setDistrictErrorMsg('');
-                }
-              }}
-              error={districtError}
-              errorMessage={districtErrorMsg}
-            />
-          </View>
-
-          <View style={styles.footerContainer}>
-            <Button
-              title={
-                loading
-                  ? t(i18nKeys.BUTTONS.SAVING)
-                  : t(i18nKeys.BUTTONS.CONTINUE)
-              }
-              loading={loading}
-              onPress={handleContinue}
-            />
-          </View>
-        </View>
+                loading={loading}
+                onPress={handleContinue}
+              />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );
@@ -278,15 +312,13 @@ export default CompleteProfile;
 const styles = StyleSheet.create({
   safeView: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
   },
   container: {
-    flex: 1,
-    paddingHorizontal: METRICS.ms(24),
-    paddingVertical: METRICS.ms(20),
+    flexGrow: 1,
+    paddingLeft: METRICS.ms(20),
   },
   backButton: {
-    marginBottom: METRICS.ms(10),
+    //marginBottom: METRICS.ms(10),
   },
   backArrowCircle: {
     width: METRICS.s(40),
@@ -315,16 +347,16 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   title: {
-    fontSize: Typography.fontSizes.fs18,
-    color: COLORS.TEXT_DARK,
+    fontSize: Typography.fontSizes.fs16,
+    color: COLORS.TEXT_PRIMARY,
     marginBottom: METRICS.ms(6),
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   subtitle: {
-    fontSize: Typography.fontSizes.fs13,
+    fontSize: Typography.fontSizes.fs14,
     color: COLORS.TEXT_MUTED,
     textAlign: 'center',
-    lineHeight: METRICS.ms(18),
+    lineHeight: METRICS.ms(19),
     fontFamily: Typography.fontFamily.Primary.Medium,
   },
   formContainer: {
@@ -333,13 +365,30 @@ const styles = StyleSheet.create({
   footerContainer: {
     width: '100%',
     alignItems: 'center',
-    marginTop: 'auto',
-    marginBottom: METRICS.ms(10),
+    marginTop: METRICS.s(78),
+    paddingRight: METRICS.ms(12),
   },
   rowStyle: {
-    marginBottom: METRICS.s(10),
+    marginBottom: METRICS.s(12),
   },
   containerStyle: {
-    marginBottom: METRICS.s(60),
+    marginBottom: METRICS.s(62),
+    marginTop: METRICS.ms(10),
+  },
+  labelStyles: {
+    marginLeft: METRICS.ms(14),
+    marginBottom: METRICS.ms(12),
+  },
+  dropdownInput: {
+    width: '88%',
+    marginLeft: METRICS.ms(10),
+  },
+  iconStyle: {
+    width: METRICS.ms(24),
+    height: METRICS.ms(24),
+    marginLeft: METRICS.ms(2),
+  },
+  logoStyles: {
+    paddingRight: METRICS.ms(14),
   },
 });

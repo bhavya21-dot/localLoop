@@ -28,9 +28,20 @@ export const popToTop = () => {
     navigationRef.dispatch(StackActions.popToTop());
   }
 };
+
+export const reset = (index, routes) => {
+  navigationRef.current?.dispatch(
+    CommonActions.reset({
+      index,
+      routes,
+    }),
+  );
+};
+
 export default {
   goBack,
   popToTop,
   navigate,
   replace,
+  reset,
 };

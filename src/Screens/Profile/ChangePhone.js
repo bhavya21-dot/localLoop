@@ -10,7 +10,7 @@ import {
 import React, { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { METRICS } from '../../Config/AppStyling';
+import { METRICS, Typography } from '../../Config/AppStyling';
 import { goBack, navigate, validatePhone } from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { Button, Header, Input } from '../../Components/Common';
@@ -21,6 +21,7 @@ import {
   changeNumberReq,
   clearChangeNum,
 } from '../../Redux/Slices/ProfileSlice';
+import ScreenOverlay from '../../Components/Common/ScreenOverlay';
 
 const ChangePhone = ({ route }) => {
   const { phone } = route.params;
@@ -124,15 +125,15 @@ const ChangePhone = ({ route }) => {
             />
           </TouchableOpacity>
         </View>
-
         <Header
           title={t(i18nKeys.TEXTS.CHANGE_NUMBER)}
           subtitle={t(i18nKeys.TEXTS.CHANGE_NUMBER_SUB)}
+          containerStyles={{ marginTop: METRICS.ms(14) }}
         />
-
         <View style={styles.formContainer}>
           <Input
             label={t(i18nKeys.LABELS.PHONE_NUMBER)}
+            labelStyles={styles.labelStyles}
             placeholder={t(i18nKeys.PLACEHOLDERS.PHONE_NUMBER)}
             iconSource={ICONS.PHONE}
             isPhone={true}
@@ -149,9 +150,9 @@ const ChangePhone = ({ route }) => {
             onSelectCountry={handleSelectCountry}
             error={hasError}
             erroMessage={errorMsg}
+            errorTextStyles={styles.errorStyle}
           />
         </View>
-
         <View style={styles.footerContainer}>
           <Button
             title={
@@ -179,13 +180,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: METRICS.ms(10),
     marginBottom: METRICS.ms(10),
   },
   backButton: {
-    width: METRICS.s(25),
-    height: METRICS.s(25),
+    width: METRICS.s(22),
+    height: METRICS.s(22),
     justifyContent: 'center',
+    marginLeft: METRICS.ms(-5),
   },
   backIcon: {
     width: '100%',
@@ -196,8 +197,15 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   footerContainer: {
-    marginTop: METRICS.s(60),
+    marginTop: METRICS.s(70),
     width: '100%',
     alignItems: 'center',
+  },
+  labelStyles: {
+    fontSize: Typography.fontSizes.fs13,
+    marginLeft: METRICS.ms(8),
+  },
+  errorStyle: {
+    marginLeft: METRICS.ms(70),
   },
 });

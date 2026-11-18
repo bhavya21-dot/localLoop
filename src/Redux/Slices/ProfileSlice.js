@@ -30,6 +30,7 @@ export const {
   verifyChangeNumSuccess,
   verifyChangeNumberReq,
   clearVerifyState,
+  clearProfileState,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;

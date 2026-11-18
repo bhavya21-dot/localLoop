@@ -17,7 +17,7 @@
     "district": "District",
     "otp": "OTP",
     "myPosts": "My Posts",
-    "businessDeals": "My Business &\n Deals",
+    "businessDeals": "My Business \n& Deals",
     "helpSupport": "Help and\n Support",
     "notifications": "Notifications",
     "deleteAccount": "Delete Account",
@@ -48,7 +48,7 @@
   "texts": {
     "localLoop": "Local Loop",
     "joinapp": "Join Local Loop",
-    "rememberMe": "Remember Me",
+    "rememberMe": "Remember me",
     "agreement": "I Agree with the ",
     "tandc": "Terms and Conditions",
     "and": "and ",
@@ -70,8 +70,8 @@
     "fetching": "Fetching..."
   },
   "error": {
-    "noPhone": "Please enter a phone number to continue",
-    "invalidPhone": "Please enter a valid phone number for {{countryCode}}",
+    "noPhone": "Please enter a phone number",
+    "invalidPhone": "Please enter a valid phone number",
     "districtValidation": "Please select a district",
     "fullNameError": "Please enter your full name",
     "emailError": "Please enter your email address",
@@ -82,5 +82,8 @@
     "logout": "Are you sure you want to logout?",
     "sessionExpired": "Your session has expired or your account has been logged in elsewhere. Please login again",
     "autoLogout": "Session Expired"
+  },
+  "toast": {
+    "agree": "Please accept the Terms and Conditions and Privacy Policy to continue."
   }
 }

@@ -190,6 +190,7 @@ const VerifyOTP = ({ route }) => {
       .toString()
       .padStart(2, '0')}`;
   };
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeView}>
@@ -205,12 +206,11 @@ const VerifyOTP = ({ route }) => {
               style={styles.backArrowCircle}
             />
           </TouchableOpacity>
-
           <Header
             title={t(i18nKeys.TEXTS.VERIFICATION_CODE)}
             subtitle={t(i18nKeys.TEXTS.OTP_TITLE)}
+            containerStyles={styles.header}
           />
-
           <View style={styles.formContainer}>
             <Text style={styles.otpLabel}>{t(i18nKeys.LABELS.OTP)}</Text>
             <CodeField
@@ -226,25 +226,26 @@ const VerifyOTP = ({ route }) => {
               rootStyle={styles.codeFieldRoot}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
-              renderCell={({ index, symbol, isFocused }) => (
-                <View
-                  key={index}
-                  onLayout={getCellOnLayoutHandler(index)}
-                  style={[
-                    styles.cellRoot,
-                    isFocused && styles.focusCell,
-                    errorMsg ? styles.errorCell : null,
-                  ]}
-                >
-                  <Text style={styles.cellText}>
-                    {symbol || (isFocused ? <Cursor /> : '-')}
-                  </Text>
-                </View>
-              )}
+              renderCell={({ index, symbol, isFocused }) => {
+                const hasValueOrFocus = Boolean(symbol) || isFocused;
+                return (
+                  <View
+                    key={index}
+                    onLayout={getCellOnLayoutHandler(index)}
+                    style={[
+                      styles.cellRoot,
+                      hasValueOrFocus && styles.focusCell,
+                      errorMsg ? styles.errorCell : null,
+                    ]}
+                  >
+                    <Text style={styles.cellText}>
+                      {symbol || (isFocused ? <Cursor /> : '-')}
+                    </Text>
+                  </View>
+                );
+              }}
             />
-
             {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
             <View style={styles.resendContainer}>
               <TouchableOpacity
                 onPress={handleResend}
@@ -263,7 +264,6 @@ const VerifyOTP = ({ route }) => {
               <Text style={styles.timerText}>{formatTime(timer)}</Text>
             </View>
           </View>
-
           <View style={styles.footerContainer}>
             <Button
               title={
@@ -287,12 +287,10 @@ export default VerifyOTP;
 const styles = StyleSheet.create({
   safeView: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
   },
   container: {
     flex: 1,
     paddingHorizontal: METRICS.ms(24),
-    paddingVertical: METRICS.ms(12),
   },
   backButton: {
     marginBottom: METRICS.ms(30),
@@ -305,46 +303,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backArrowText: {
-    color: COLORS.WHITE,
-    fontSize: Typography.fontSizes.fs18,
-    fontWeight: 'bold',
-  },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: METRICS.ms(30),
-  },
-  title: {
-    fontSize: Typography.fontSizes.fs20,
-    color: COLORS.TEXT_DARK,
-    marginBottom: METRICS.ms(8),
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-  },
-  subtitle: {
-    fontSize: Typography.fontSizes.fs13,
-    color: COLORS.TEXT_MUTED,
-    textAlign: 'center',
-    lineHeight: METRICS.ms(18),
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    paddingHorizontal: METRICS.ms(10),
+  header: {
+    marginTop: -METRICS.s(20),
+    marginBottom: METRICS.ms(65),
   },
   formContainer: {
     width: '100%',
-    marginBottom: METRICS.ms(30),
   },
   otpLabel: {
-    fontSize: Typography.fontSizes.fs12,
+    fontSize: Typography.fontSizes.fs11,
     color: COLORS.TEXT_MUTED,
     marginBottom: METRICS.ms(10),
-    fontFamily: Typography.fontFamily.Primary.Medium,
+    lineHeight: METRICS.ms(32),
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    marginLeft: METRICS.ms(10),
   },
   codeFieldRoot: {
-    marginVertical: METRICS.ms(10),
     justifyContent: 'space-between',
+    marginLeft: METRICS.ms(10),
   },
   cellRoot: {
-    width: METRICS.s(65),
-    height: METRICS.s(50),
+    width: METRICS.s(48),
+    height: METRICS.s(32),
     justifyContent: 'center',
     alignItems: 'center',
     borderBottomWidth: 2,
@@ -359,23 +339,24 @@ const styles = StyleSheet.create({
   },
   cellText: {
     color: COLORS.TEXT_DARK,
-    fontSize: Typography.fontSizes.fs20,
+    fontSize: Typography.fontSizes.fs15,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
-    textAlign: 'center',
+    //textAlign: 'center',
   },
   resendContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: METRICS.ms(20),
+    marginTop: METRICS.ms(46),
   },
   resendText: {
     color: COLORS.PRIMARY,
-    fontSize: Typography.fontSizes.fs14,
+    fontSize: Typography.fontSizes.fs15,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   resendTextDisabled: {
-    color: COLORS.TEXT_LIGHT,
+    color: COLORS.TEXT_MUTED,
+    fontFamily: Typography.fontFamily.Primary.Medium,
   },
   timerText: {
     color: COLORS.TEXT_MUTED,
@@ -386,11 +367,13 @@ const styles = StyleSheet.create({
   footerContainer: {
     width: '100%',
     alignItems: 'center',
-    marginVertical: METRICS.ms(20),
+    marginVertical: METRICS.ms(38),
   },
   errorText: {
     color: COLORS.RED,
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
+    marginTop: METRICS.ms(10),
+    marginLeft: METRICS.ms(10),
   },
 });

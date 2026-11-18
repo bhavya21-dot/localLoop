@@ -32,24 +32,24 @@ const EditProfile = () => {
   const profileData = getProfileRes?.response;
 
   // Screen States
-  const [fullName, setFullName] = useState('Adam Smith');
-  const [district, setDistrict] = useState('M8');
-  const [phoneNumber, setPhoneNumber] = useState('1234567890');
+  const [fullName, setFullName] = useState('');
+  const [district, setDistrict] = useState(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
 
   const [profileUri, setProfileUrl] = useState(null);
 
-  useEffect(() => {
-    dispatch(getProfileRequest());
-  }, [dispatch]);
+  // useEffect(() => {
+  //   dispatch(getProfileRequest());
+  // }, [dispatch]);
 
   //console.log('Districts: ', profileData);
 
   useEffect(() => {
     if (profileData) {
-      setFullName(profileData?.full_name || '');
+      setFullName(profileData?.full_name || 'Adam Peterson');
       setDistrict(profileData?.districts?.[0]?.district || null);
-      setPhoneNumber(profileData?.phone_number);
+      setPhoneNumber(profileData?.phone_number || '1234567890');
       if (profileData?.profile_image) {
         setProfileUrl(profileData.profile_image);
       }
@@ -104,6 +104,8 @@ const EditProfile = () => {
         type: 'image/jpeg',
         name: 'profile.png',
       });
+    } else {
+      formData.append('profile_image', null);
     }
     dispatch(editProfileRequest(formData));
   };
@@ -121,8 +123,8 @@ const EditProfile = () => {
         goBack();
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        dispatch(clearEditState());
         Alert.alert('Error', response?.message);
+        dispatch(clearEditState());
         return;
       }
     };
@@ -148,7 +150,6 @@ const EditProfile = () => {
           </Text>
           <View style={{ width: METRICS.s(24) }} />
         </View>
-
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
             <Image
@@ -171,7 +172,6 @@ const EditProfile = () => {
             </TouchableOpacity>
           </View>
         </View>
-
         <View style={styles.formContainer}>
           <Input
             label={t(i18nKeys.LABELS.FULL_NAME)}
@@ -179,21 +179,26 @@ const EditProfile = () => {
             capitalize={true}
             onChangeText={setFullName}
             rowStyles={styles.inputRow}
+            labelStyles={styles.labelStyles}
+            wrapperStyles={styles.wrapperStyles}
           />
-
           <Input
             label={t(i18nKeys.LABELS.DISTRICT)}
             value={district}
             onChangeText={setDistrict}
             rowStyles={styles.inputRow}
             editable={false}
+            labelStyles={styles.labelStyles}
+            wrapperStyles={styles.wrapperStyles}
           />
-
           <View style={styles.phoneInputWrapper}>
             <Input
               label={t(i18nKeys.LABELS.PHONE_NUMBER)}
               value={phoneNumber}
               editable={false}
+              rowStyles={styles.inputRow}
+              labelStyles={styles.labelStyles}
+              wrapperStyles={styles.wrapperStyles}
             />
             <TouchableOpacity
               style={styles.changeButton}
@@ -210,7 +215,6 @@ const EditProfile = () => {
             </TouchableOpacity>
           </View>
         </View>
-
         <View style={styles.footerContainer}>
           <Button
             title={
@@ -241,13 +245,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: METRICS.ms(10),
     marginBottom: METRICS.ms(10),
   },
   backButton: {
-    width: METRICS.s(25),
-    height: METRICS.s(25),
+    width: METRICS.s(20),
+    height: METRICS.s(20),
     justifyContent: 'center',
+    marginLeft: METRICS.ms(-6),
   },
   backIcon: {
     width: '100%',
@@ -259,7 +263,7 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: METRICS.ms(16),
+    marginVertical: METRICS.ms(20),
   },
   avatarWrapper: {
     width: METRICS.s(100),
@@ -281,8 +285,8 @@ const styles = StyleSheet.create({
   },
   cameraBadge: {
     position: 'absolute',
-    bottom: -8,
-    right: -2,
+    bottom: -16,
+    right: -12,
     width: METRICS.s(40),
     height: METRICS.s(40),
     borderRadius: 999,
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
     marginTop: METRICS.ms(10),
   },
   inputRow: {
-    marginBottom: METRICS.s(16),
+    marginBottom: METRICS.s(10),
   },
   phoneInputWrapper: {
     position: 'relative',
@@ -310,8 +314,8 @@ const styles = StyleSheet.create({
     padding: METRICS.ms(4),
   },
   changeButtonText: {
-    fontSize: Typography.fontSizes.fs12,
-    fontFamily: Typography.fontFamily.Primary.Bold,
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.PRIMARY,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -319,7 +323,18 @@ const styles = StyleSheet.create({
   footerContainer: {
     width: '100%',
     marginTop: 'auto',
-    marginBottom: METRICS.ms(20),
     alignItems: 'center',
+  },
+  labelStyles: {
+    marginLeft: METRICS.ms(12),
+    fontSize: Typography.fontSizes.fs13,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+  },
+  wrapperStyles: {
+    flex: 1,
+    height: METRICS.s(24),
+    //paddingBottom: METRICS.ms(6),
+    marginLeft: -METRICS.ms(10),
+    paddingLeft: METRICS.ms(10),
   },
 });

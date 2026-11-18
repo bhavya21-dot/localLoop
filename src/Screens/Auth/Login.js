@@ -54,25 +54,6 @@ const Login = () => {
   const [webViewTitle, setWebViewTitle] = useState('');
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const savedPhone = await reduxStorage.getItem('user-phone');
-        const savedCountry = await reduxStorage.getItem('user-country');
-        if (savedPhone) {
-          setPhoneNumber(savedPhone);
-          setRememberMe(true);
-        }
-        if (savedCountry) {
-          setCountryCode(savedCountry);
-        }
-      } catch (error) {
-        console.log('Error loading remembered data:', error);
-      }
-    };
-    loadData();
-  }, []);
-
-  useEffect(() => {
     const handleLogin = async () => {
       if (!loginRes || !isSubmitting.current) return;
 
@@ -85,10 +66,6 @@ const Login = () => {
 
       if (status === CONST.RESPONSES.SUCCESS) {
         isSubmitting.current = false;
-        if (rememberMe) {
-          await reduxStorage.setItem('user-phone', phoneNumber);
-          await reduxStorage.setItem('user-country', countryCode);
-        }
         setLoading(false);
 
         navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
@@ -137,13 +114,12 @@ const Login = () => {
 
     if (!validation.isValid) {
       setHasError(true);
-      setErrorMsg(
-        t(i18nKeys.ERROR.INVALID_PHONE, { countryCode: countryCode }),
-      );
+      setErrorMsg(t(i18nKeys.ERROR.INVALID_PHONE));
       return;
     }
     if (!agreed) {
       setAgreedError(true);
+      ToastMessage.error(t(i18nKeys.TOAST.AGREE), 4000);
       return;
     }
 
@@ -178,7 +154,6 @@ const Login = () => {
             subtitle={t(i18nKeys.TEXTS.SUBTITLE)}
             logo={IMAGES.LOGIN_LOGO}
           />
-
           <View style={styles.formContainer}>
             <Input
               label={t(i18nKeys.LABELS.PHONE_NUMBER)}
@@ -198,8 +173,8 @@ const Login = () => {
               onSelectCountry={handleSelectCountry}
               error={hasError}
               erroMessage={errorMsg}
+              errorTextStyles={{ marginLeft: METRICS.s(62) }}
             />
-
             <View style={styles.checkboxWrapper}>
               <TouchableOpacity
                 style={styles.checkboxRow}
@@ -215,7 +190,6 @@ const Login = () => {
                   {t(i18nKeys.TEXTS.REMEMBER_ME)}
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={styles.checkboxRow}
                 onPress={() => {
@@ -240,7 +214,10 @@ const Login = () => {
                 >
                   {t(i18nKeys.TEXTS.AGREEMENT)}{' '}
                   <Text
-                    style={styles.linkText}
+                    style={[
+                      styles.linkText,
+                      agreedError && { color: COLORS.RED },
+                    ]}
                     onPress={() =>
                       openLink(
                         'Terms & Conditions',
@@ -252,7 +229,10 @@ const Login = () => {
                   </Text>{' '}
                   {t(i18nKeys.TEXTS.AND)}{' '}
                   <Text
-                    style={styles.linkText}
+                    style={[
+                      styles.linkText,
+                      agreedError && { color: COLORS.RED },
+                    ]}
                     onPress={() =>
                       openLink(
                         'Privacy Policy',
@@ -266,7 +246,6 @@ const Login = () => {
               </TouchableOpacity>
             </View>
           </View>
-
           <View style={styles.footerContainer}>
             <Button
               title={
@@ -296,7 +275,6 @@ const Login = () => {
             </Text>
           </View>
         </View>
-
         <Modal
           visible={modalVisible}
           animationType="slide"
@@ -349,39 +327,42 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   title: {
-    fontSize: Typography.fontSizes.fs17,
-    color: COLORS.TEXT_DARK,
+    fontSize: Typography.fontSizes.fs16,
+    color: COLORS.TEXT_PRIMARY,
     marginBottom: METRICS.ms(6),
+    lineHeight: METRICS.s(32),
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   subtitle: {
-    fontSize: Typography.fontSizes.fs13,
+    fontSize: Typography.fontSizes.fs14,
     color: COLORS.TEXT_MUTED,
     textAlign: 'center',
-    lineHeight: METRICS.ms(18),
+    lineHeight: METRICS.ms(19),
     fontFamily: Typography.fontFamily.Primary.Medium,
   },
   formContainer: {
-    marginTop: METRICS.s(50),
+    marginTop: METRICS.s(42),
     width: '100%',
+    marginLeft: METRICS.ms(10),
   },
   checkboxWrapper: {
-    marginTop: METRICS.s(10),
+    marginTop: -METRICS.s(11),
   },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: METRICS.s(10),
+    marginBottom: METRICS.s(3),
   },
   checkbox: {
-    width: METRICS.s(18),
-    height: METRICS.s(18),
-    marginRight: METRICS.ms(10),
+    width: METRICS.s(22),
+    height: METRICS.s(22),
+    marginRight: METRICS.ms(7),
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxLabel: {
-    fontSize: Typography.fontSizes.fs13,
+    fontSize: Typography.fontSizes.fs14,
+    lineHeight: METRICS.s(32),
     color: COLORS.TEXT_PRIMARY,
     fontFamily: Typography.fontFamily.Primary.Medium,
   },
@@ -403,27 +384,28 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontFamily: Typography.fontFamily.Primary.Bold,
+    color: COLORS.TEXT_PRIMARY,
+    fontSize: Typography.fontSizes.fs13,
   },
   footerContainer: {
-    marginTop: METRICS.s(60),
+    marginTop: METRICS.s(55),
     width: '100%',
     alignItems: 'center',
   },
   guestButton: {
     marginBottom: METRICS.s(30),
-    marginTop: METRICS.s(45),
+    marginTop: METRICS.s(50),
   },
   guestButtonText: {
     color: COLORS.PRIMARY,
-    fontSize: Typography.fontSizes.fs14,
+    fontSize: Typography.fontSizes.fs15,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   disclaimerText: {
-    fontSize: Typography.fontSizes.fs12,
-    color: COLORS.TEXT_LIGHT,
-    textAlign: 'center',
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    marginBottom: METRICS.ms(6),
+    fontSize: Typography.fontSizes.fs14,
+    color: COLORS.TEXT_MUTED,
+    fontFamily: Typography.fontFamily.Primary.Regular,
+    //marginBottom: METRICS.ms(7),
   },
   modalContainer: {
     flex: 1,

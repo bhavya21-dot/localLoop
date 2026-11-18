@@ -84,4 +84,7 @@ export const i18nKeys = {
     SESSION_EXPIRED: 'modal:sessionExpired',
     AUTO_LOGOUT: 'modal:autoLogout',
   },
+  TOAST: {
+    AGREE: 'toast:agree',
+  },
 };

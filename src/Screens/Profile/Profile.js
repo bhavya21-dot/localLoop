@@ -16,7 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { DestructiveModal } from '../../Components/Modals';
 import { useDispatch, useSelector } from 'react-redux';
-import { getProfileRequest } from '../../Redux/Slices/ProfileSlice';
+import {
+  clearProfileState,
+  getProfileRequest,
+} from '../../Redux/Slices/ProfileSlice';
 import {
   logoutRequest,
   deleteAccRequest,
@@ -45,9 +48,9 @@ const Profile = () => {
     setModalVisible(true);
   };
 
-  useEffect(() => {
-    dispatch(getProfileRequest());
-  }, [dispatch]);
+  // useEffect(() => {
+  //   dispatch(getProfileRequest());
+  // }, [dispatch]);
 
   useEffect(() => {
     const getProfile = () => {
@@ -55,14 +58,14 @@ const Profile = () => {
 
       const { status, response } = getProfileRes;
 
-      console.log('Profile Response: ', response);
-
       if (status === CONST.RESPONSES.SUCCESS) {
         const data = response;
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
+        dispatch(clearProfileState());
       } else if (status === CONST.RESPONSES.FAILED) {
         Alert.alert('Error', response?.message);
+        dispatch(clearProfileState());
         return;
       }
     };
@@ -185,7 +188,6 @@ const Profile = () => {
               <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
             </TouchableOpacity>
           </View>
-
           <View style={styles.mainContent}>
             <View style={styles.profileCardContainer}>
               <View style={styles.avatarWrapper}>
@@ -204,7 +206,6 @@ const Profile = () => {
                   : t(i18nKeys.TEXTS.FETCHING)}
               </Text>
             </View>
-
             <View style={styles.gridContainer}>
               {actionItems.map(item => (
                 <TouchableOpacity
@@ -236,14 +237,12 @@ const Profile = () => {
                 </TouchableOpacity>
               ))}
             </View>
-
             <Text style={styles.versionText}>
               {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
               <Text style={styles.versionNumber}>{appVersion}</Text>
             </Text>
           </View>
         </SafeAreaView>
-
         <DestructiveModal
           visible={modalVisible}
           icon={
@@ -294,7 +293,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: METRICS.ms(10),
+    marginTop: METRICS.ms(2),
     position: 'relative',
   },
   headerTitle: {
@@ -317,15 +316,15 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     paddingHorizontal: METRICS.ms(20),
-    marginTop: METRICS.s(10),
+    marginTop: METRICS.s(15),
   },
   profileCardContainer: {
     alignItems: 'center',
     marginBottom: METRICS.ms(10),
   },
   avatarWrapper: {
-    width: METRICS.s(85),
-    height: METRICS.s(85),
+    width: METRICS.s(95),
+    height: METRICS.s(95),
     borderRadius: 999,
     borderWidth: 3,
     borderColor: COLORS.WHITE,
@@ -336,7 +335,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 6,
     elevation: 6,
-    marginBottom: METRICS.ms(10),
+    marginBottom: METRICS.ms(15),
   },
   avatarImage: {
     width: '100%',
@@ -346,9 +345,10 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs16,
     fontFamily: Typography.fontFamily.Primary.Bold,
     marginBottom: METRICS.ms(2),
+    color: COLORS.TEXT_DARK,
   },
   userPhone: {
-    fontSize: Typography.fontSizes.fs13,
+    fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   gridContainer: {
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   cardItem: {
     justifyContent: 'space-between',
     width: '48%',
-    height: METRICS.s(80),
+    height: METRICS.s(82),
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
     borderBottomColor: COLORS.PRIMARY,
@@ -380,14 +380,16 @@ const styles = StyleSheet.create({
     marginBottom: METRICS.ms(1),
   },
   cardIcon: {
-    width: METRICS.s(26),
-    height: METRICS.s(26),
+    width: METRICS.s(30),
+    height: METRICS.s(30),
   },
   cardTitle: {
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_SECONDARY,
     textAlign: 'right',
-    alignItems: 'flex-end',
+    //alignItems: 'flex-end',
+    marginBottom: METRICS.ms(4),
   },
   destructiveText: {
     color: COLORS.RED,
@@ -406,11 +408,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_MUTED,
+    color: COLORS.TEXT_SECONDARY,
     marginTop: METRICS.ms(10),
   },
   versionNumber: {
     color: COLORS.PRIMARY,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    fontFamily: Typography.fontFamily.Primary.Medium,
   },
 });

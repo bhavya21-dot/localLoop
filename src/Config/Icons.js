@@ -38,6 +38,7 @@ export const ICONS = {
   EMAIL_SUPPORT: require('../Assets/Icons/email_support.png'),
   SUCCESS: require('../Assets/Icons/success.png'),
   WARNING: require('../Assets/Icons/warning.png'),
+  DROPDOWN: require('../Assets/Icons/downArrow.png'),
 };
 
 export const IMAGES = {
