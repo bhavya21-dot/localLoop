@@ -37,7 +37,7 @@ const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
-  const { phoneNumber, countryCode, rememberMe, changeNumber } =
+  const { phoneNumber, countryCode, rememberMe, changeNumber, isChange } =
     route.params || {};
   const { resendOtpRes, otpRes } = useSelector(state => state.auth);
   const { verifyChangeNumRes } = useSelector(state => state.profile);
@@ -119,6 +119,12 @@ const VerifyOTP = ({ route }) => {
       console.log('OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
+        if (isChange) {
+          navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
+            phone: phoneNumber,
+          });
+          return;
+        }
         setLoading(false);
         const completedSteps = response?.data?.completed_steps ?? 0;
         if (completedSteps >= 3) {

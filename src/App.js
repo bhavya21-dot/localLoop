@@ -10,10 +10,16 @@ import Toast from 'react-native-toast-message';
 import { toastConfig } from './Helpers';
 import { useState } from 'react';
 import { AutoLogoutProvider, NetworkProvider } from './Components/Providers';
+import { useEffect } from 'react';
+import RNBootSplash from 'react-native-bootsplash';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [isSpashOver, setIsSplashOver] = useState(false);
+
+  useEffect(() => {
+    if (isSpashOver) RNBootSplash.hide({ fade: true });
+  }, [isSpashOver]);
 
   return (
     <Provider store={store}>

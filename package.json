@@ -24,6 +24,7 @@
     "react": "19.3.0",
     "react-i18next": "^17.1.12",
     "react-native": "0.88.1",
+    "react-native-bootsplash": "^7.3.5",
     "react-native-confirmation-code-field": "^9.0.0",
     "react-native-country-codes-picker": "^2.3.5",
     "react-native-element-dropdown": "^2.12.4",

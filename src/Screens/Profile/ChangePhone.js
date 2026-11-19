@@ -11,7 +11,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, navigate, validatePhone } from '../../Helpers';
+import { goBack, navigate, ToastMessage, validatePhone } from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { Button, Header, Input } from '../../Components/Common';
 import { useTranslation } from 'react-i18next';
@@ -69,8 +69,7 @@ const ChangePhone = ({ route }) => {
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         dispatch(clearChangeNum());
-        Alert.alert('Error', response?.message);
-        return;
+        ToastMessage.error(response?.message, 3000);
       }
     };
     changePhone();

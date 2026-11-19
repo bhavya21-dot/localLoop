@@ -77,7 +77,7 @@ const Login = () => {
       if (status === CONST.RESPONSES.FAILED) {
         isSubmitting.current = false;
         setLoading(false);
-        Alert.alert('Something went wrong', response?.message);
+        ToastMessage.error(response?.message, 3500);
         return;
       }
     };

@@ -7,10 +7,11 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
+  Platform,
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, navigate } from '../../Helpers';
+import { goBack, navigate, ToastMessage } from '../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../Config';
 import { Input, Button } from '../../Components/Common';
@@ -24,6 +25,7 @@ import {
   getProfileRequest,
 } from '../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../Components/Modals';
+import { loginRequest, otpRequest } from '../../Redux/Slices/AuthSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();
@@ -37,6 +39,7 @@ const EditProfile = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
   const [profileUri, setProfileUrl] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -44,8 +47,12 @@ const EditProfile = () => {
       setFullName(profileData?.full_name || 'Adam Peterson');
       setDistrict(profileData?.districts?.[0]?.district || null);
       setPhoneNumber(profileData?.phone_number || '1234567890');
-      if (profileData?.profile_image) {
-        setProfileUrl(profileData.profile_image);
+      if (profileData?.profile_image && profileData.profile_image !== 'null') {
+        setProfileUrl(
+          `${CONST.IMAGE_URL}profile-image/${profileData.profile_image}`,
+        );
+      } else {
+        setProfileUrl(null);
       }
     }
   }, [profileData]);
@@ -62,6 +69,7 @@ const EditProfile = () => {
   const handleOpenCamera = () => {
     ImageCropPicker.openCamera(pickerOptions)
       .then(image => {
+        setSelectedImage(image);
         setProfileUrl(image.path);
       })
       .catch(error => {
@@ -74,6 +82,7 @@ const EditProfile = () => {
   const handleOpenGallery = () => {
     ImageCropPicker.openPicker(pickerOptions)
       .then(image => {
+        setSelectedImage(image);
         setProfileUrl(image.path);
       })
       .catch(error => {
@@ -90,22 +99,33 @@ const EditProfile = () => {
     formData.append('full_name', fullName);
     formData.append('email', profileData?.email_id);
 
-    if (profileUri && profileUri.startsWith('file://')) {
+    if (selectedImage && selectedImage.path) {
+      let imageUri = selectedImage.path;
+
+      // Ensure iOS file URI prefix is correctly formatted
+      if (Platform.OS === 'ios' && !imageUri.startsWith('file://')) {
+        imageUri = `file://${imageUri}`;
+      }
+
+      const filename = imageUri.split('/').pop() || 'profile.jpg';
+
       formData.append('profile_image', {
-        uri: profileUri,
-        type: 'image/jpeg',
-        name: 'profile.jpg',
+        uri: imageUri,
+        type: selectedImage.mime || 'image/jpeg',
+        name: filename,
       });
     }
 
+    console.log('Final FormData parts:', JSON.stringify(formData._parts));
+
     dispatch(editProfileRequest(formData));
   };
-
   useEffect(() => {
     const handleEditProfile = () => {
       if (!editProfileRes) return;
 
       const { status, response } = editProfileRes;
+      console.log('Edit Profile: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
@@ -114,13 +134,26 @@ const EditProfile = () => {
         goBack();
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        Alert.alert('Error', response?.message || 'Something went wrong');
+        ToastMessage.error(response?.message, 3500);
         dispatch(clearEditState());
-        return;
+        goBack();
       }
     };
     handleEditProfile();
   }, [editProfileRes]);
+
+  const handleChange = () => {
+    navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+      phone: phoneNumber,
+      countryCode: profileData?.country_code,
+      isChange: true,
+    });
+    const formData = new FormData();
+    formData.append('country_code', profileData?.country_code);
+    formData.append('phone_number', phoneNumber);
+    formData.append('step', '1');
+    dispatch(loginRequest(formData));
+  };
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -157,7 +190,7 @@ const EditProfile = () => {
               activeOpacity={0.8}
               onPress={() => {
                 Keyboard.dismiss();
-                setVisible(true); // Open modal correctly
+                setVisible(true);
               }}
             >
               <Image
@@ -200,11 +233,7 @@ const EditProfile = () => {
             <TouchableOpacity
               style={styles.changeButton}
               activeOpacity={0.8}
-              onPress={() =>
-                navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
-                  phone: phoneNumber,
-                })
-              }
+              onPress={handleChange}
             >
               <Text style={styles.changeButtonText}>
                 {t(i18nKeys.BUTTONS.CHANGE)}

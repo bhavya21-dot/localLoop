@@ -25,6 +25,10 @@ apiClient.interceptors.request.use(
   config => {
     console.log('Request:', config.method?.toUpperCase(), config.url);
 
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
+
     if (config.data && config.data._parts) {
       const formDataObject = Object.fromEntries(config.data._parts);
       console.log('FormData payload:', formDataObject);

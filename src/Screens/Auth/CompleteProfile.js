@@ -18,6 +18,7 @@ import {
   goBack,
   reduxStorage,
   replace,
+  ToastMessage,
   validateEmail,
 } from '../../Helpers';
 import { CONST, ICONS, IMAGES } from '../../Config';
@@ -133,7 +134,7 @@ const CompleteProfile = ({ route }) => {
             : response?.message ||
               response?.error ||
               'Something went wrong. Please try again.';
-        Alert.alert('Something went wrong', message);
+        ToastMessage.error(message, 3000);
         return;
       }
     };

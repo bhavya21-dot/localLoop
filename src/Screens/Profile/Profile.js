@@ -11,7 +11,13 @@ import React, { useEffect, useState } from 'react';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GLOBAL, navigate, reduxStorage, replace } from '../../Helpers';
+import {
+  GLOBAL,
+  navigate,
+  reduxStorage,
+  replace,
+  ToastMessage,
+} from '../../Helpers';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { DestructiveModal } from '../../Components/Modals';
@@ -35,6 +41,14 @@ const Profile = () => {
 
   // Screen States
   const [profileData, setProfileData] = useState(null);
+  console.log('Profile Data: ', profileData);
+  const IMAGE_URL = CONST.IMAGE_URL;
+  const imageName = profileData?.profile_image;
+  const imageSource =
+    imageName && imageName !== 'null'
+      ? { uri: `${IMAGE_URL}profile-image/${imageName}` }
+      : ICONS.PROFILE_PLACEHOLDER;
+
   const [notificationOn, setNotificationOn] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
@@ -62,9 +76,8 @@ const Profile = () => {
         const data = response;
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
-        dispatch(clearProfileState());
       } else if (status === CONST.RESPONSES.FAILED) {
-        Alert.alert('Error', response?.message);
+        ToastMessage.error(response?.message, 3000);
         dispatch(clearProfileState());
         return;
       }
@@ -85,9 +98,8 @@ const Profile = () => {
         dispatch(clearLogoutRes());
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
-        Alert.alert('Error', logoutRes.response?.message);
+        ToastMessage.error(logoutRes.response?.message, 3000);
         dispatch(clearLogoutRes());
-        return;
       }
     };
     handleLogoutSuccess();
@@ -106,9 +118,8 @@ const Profile = () => {
         dispatch(clearDeleteAccRes());
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
-        Alert.alert('Error', deleteRes.response?.message);
+        ToastMessage.error(deleteRes.response?.message, 3000);
         dispatch(clearDeleteAccRes());
-        return;
       }
     };
     deleteAccountSuccess();
@@ -192,7 +203,7 @@ const Profile = () => {
             <View style={styles.profileCardContainer}>
               <View style={styles.avatarWrapper}>
                 <Image
-                  source={ICONS.PROFILE_PLACEHOLDER}
+                  source={imageSource}
                   resizeMode="cover"
                   style={styles.avatarImage}
                 />
