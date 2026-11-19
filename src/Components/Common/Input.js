@@ -13,6 +13,7 @@ import { ICONS } from '../../Config';
 
 const Input = ({
   ref,
+  onFocus,
   onSubmitEditing,
   label,
   labelStyles,
@@ -106,6 +107,7 @@ const Input = ({
         >
           <TextInput
             ref={ref ? ref : null}
+            onFocus={onFocus}
             onSubmitEditing={onSubmitEditing}
             style={styles.input}
             value={value}

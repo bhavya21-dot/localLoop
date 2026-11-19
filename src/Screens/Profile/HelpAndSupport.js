@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   greetingTitle: {
     fontSize: Typography.fontSizes.fs16,
-    fontFamily: Typography.fontFamily.Primary.Bold,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(8),
     textAlign: 'center',

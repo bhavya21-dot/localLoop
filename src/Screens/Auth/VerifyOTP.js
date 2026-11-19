@@ -72,7 +72,7 @@ const VerifyOTP = ({ route }) => {
       if (!verifyChangeNumRes) return;
 
       const { status, response } = verifyChangeNumRes;
-      console.log('Verify Changed Number: ', response);
+      //console.log('Verify Changed Number: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
@@ -118,7 +118,7 @@ const VerifyOTP = ({ route }) => {
       if (!otpRes || !loading) return;
 
       const { response, status } = otpRes;
-      console.log('OTP: ', response);
+      //console.log('OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         if (isChange) {
@@ -152,9 +152,7 @@ const VerifyOTP = ({ route }) => {
         const message =
           typeof response === 'string'
             ? response
-            : response?.message ||
-              response?.error ||
-              'OTP verification failed. Please try again.';
+            : response?.message || response?.error;
         setErrorMsg(message);
         dispatch(clearOtpState());
       }
@@ -181,7 +179,6 @@ const VerifyOTP = ({ route }) => {
       const formData = new FormData();
       formData.append('otp_type', 'phone');
       formData.append('otp_code', value);
-      console.log('FormData', formData);
       dispatch(otpRequest(formData));
     }
   };

@@ -7,11 +7,16 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
-  Platform,
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, navigate, ToastMessage, uploadImage } from '../../Helpers';
+import {
+  goBack,
+  navigate,
+  replace,
+  ToastMessage,
+  uploadImage,
+} from '../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../Config';
 import { Input, Button } from '../../Components/Common';
@@ -25,7 +30,7 @@ import {
   getProfileRequest,
 } from '../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../Components/Modals';
-import { loginRequest, resendOtpRequest } from '../../Redux/Slices/AuthSlice';
+import { resendOtpRequest } from '../../Redux/Slices/AuthSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();
@@ -51,9 +56,9 @@ const EditProfile = () => {
 
   useEffect(() => {
     if (profileData) {
-      setFullName(profileData?.full_name || 'Adam Peterson');
+      setFullName(profileData?.full_name);
       setDistrict(profileData?.districts?.[0]?.district || null);
-      setPhoneNumber(profileData?.phone_number || '1234567890');
+      setPhoneNumber(profileData?.phone_number);
       if (profileData?.profile_image && profileData.profile_image !== 'null') {
         const imageName = profileData.profile_image;
         const imageUrl = /^https?:\/\//i.test(imageName)
@@ -135,7 +140,9 @@ const EditProfile = () => {
         setLoading(false);
         dispatch(getProfileRequest());
         dispatch(clearEditState());
-        goBack();
+        replace(CONST.SCREENS.MAIN, {
+          screen: CONST.SCREENS.DASHBOARD.PROFILE,
+        });
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         ToastMessage.error(response?.message, 3500);

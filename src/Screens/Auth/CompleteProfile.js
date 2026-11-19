@@ -70,8 +70,11 @@ const CompleteProfile = ({ route }) => {
   const [loading, setLoading] = useState(false);
 
   const handleName = () => {
-    scrollRef?.current?.scrollTo({ y: emailY.current, animated: true });
     emailRef?.current?.focus();
+  };
+
+  const handleEmailFocus = () => {
+    scrollRef.current?.scrollTo({ y: emailY.current, animated: true });
   };
 
   useEffect(() => {
@@ -131,9 +134,7 @@ const CompleteProfile = ({ route }) => {
         const message =
           typeof response === 'string'
             ? response
-            : response?.message ||
-              response?.error ||
-              'Something went wrong. Please try again.';
+            : response?.message || response?.error;
         ToastMessage.error(message, 3000);
         return;
       }
@@ -253,6 +254,7 @@ const CompleteProfile = ({ route }) => {
               >
                 <Input
                   ref={emailRef}
+                  onFocus={handleEmailFocus}
                   label={t(i18nKeys.LABELS.EMAIL)}
                   labelStyles={styles.labelStyles}
                   placeholder={t(i18nKeys.PLACEHOLDERS.EMAIL)}

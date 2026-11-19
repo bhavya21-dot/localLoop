@@ -56,7 +56,7 @@ const ChangePhone = ({ route }) => {
       if (!changeNumRes) return;
 
       const { status, response } = changeNumRes;
-      console.log('OTP: ', response);
+      //console.log('OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);

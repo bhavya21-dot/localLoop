@@ -42,12 +42,12 @@ const Profile = () => {
   );
 
   const masterData = masterDetails?.response;
-  console.log('Master Data: ', masterData);
+  //console.log('Master Data: ', masterData);
   const { t } = useTranslation();
 
   // Screen States
   const [profileData, setProfileData] = useState(null);
-  console.log('Profile Data: ', profileData);
+  //console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource =
@@ -98,7 +98,7 @@ const Profile = () => {
       if (!logoutRes || logoutRes.status === CONST.RESPONSES.NULL) return;
 
       const { response, status } = logoutRes;
-      console.log('Logout Response: ', response);
+      //console.log('Logout Response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         await reduxStorage.removeItem('user-token');
@@ -118,7 +118,7 @@ const Profile = () => {
       if (!deleteRes || deleteRes?.status === CONST.RESPONSES.NULL) return;
 
       const { status, response } = deleteRes;
-      console.log('Delete Account response: ', response);
+      //console.log('Delete Account response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         await reduxStorage.removeItem('user-token');
