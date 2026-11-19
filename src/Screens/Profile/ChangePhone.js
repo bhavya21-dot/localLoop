@@ -20,7 +20,6 @@ import {
   changeNumberReq,
   clearChangeNum,
 } from '../../Redux/Slices/ProfileSlice';
-import ScreenOverlay from '../../Components/Common/ScreenOverlay';
 
 const ChangePhone = ({ route }) => {
   const { phone } = route.params;

@@ -11,16 +11,19 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { reset } from '../../Helpers';
 import { COLORS, METRICS } from '../../Config/AppStyling';
+import { useTranslation } from 'react-i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const NetworkContext = createContext({
   isConnected: true,
   isInternetReachable: true,
   isChecking: false,
+  statusMessage: '',
   retry: async () => {},
   showOfflineScreen: false,
 });
@@ -31,49 +34,65 @@ export const NetworkProvider = ({ children }) => {
   const [isInitializing, setIsInitializing] = useState(true);
   const [isChecking, setIsChecking] = useState(false);
   const [showOfflineScreen, setShowOfflineScreen] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+
+  const mountedRef = useRef(true);
+  const retryTimeoutRef = useRef(null);
+  const checkingRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateNetworkState = useCallback(state => {
-    const connected = state?.isConnected === true;
+    if (!mountedRef.current) return;
 
-    const isInternetReachable =
+    const connected = state?.isConnected === true;
+    const reachable =
       state?.isInternetReachable === null
         ? connected
         : state?.isInternetReachable === true;
 
     setIsConnected(connected);
-    setIsInternetReachable(isInternetReachable);
+    setIsInternetReachable(reachable);
 
     console.log('Network State: ', {
       isConnected: connected,
-      isInternetReach: isInternetReachable,
+      isInternetReach: reachable,
       type: state?.type,
     });
 
-    if (!connected || !isInternetReachable) {
+    if (!connected || !reachable) {
       setShowOfflineScreen(true);
+    } else {
+      setStatusMessage('');
+      setShowOfflineScreen(false);
     }
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-
     const initializeNetwork = async () => {
       try {
         const state = await NetInfo.fetch();
 
-        if (!mounted) return;
+        if (!mountedRef.current) return;
 
         const connected = state?.isConnected === true;
-
-        const isInternetReachable =
+        const reachable =
           state?.isInternetReachable === null
             ? connected
             : state?.isInternetReachable === true;
 
         setIsConnected(connected);
-        setIsInternetReachable(isInternetReachable);
+        setIsInternetReachable(reachable);
 
-        if (!connected || !isInternetReachable) {
+        if (!connected || !reachable) {
           setShowOfflineScreen(true);
         } else {
           setShowOfflineScreen(false);
@@ -82,7 +101,7 @@ export const NetworkProvider = ({ children }) => {
       } catch (error) {
         console.log('Network error', error);
 
-        if (mounted) {
+        if (mountedRef.current) {
           setIsConnected(false);
           setIsInternetReachable(false);
           setShowOfflineScreen(true);
@@ -90,83 +109,100 @@ export const NetworkProvider = ({ children }) => {
         }
       }
     };
+
     initializeNetwork();
 
     const unsubscribe = NetInfo.addEventListener(state => {
-      if (mounted) {
+      if (mountedRef.current) {
         updateNetworkState(state);
       }
     });
+
     return () => {
-      mounted = false;
       unsubscribe();
     };
   }, [updateNetworkState]);
 
   const retry = useCallback(async () => {
-    if (isChecking) return null;
+    if (checkingRef.current || !mountedRef.current) return null;
+
+    checkingRef.current = true;
+    setIsChecking(true);
+    setStatusMessage(t(i18nKeys.TEXTS.CHECKING_CONNECTION));
+
+    const startTime = Date.now();
+    const minLoaderMs = 500;
+
+    const finishWithDelay = async () => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < minLoaderMs) {
+        await new Promise(resolve => {
+          retryTimeoutRef.current = setTimeout(resolve, minLoaderMs - elapsed);
+        });
+      }
+    };
 
     try {
-      console.log('User pressed try again');
-      setIsChecking(true);
-
       const state = await NetInfo.refresh();
-
       const connected = state?.isConnected === true;
-
-      const isInternetReachable =
+      const reachable =
         state?.isInternetReachable === null
           ? connected
           : state?.isInternetReachable === true;
+      const isInternetAvailable = connected && reachable;
 
-      const isIntenetAvailable = connected && isInternetReachable;
+      await finishWithDelay();
 
-      console.log('Retry result:', {
-        connected,
-        isInternetReachable,
-        isIntenetAvailable,
-      });
+      if (!mountedRef.current) return state;
 
       setIsConnected(connected);
-      setIsInternetReachable(isInternetReachable);
+      setIsInternetReachable(reachable);
 
-      if (isIntenetAvailable) {
+      if (isInternetAvailable) {
+        setStatusMessage('');
         setShowOfflineScreen(false);
-        setIsChecking(false);
-        setTimeout(() => {
-          reset(0, [
-            {
-              name: 'Splash',
-            },
-          ]);
-        }, 100);
       } else {
         setShowOfflineScreen(true);
-        setIsChecking(false);
-        console.log('No internet connection yet');
+        setStatusMessage(t(i18nKeys.TEXTS.NO_INTERNET));
       }
+
       return state;
     } catch (error) {
+      console.log('Retry error:', error);
+      await finishWithDelay();
+
+      if (!mountedRef.current) return null;
+
       setIsConnected(false);
       setIsInternetReachable(false);
-
       setShowOfflineScreen(true);
-
-      setIsChecking(false);
-
+      setStatusMessage(t(i18nKeys.TEXTS.NO_VERIFIED_CONNECTION));
       return null;
+    } finally {
+      checkingRef.current = false;
+      if (mountedRef.current) {
+        setIsChecking(false);
+      }
     }
-  }, [isChecking]);
+  }, []);
 
   const value = useMemo(
     () => ({
       isConnected,
       isInternetReachable,
       isChecking,
+      statusMessage,
       retry,
       showOfflineScreen,
     }),
-    [isConnected, isInternetReachable, isChecking, retry, showOfflineScreen],
+    [
+      isConnected,
+      isInternetReachable,
+      isChecking,
+      statusMessage,
+      retry,
+      showOfflineScreen,
+    ],
   );
 
   if (isInitializing) {
@@ -186,7 +222,8 @@ export const NetworkProvider = ({ children }) => {
 };
 
 const InternetScreen = ({ onRetry }) => {
-  const { isChecking } = useNetwork();
+  const { t } = useTranslation();
+  const { isChecking, statusMessage } = useNetwork();
 
   return (
     <View style={styles.overlay}>
@@ -194,10 +231,12 @@ const InternetScreen = ({ onRetry }) => {
         <View style={styles.iconContainer}>
           <Text style={styles.icon}>⌁</Text>
         </View>
-        <Text style={styles.title}>No Internet Connection</Text>
-        <Text style={styles.description}>
-          Please check your internet connection and try again
-        </Text>
+        <Text style={styles.title}>{t(i18nKeys.TEXTS.NO_NETWORK)}</Text>
+        <Text style={styles.description}>{t(i18nKeys.TEXTS.NO_NET)}</Text>
+
+        {statusMessage ? (
+          <Text style={styles.statusText}>{statusMessage}</Text>
+        ) : null}
 
         <TouchableOpacity
           style={[styles.retryButton, isChecking && styles.retryButtonDisabled]}
@@ -208,7 +247,7 @@ const InternetScreen = ({ onRetry }) => {
           {isChecking ? (
             <ActivityIndicator color={COLORS.WHITE} size="small" />
           ) : (
-            <Text style={styles.retryText}>Retry</Text>
+            <Text style={styles.retryText}>{t(i18nKeys.BUTTONS.RETRY)}</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -251,26 +290,32 @@ const styles = StyleSheet.create({
     borderRadius: METRICS.ms(45),
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F2F2F2',
+    backgroundColor: COLORS.WHITE,
     marginBottom: METRICS.ms(24),
   },
   icon: {
     fontSize: METRICS.ms(42),
-    color: '#777777',
+    color: COLORS.TEXT_MUTED,
   },
   title: {
     fontSize: METRICS.ms(22),
     fontWeight: '700',
-    color: '#222222',
+    color: COLORS.TEXT_PRIMARY,
     textAlign: 'center',
     marginBottom: METRICS.ms(12),
   },
   description: {
     fontSize: METRICS.ms(14),
     lineHeight: METRICS.ms(20),
-    color: '#666666',
+    color: COLORS.GRAY,
     textAlign: 'center',
     marginBottom: METRICS.ms(28),
+  },
+  statusText: {
+    fontSize: METRICS.ms(13),
+    color: COLORS.GRAY,
+    textAlign: 'center',
+    marginBottom: METRICS.ms(16),
   },
   retryButton: {
     minWidth: METRICS.ms(140),
@@ -288,5 +333,6 @@ const styles = StyleSheet.create({
     fontSize: METRICS.ms(14),
     fontWeight: '600',
     color: COLORS.WHITE,
+    textTransform: 'uppercase',
   },
 });

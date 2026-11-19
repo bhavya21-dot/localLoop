@@ -30,7 +30,6 @@ import {
   loginRequest,
   setToken,
 } from '../../Redux/Slices/AuthSlice';
-import ScreenOverlay from '../../Components/Common/ScreenOverlay';
 
 const CompleteProfile = ({ route }) => {
   const { t } = useTranslation();

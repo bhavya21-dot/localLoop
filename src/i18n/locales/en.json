@@ -44,7 +44,8 @@
     "delete": "delete",
     "logout": "logout",
     "change": "change",
-    "cancel": "cancel"
+    "cancel": "cancel",
+    "retry": "retry"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -64,6 +65,11 @@
     "changeNumber": "Change Phone Number",
     "changeNumberSubtitle": "We will send OTP via phone number\n which you have provided",
     "noNotification": "No Notifications!",
+    "noNetwork": "No Internet Connection",
+    "noNet": "Please check your internet connection and try again",
+    "checkingConnection": "Checking connection...",
+    "noNetYet": "Still no internet connection.",
+    "notVerifiedConnection": "Unable to verify connection. Please try again.",
     "greeting": "💙 We’re Here for You!",
     "notificationsWelcome": "Welcome to LocalLoop",
     "greetingSub": "Have a question, idea, or want to share your journey with",

@@ -14,6 +14,7 @@ export const COLORS = {
   TEXT_LIGHT: '#9CA3AF',
   TEXT_DARK: '#1A1A1A',
   TEXT_SECONDARY: '#1A1B17',
+  GRAY: '#666666',
 
   RED: '#EF4444',
 

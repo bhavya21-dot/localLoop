@@ -46,6 +46,7 @@ export const i18nKeys = {
     LOGOUT: 'buttonTexts:logout',
     CHANGE: 'buttonTexts:change',
     CANCEL: 'buttonTexts:cancel',
+    RETRY: 'buttonTexts:retry',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -72,6 +73,11 @@ export const i18nKeys = {
     BODY: 'texts:body',
     APP_VERSION: 'texts:appVersion',
     FETCHING: 'texts:fetching',
+    NO_NETWORK: 'texts:noNetwork',
+    NO_NET: 'texts:noNet',
+    CHECKING_CONNECTION: 'texts:checkingConnection',
+    NO_INTERNET: 'texts:noNetYet',
+    NO_VERIFIED_CONNECTION: 'texts:notVerifiedConnection',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
