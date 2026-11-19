@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import { CONST, VARIABLE } from '../../Config';
 import axios from 'axios';
 import { GLOBAL } from '../../Helpers/Global';
-import { error } from '../../Helpers/ToastMessage';
 import { store } from '../store';
 import { userAutoLogout } from '../Slices/CommonSlice';
 

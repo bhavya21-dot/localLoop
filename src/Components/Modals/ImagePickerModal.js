@@ -26,11 +26,9 @@ const ImagePickerModal = ({
     action?.();
   };
 
-  // Close the modal first, run the action once it has fully dismissed.
   const runAfterClose = action => {
     pendingAction.current = action;
     onClose();
-    // onDismiss is iOS-only, so Android uses a short delay instead
     if (Platform.OS !== 'ios') {
       setTimeout(runPending, 300);
     }

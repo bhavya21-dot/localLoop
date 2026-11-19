@@ -23,7 +23,6 @@ import {
   otpRequest,
   otpSuccess,
   otpFailed,
-  setToken,
   checkUpdateSuccess,
   checkUpdateFailed,
   checkUpdateRequest,

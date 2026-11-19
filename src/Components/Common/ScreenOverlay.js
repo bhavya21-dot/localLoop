@@ -8,10 +8,8 @@ const ScreenOverlay = ({ mockupSource, children }) => {
 
   return (
     <View style={styles.container}>
-      {/* Your actual coded app screen */}
       <View style={styles.appScreen}>{children}</View>
 
-      {/* Figma Mockup Overlay Layer */}
       {showOverlay && (
         <View
           pointerEvents="none"
@@ -24,12 +22,11 @@ const ScreenOverlay = ({ mockupSource, children }) => {
           <Image
             source={mockupSource}
             style={styles.overlayImage}
-            resizeMode="cover" // CHANGED: 'cover' stretches the mockup 1:1 to match screen dimensions
+            resizeMode="cover"
           />
         </View>
       )}
 
-      {/* Quick floating controls to toggle view */}
       <View style={styles.controls}>
         <TouchableOpacity
           style={styles.button}

@@ -1,7 +1,6 @@
 import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
 import { ICONS } from '../Config';
 import { COLORS, METRICS, Typography } from '../Config/AppStyling';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, View, Image, Text, Platform } from 'react-native';
 
 export const success = (

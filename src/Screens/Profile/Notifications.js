@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { goBack } from '../../Helpers';
-import { ICONS, IMAGES } from '../../Config';
+import { ICONS } from '../../Config';
 
 const Notifications = () => {
   const { t } = useTranslation();

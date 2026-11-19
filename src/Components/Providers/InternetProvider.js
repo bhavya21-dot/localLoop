@@ -15,7 +15,7 @@ import React, {
 } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { reset } from '../../Helpers';
-import { COLORS, Typography, METRICS } from '../../Config/AppStyling';
+import { COLORS, METRICS } from '../../Config/AppStyling';
 
 const NetworkContext = createContext({
   isConnected: true,

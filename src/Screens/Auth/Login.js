@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   View,
   TouchableWithoutFeedback,
-  Alert,
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WebView } from 'react-native-webview';

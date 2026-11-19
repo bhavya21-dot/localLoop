@@ -1,5 +1,4 @@
 import {
-  Alert,
   Image,
   ImageBackground,
   StyleSheet,

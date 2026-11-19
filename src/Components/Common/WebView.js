@@ -3,8 +3,11 @@ import React from 'react';
 import { WebView } from 'react-native-webview';
 import { Typography, METRICS, COLORS } from '../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const Webview = ({ visible, url, title, onClose }) => {
+  const { t } = useTranslation();
   return (
     <Modal
       visible={visible}
@@ -19,7 +22,7 @@ const Webview = ({ visible, url, title, onClose }) => {
             style={styles.closeButton}
             activeOpacity={0.8}
           >
-            <Text style={styles.closeText}>Done</Text>
+            <Text style={styles.closeText}>{t(i18nKeys.BUTTONS.DONE)}</Text>
           </TouchableOpacity>
         </View>
 
