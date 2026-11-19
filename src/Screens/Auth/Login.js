@@ -259,12 +259,12 @@ const Login = () => {
             <TouchableOpacity
               style={styles.guestButton}
               activeOpacity={0.8}
-              onPress={() =>
-                navigate(CONST.SCREENS.MAIN, {
-                  screen: CONST.SCREENS.DASHBOARD.HOME,
-                  params: { isGuest: true },
-                })
-              }
+              // onPress={() =>
+              //   navigate(CONST.SCREENS.MAIN, {
+              //     screen: CONST.SCREENS.DASHBOARD.HOME,
+              //     params: { isGuest: true },
+              //   })
+              // }
             >
               <Text style={styles.guestButtonText}>
                 {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}

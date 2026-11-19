@@ -10,7 +10,7 @@ import {
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
-import { goBack } from '../../Helpers';
+import { goBack, ToastMessage } from '../../Helpers';
 import { ICONS, IMAGES } from '../../Config';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useTranslation } from 'react-i18next';
@@ -25,13 +25,13 @@ const HelpAndSupport = () => {
     try {
       const supported = await Linking.canOpenURL(url);
       if (!supported) {
-        Alert.alert('Unavailable', msg);
+        ToastMessage.error(msg, 2500);
         return;
       }
       await Linking.openURL(url);
     } catch (error) {
       console.log('Failed to open URL:', url, error);
-      Alert.alert('Something went wrong', msg);
+      ToastMessage.error(msg, 2500);
       return;
     }
   };
@@ -152,9 +152,10 @@ const styles = StyleSheet.create({
     marginBottom: METRICS.ms(10),
   },
   backButton: {
-    width: METRICS.s(25),
-    height: METRICS.s(25),
+    width: METRICS.s(20),
+    height: METRICS.s(20),
     justifyContent: 'center',
+    marginLeft: METRICS.ms(-6),
   },
   backIcon: {
     width: '100%',
@@ -186,16 +187,16 @@ const styles = StyleSheet.create({
     marginBottom: METRICS.ms(20),
   },
   greetingTitle: {
-    fontSize: Typography.fontSizes.fs16 || 16,
+    fontSize: Typography.fontSizes.fs16,
     fontFamily: Typography.fontFamily.Primary.Bold,
-    color: COLORS.TEXT_DARK || '#0F172A',
+    color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(8),
     textAlign: 'center',
   },
   subtitleText: {
-    fontSize: Typography.fontSizes.fs13 || 13,
+    fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_DARK || '#334155',
+    color: COLORS.TEXT_DARK,
     textAlign: 'center',
     lineHeight: METRICS.ms(18),
     marginBottom: METRICS.ms(14),
@@ -204,9 +205,9 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Bold,
   },
   bodyText: {
-    fontSize: Typography.fontSizes.fs12 || 12,
+    fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Regular,
-    color: COLORS.TEXT_MUTED || '#64748B',
+    color: COLORS.TEXT_MUTED,
     textAlign: 'center',
     lineHeight: METRICS.ms(18),
   },
@@ -223,12 +224,12 @@ const styles = StyleSheet.create({
     paddingVertical: METRICS.ms(14),
     paddingHorizontal: METRICS.ms(16),
     marginBottom: METRICS.ms(12),
-    // Card styling matching your profile card specs
+
     borderWidth: 1,
-    borderColor: '#EEF2FF',
+    borderColor: COLORS.BORDER,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D6E0FF',
-    shadowColor: COLORS.PRIMARY || '#2B59FF',
+    borderBottomColor: COLORS.BOTTOM_BORDER,
+    shadowColor: COLORS.PRIMARY,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -255,8 +256,8 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
   },
   cardValue: {
-    fontSize: Typography.fontSizes.fs13 || 13,
+    fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.Bold,
-    color: COLORS.PRIMARY,
+    color: COLORS.PRIMARY_LIGHT,
   },
 });

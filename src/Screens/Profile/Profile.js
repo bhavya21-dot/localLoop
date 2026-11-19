@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,17 +32,23 @@ import {
   clearDeleteAccRes,
   clearLogoutRes,
 } from '../../Redux/Slices/AuthSlice';
+import { useFocusEffect } from '@react-navigation/native';
 
 const Profile = () => {
   const dispatch = useDispatch();
   const { getProfileRes } = useSelector(state => state.profile);
-  const { logoutRes, deleteRes, appVersion } = useSelector(state => state.auth);
+  const { logoutRes, deleteRes, appVersion, masterDetails } = useSelector(
+    state => state.auth,
+  );
+
+  const masterData = masterDetails?.response;
+  console.log('Master Data: ', masterData);
   const { t } = useTranslation();
 
   // Screen States
   const [profileData, setProfileData] = useState(null);
   console.log('Profile Data: ', profileData);
-  const IMAGE_URL = CONST.IMAGE_URL;
+  const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource =
     imageName && imageName !== 'null'
@@ -62,9 +68,11 @@ const Profile = () => {
     setModalVisible(true);
   };
 
-  useEffect(() => {
-    dispatch(getProfileRequest());
-  }, [dispatch]);
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(getProfileRequest());
+    }, [dispatch]),
+  );
 
   useEffect(() => {
     const getProfile = () => {
@@ -130,19 +138,23 @@ const Profile = () => {
       id: '1',
       title: t(i18nKeys.LABELS.MY_POSTS),
       icon: ICONS.MY_POSTS,
-      onPress: () => {},
+      onPress: () => {
+        navigate('Placeholder');
+      },
     },
     {
       id: '2',
       title: t(i18nKeys.LABELS.BUSINESS_DEALS),
       icon: ICONS.MY_BUSINESS,
-      onPress: () => {},
+      onPress: () => {
+        navigate('Placeholder');
+      },
     },
     {
       id: '3',
       title: t(i18nKeys.TEXTS.PRIVACY_POLICY),
       icon: ICONS.PRIVACY_POLICY,
-      onPress: () => {},
+      onPress: () => navigate(CONST.SCREENS.PROFILE.PRIVACY_POLICY),
     },
     {
       id: '4',
@@ -154,7 +166,7 @@ const Profile = () => {
       id: '5',
       title: t(i18nKeys.TEXTS.TANDC),
       icon: ICONS.TERMS_CONDITIONS,
-      onPress: () => {},
+      onPress: () => navigate(CONST.SCREENS.PROFILE.TERMS),
     },
     {
       id: '6',
@@ -163,6 +175,7 @@ const Profile = () => {
       isSwitch: true,
       value: notificationOn,
       onToggle: () => setNotificationOn(!notificationOn),
+      onPress: () => navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS),
     },
     {
       id: '7',
@@ -236,7 +249,10 @@ const Profile = () => {
                   {item.isSwitch && (
                     <TouchableOpacity
                       style={styles.switchStyle}
-                      onPress={item.onToggle}
+                      onPress={event => {
+                        event.stopPropagation();
+                        item.onToggle();
+                      }}
                     >
                       <Image
                         source={item.value ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}

@@ -83,7 +83,11 @@ export const ApiService = {
   },
   getMasterDetails() {
     return apiClient
-      .get(API.MASTER_DETAILS)
+      .get(API.MASTER_DETAILS, {
+        headers: {
+          istestdata: IS_TESTDATA,
+        },
+      })
       .then(response => response?.data)
       .catch(error => {
         console.log('Error when fetching master details: ', error);

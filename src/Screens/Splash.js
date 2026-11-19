@@ -5,11 +5,14 @@ import { CONST } from '../Config';
 import { COLORS } from '../Config/AppStyling';
 import {
   checkUpdateRequest,
+  masterDetailsReq,
   refreshTokenRequest,
   setVersion,
 } from '../Redux/Slices/AuthSlice';
-import { isNewerVersion } from '../Helpers';
+import { isNewerVersion, ToastMessage } from '../Helpers';
 import { version as currentVersion } from '../../package.json';
+import { i18nKeys } from '../i18n/locales/keys';
+import { useTranslation } from 'react-i18next';
 
 const STORE_URL = Platform.select({
   ios: 'https://apps.apple.com/app/idYOUR_APP_ID',
@@ -17,8 +20,11 @@ const STORE_URL = Platform.select({
 });
 
 const Splash = ({ onFinish }) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { refreshRes, updateRes } = useSelector(state => state.auth);
+  const { refreshRes, updateRes, masterDetails } = useSelector(
+    state => state.auth,
+  );
   const [updateDone, setUpdateDone] = useState(false);
   const [refreshDone, setRefreshDone] = useState(false);
   const isForceUpdate = useRef(false);
@@ -26,12 +32,13 @@ const Splash = ({ onFinish }) => {
   useEffect(() => {
     dispatch(refreshTokenRequest());
     dispatch(checkUpdateRequest());
+    dispatch(masterDetailsReq());
 
-    const t = setTimeout(() => {
+    const timeout = setTimeout(() => {
       setUpdateDone(true);
       setRefreshDone(true);
     }, 8000);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timeout);
   }, [dispatch]);
 
   useEffect(() => {
@@ -66,6 +73,12 @@ const Splash = ({ onFinish }) => {
   useEffect(() => {
     if (refreshRes) setRefreshDone(true);
   }, [refreshRes]);
+
+  useEffect(() => {
+    if (masterDetails?.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 2500);
+    }
+  }, [masterDetails, t]);
 
   useEffect(() => {
     if (updateDone && refreshDone && !isForceUpdate.current) {

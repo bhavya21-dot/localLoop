@@ -10,6 +10,9 @@ import {
   EditProfile,
   ChangePhone,
   HelpAndSupport,
+  Terms,
+  PrivacyPolicy,
+  Notifications,
 } from './Screens/Profile';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
@@ -119,6 +122,11 @@ const Routes = () => {
             name={CONST.SCREENS.PROFILE.HELP_SUPPORT}
             component={HelpAndSupport}
           />
+          <Root.Screen name={CONST.SCREENS.PROFILE.TERMS} component={Terms} />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.PRIVACY_POLICY}
+            component={PrivacyPolicy}
+          />
           <Root.Screen
             name={CONST.SCREENS.AUTH.VERIFY_OTP}
             component={VerifyOTP}
@@ -127,6 +135,11 @@ const Routes = () => {
             name={CONST.SCREENS.DASHBOARD.PROFILE}
             component={Profile}
           />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.NOTIFICATIONS}
+            component={Notifications}
+          />
+          <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>
       </NavigationContainer>
     </ImageBackground>

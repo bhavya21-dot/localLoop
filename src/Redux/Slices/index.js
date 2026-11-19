@@ -4,7 +4,7 @@ import authReducer, {
   logoutFailed,
   logoutSuccess,
 } from './AuthSlice';
-import profileReducer, { verifyChangeNumSuccess } from './ProfileSlice';
+import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
 
 const combinedReducers = combineReducers({
@@ -20,12 +20,26 @@ const RESET_ACTIONS = [
   logoutSuccess.type,
   logoutFailed.type,
   deleteAccSuccess.type,
-  verifyChangeNumSuccess.type,
 ];
 
 const appReducer = (state, action) => {
   if (RESET_ACTIONS.includes(action.type)) {
-    state = undefined;
+    const masterDetails = state?.auth?.masterDetails;
+    const nextState = combinedReducers(undefined, action);
+
+    if (
+      [logoutSuccess.type, logoutFailed.type, deleteAccSuccess.type].includes(
+        action.type,
+      ) &&
+      masterDetails
+    ) {
+      return {
+        ...nextState,
+        auth: { ...nextState.auth, masterDetails },
+      };
+    }
+
+    return nextState;
   }
   return combinedReducers(state, action);
 };

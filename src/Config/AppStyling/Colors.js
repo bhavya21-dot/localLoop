@@ -6,6 +6,7 @@ export const COLORS = {
   BLACK: '#000000',
 
   PRIMARY: '#0E3AEC',
+  PRIMARY_LIGHT: '#254FF6',
   BOTTOM_BORDER: '#BBC6F0',
 
   TEXT_PRIMARY: '#292929',

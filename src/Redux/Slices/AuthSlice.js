@@ -44,6 +44,9 @@ export const {
   checkUpdateFailed,
   checkUpdateRequest,
   checkUpdateSuccess,
+  masterDetailsFailed,
+  masterDetailsReq,
+  masterDetailsSuccess,
 } = AuthSlice.actions;
 
 const authReducer = AuthSlice.reducer;

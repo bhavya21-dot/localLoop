@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, navigate, ToastMessage } from '../../Helpers';
+import { goBack, navigate, ToastMessage, uploadImage } from '../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../Config';
 import { Input, Button } from '../../Components/Common';
@@ -25,13 +25,15 @@ import {
   getProfileRequest,
 } from '../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../Components/Modals';
-import { loginRequest, otpRequest } from '../../Redux/Slices/AuthSlice';
+import { loginRequest, resendOtpRequest } from '../../Redux/Slices/AuthSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
   const profileData = getProfileRes?.response;
+  const { masterDetails } = useSelector(state => state.auth);
+  const masterData = masterDetails?.response;
 
   // Screen States
   const [fullName, setFullName] = useState('');
@@ -41,6 +43,11 @@ const EditProfile = () => {
   const [profileUri, setProfileUrl] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
+  const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
+  const imageSource =
+    profileUri && profileUri !== 'null'
+      ? { uri: profileUri }
+      : ICONS.PROFILE_PLACEHOLDER;
 
   useEffect(() => {
     if (profileData) {
@@ -48,9 +55,11 @@ const EditProfile = () => {
       setDistrict(profileData?.districts?.[0]?.district || null);
       setPhoneNumber(profileData?.phone_number || '1234567890');
       if (profileData?.profile_image && profileData.profile_image !== 'null') {
-        setProfileUrl(
-          `${CONST.IMAGE_URL}profile-image/${profileData.profile_image}`,
-        );
+        const imageName = profileData.profile_image;
+        const imageUrl = /^https?:\/\//i.test(imageName)
+          ? imageName
+          : `${IMAGE_URL}profile-image/${imageName.replace(/^\/+/, '')}`;
+        setProfileUrl(imageUrl);
       } else {
         setProfileUrl(null);
       }
@@ -92,33 +101,28 @@ const EditProfile = () => {
       });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     Keyboard.dismiss();
     setLoading(true);
-    const formData = new FormData();
-    formData.append('full_name', fullName);
-    formData.append('email', profileData?.email_id);
+    try {
+      const formData = new FormData();
+      formData.append('full_name', fullName);
+      formData.append('email', profileData?.email_id);
 
-    if (selectedImage && selectedImage.path) {
-      let imageUri = selectedImage.path;
-
-      // Ensure iOS file URI prefix is correctly formatted
-      if (Platform.OS === 'ios' && !imageUri.startsWith('file://')) {
-        imageUri = `file://${imageUri}`;
+      if (selectedImage?.path) {
+        const fileName = await uploadImage({
+          image: selectedImage,
+          folder: 'profile_image',
+          config: masterData?.config,
+          media: masterData?.mediaBaseUrl,
+        });
+        formData.append('profile_image', fileName);
       }
-
-      const filename = imageUri.split('/').pop() || 'profile.jpg';
-
-      formData.append('profile_image', {
-        uri: imageUri,
-        type: selectedImage.mime || 'image/jpeg',
-        name: filename,
-      });
+      dispatch(editProfileRequest(formData));
+    } catch (e) {
+      setLoading(false);
+      ToastMessage.error('Image upload failed', 3000);
     }
-
-    console.log('Final FormData parts:', JSON.stringify(formData._parts));
-
-    dispatch(editProfileRequest(formData));
   };
   useEffect(() => {
     const handleEditProfile = () => {
@@ -140,7 +144,7 @@ const EditProfile = () => {
       }
     };
     handleEditProfile();
-  }, [editProfileRes]);
+  }, [dispatch, editProfileRes]);
 
   const handleChange = () => {
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
@@ -148,11 +152,12 @@ const EditProfile = () => {
       countryCode: profileData?.country_code,
       isChange: true,
     });
-    const formData = new FormData();
-    formData.append('country_code', profileData?.country_code);
-    formData.append('phone_number', phoneNumber);
-    formData.append('step', '1');
-    dispatch(loginRequest(formData));
+    // const formData = new FormData();
+    // formData.append('country_code', profileData?.country_code);
+    // formData.append('phone_number', phoneNumber);
+    // formData.append('step', '1');
+    // dispatch(loginRequest(formData));
+    dispatch(resendOtpRequest());
   };
 
   return (
@@ -179,9 +184,7 @@ const EditProfile = () => {
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
             <Image
-              source={
-                profileUri ? { uri: profileUri } : ICONS.PROFILE_PLACEHOLDER
-              }
+              source={imageSource}
               resizeMode="cover"
               style={styles.avatarImage}
             />

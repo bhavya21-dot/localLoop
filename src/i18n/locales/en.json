@@ -63,7 +63,9 @@
     "completeProfileSubtitle": "Just one more step to join your local community",
     "changeNumber": "Change Phone Number",
     "changeNumberSubtitle": "We will send OTP via phone number\n which you have provided",
+    "noNotification": "No Notifications!",
     "greeting": "💙 We’re Here for You!",
+    "notificationsWelcome": "Welcome to LocalLoop",
     "greetingSub": "Have a question, idea, or want to share your journey with",
     "gretingSub2": "We’d love to hear from you! 💙",
     "body": "Your feedback helps us improve and build a stronger community for everyone living on a clean area. We’ll do our best to respond as soon as possible. Until then, stay connected, stay healthy, and keep inspiring others one share at a time!",
@@ -71,12 +73,14 @@
     "fetching": "Fetching..."
   },
   "error": {
+    "noservice": "Oops! Unable to reach the server. Please try again later",
     "noPhone": "Please enter a phone number",
     "invalidPhone": "Please enter a valid phone number",
     "districtValidation": "Please select a district",
     "fullNameError": "Please enter your full name",
     "emailError": "Please enter your email address",
-    "validateEmail": "Please enter a valid email address"
+    "validateEmail": "Please enter a valid email address",
+    "numberExists": "The number already exists. Please try with a different number"
   },
   "modal": {
     "delete": "Are you sure you want to delete this account?",

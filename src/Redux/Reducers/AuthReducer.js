@@ -21,6 +21,22 @@ const authReducer = {
     };
   },
 
+  masterDetailsReq: state => {
+    state.masterDetails = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  masterDetailsSuccess: (state, action) => {
+    state.masterDetails = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  masterDetailsFailed: (state, action) => {
+    state.masterDetails = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
   loginRequest: state => {
     state.loginRes = { status: CONST.RESPONSES.NULL, response: null };
   },

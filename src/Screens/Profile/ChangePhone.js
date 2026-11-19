@@ -69,7 +69,9 @@ const ChangePhone = ({ route }) => {
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         dispatch(clearChangeNum());
-        ToastMessage.error(response?.message, 3000);
+        if (response?.message.includes('400'))
+          ToastMessage.error(t(i18nKeys.ERROR.NUMBER_EXISTS), 3000);
+        return;
       }
     };
     changePhone();

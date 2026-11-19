@@ -27,6 +27,9 @@ import {
   checkUpdateSuccess,
   checkUpdateFailed,
   checkUpdateRequest,
+  masterDetailsSuccess,
+  masterDetailsFailed,
+  masterDetailsReq,
 } from '../Slices/AuthSlice';
 
 const checkUpdateSaga = function* checkUpdateWorkerSaga() {
@@ -36,6 +39,19 @@ const checkUpdateSaga = function* checkUpdateWorkerSaga() {
       yield put(checkUpdateSuccess(response?.data));
     } else {
       yield put(checkUpdateFailed(response));
+    }
+  } catch (error) {
+    yield put(checkUpdateFailed({ message: error?.message }));
+  }
+};
+
+const masterDetailSaga = function* masterDetailWorkerSaga() {
+  try {
+    const response = yield call(ApiService.getMasterDetails);
+    if (response && response?.data) {
+      yield put(masterDetailsSuccess(response?.data));
+    } else {
+      yield put(masterDetailsFailed(response));
     }
   } catch (error) {
     yield put(checkUpdateFailed({ message: error?.message }));
@@ -139,6 +155,7 @@ const deleteAccountSaga = function* deleteAccountWorkerSaga() {
 
 export function* watchAuthSaga() {
   yield all([
+    takeEvery(masterDetailsReq.type, masterDetailSaga),
     takeEvery(checkUpdateRequest.type, checkUpdateSaga),
     takeEvery(refreshTokenRequest.type, refreshTokenSaga),
     takeEvery(loginRequest.type, loginSaga),

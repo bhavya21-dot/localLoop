@@ -76,8 +76,10 @@ const VerifyOTP = ({ route }) => {
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
-        replace(CONST.SCREENS.DASHBOARD.PROFILE);
         dispatch(clearVerifyState());
+        replace(CONST.SCREENS.MAIN, {
+          screen: CONST.SCREENS.DASHBOARD.PROFILE,
+        });
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         dispatch(clearVerifyState());
@@ -89,7 +91,7 @@ const VerifyOTP = ({ route }) => {
       }
     };
     verifyChangedNumber();
-  }, [verifyChangeNumRes]);
+  }, [verifyChangeNumRes, dispatch]);
 
   useEffect(() => {
     const checkResend = () => {

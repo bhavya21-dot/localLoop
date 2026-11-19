@@ -39,6 +39,7 @@ export const ICONS = {
   SUCCESS: require('../Assets/Icons/success.png'),
   WARNING: require('../Assets/Icons/warning.png'),
   DROPDOWN: require('../Assets/Icons/downArrow.png'),
+  NOTIFICATION_PLACEHOLDER: require('../Assets/Icons/notificationPlaceholder.png'),
 };
 
 export const IMAGES = {
