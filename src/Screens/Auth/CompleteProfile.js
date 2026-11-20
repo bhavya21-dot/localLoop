@@ -19,6 +19,7 @@ import {
   replace,
   ToastMessage,
   validateEmail,
+  handleFailResponse,
 } from '../../Helpers';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { Button, DropdownInput, Header, Input } from '../../Components/Common';
@@ -129,12 +130,7 @@ const CompleteProfile = ({ route }) => {
         }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        const message =
-          typeof response === 'string'
-            ? response
-            : response?.message || response?.error;
-        ToastMessage.error(message, 3000);
-        return;
+        handleFailResponse(response);
       }
     };
     login();

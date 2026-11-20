@@ -12,3 +12,4 @@ export {
 export { default as ToastMessage, toastConfig } from './ToastMessage';
 export { default as InternetCheck } from './InternetCheck';
 export { uploadImage } from './S3Upload';
+export { handleFailResponse } from './HandleFailResponse';

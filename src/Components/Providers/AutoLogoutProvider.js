@@ -37,8 +37,6 @@ const AutoLogoutProvider = ({ children }) => {
     dispatch(clearSession());
 
     await reduxStorage.removeItem('user-token');
-    await reduxStorage.removeItem('user-phone');
-    await reduxStorage.removeItem('user-country');
 
     setTimeout(() => replace(CONST.SCREENS.AUTHENTICATION), 350);
   };
@@ -133,7 +131,7 @@ const styles = StyleSheet.create({
   buttonLabel: {
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     fontSize: Typography.fontSizes.fs14,
-    color: COLORS.PRIMARY,
+    color: COLORS.RED,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },

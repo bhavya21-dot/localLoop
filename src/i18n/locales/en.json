@@ -79,14 +79,14 @@
     "fetching": "Fetching..."
   },
   "error": {
-    "noservice": "Oops! Unable to reach the server. Please try again later",
+    "noservice": "We couldn't connect to the server. Check your connection and try again.",
     "noPhone": "Please enter a phone number",
     "invalidPhone": "Please enter a valid phone number",
     "districtValidation": "Please select a district",
     "fullNameError": "Please enter your full name",
     "emailError": "Please enter your email address",
     "validateEmail": "Please enter a valid email address",
-    "numberExists": "The number already exists. Please try with a different number"
+    "numberExists": "That phone number is already registered. Enter a different number or sign in instead."
   },
   "modal": {
     "delete": "Are you sure you want to delete this account?",

@@ -16,7 +16,14 @@ import {
   useClearByFocusCell,
 } from 'react-native-confirmation-code-field';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GLOBAL, goBack, navigate, reduxStorage, replace } from '../../Helpers';
+import {
+  GLOBAL,
+  goBack,
+  handleFailResponse,
+  navigate,
+  reduxStorage,
+  replace,
+} from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button, Header } from '../../Components/Common';
@@ -83,10 +90,7 @@ const VerifyOTP = ({ route }) => {
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         dispatch(clearVerifyState());
-        const message =
-          typeof response === 'string'
-            ? response
-            : response?.message || response?.error;
+        handleFailResponse(response);
         setErrorMsg(message);
       }
     };
@@ -103,10 +107,7 @@ const VerifyOTP = ({ route }) => {
         setTimer(60);
         setIsResendActive(false);
       } else if (status === CONST.RESPONSES.FAILED) {
-        const message =
-          typeof response === 'string'
-            ? response
-            : response?.message || response?.error;
+        handleFailResponse(response);
         setErrorMsg(message);
       }
     };
@@ -149,10 +150,7 @@ const VerifyOTP = ({ route }) => {
         }
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
-        const message =
-          typeof response === 'string'
-            ? response
-            : response?.message || response?.error;
+        handleFailResponse(response);
         setErrorMsg(message);
         dispatch(clearOtpState());
       }
