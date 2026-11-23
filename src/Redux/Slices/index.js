@@ -6,11 +6,13 @@ import authReducer, {
 } from './AuthSlice';
 import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
+import homeReducer from './HomeSlice';
 
 const combinedReducers = combineReducers({
   auth: authReducer,
   profile: profileReducer,
   common: commonReducer,
+  home: homeReducer,
 });
 
 export const resetApp = () => ({ type: 'app/reset' });

@@ -21,8 +21,6 @@ import ScreenOverlay from '../Common/ScreenOverlay';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
-const MAX_MEDIA = 5;
-
 const POST_TYPE_CONFIG = {
   free_items: {
     postTypeId: 2,
@@ -110,11 +108,8 @@ const CommonCreatePostModal = ({
   }, [visible, mediaChoiceVisible]);
 
   const handleOpenMediaChoice = () => {
-    if (mediaList.length >= MAX_MEDIA) {
-      ToastMessage.error(
-        `You can attach up to ${MAX_MEDIA} photos or videos.`,
-        2500,
-      );
+    if (mediaList.length >= 5) {
+      ToastMessage.error(`You can attach up to 5 photos or videos.`, 2500);
       return;
     }
     setMediaChoiceVisible(true);
@@ -122,7 +117,7 @@ const CommonCreatePostModal = ({
 
   const handleSelectCamera = async () => {
     setMediaChoiceVisible(false);
-    const remainingSlots = MAX_MEDIA - mediaList.length;
+    const remainingSlots = 5 - mediaList.length;
 
     setTimeout(async () => {
       const picked =
@@ -136,14 +131,14 @@ const CommonCreatePostModal = ({
           : await pickFromCamera({ remainingSlots });
 
       if (picked?.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA));
+        setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
   };
 
   const handleSelectGallery = async () => {
     setMediaChoiceVisible(false);
-    const remainingSlots = MAX_MEDIA - mediaList.length;
+    const remainingSlots = 5 - mediaList.length;
 
     setTimeout(async () => {
       const picked =
@@ -157,7 +152,7 @@ const CommonCreatePostModal = ({
           : await pickFromGallery({ remainingSlots });
 
       if (picked?.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA));
+        setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
   };
@@ -265,7 +260,7 @@ const CommonCreatePostModal = ({
                           </TouchableOpacity>
                         </View>
                       ))}
-                      {mediaList.length < MAX_MEDIA && (
+                      {mediaList.length < 5 && (
                         <TouchableOpacity
                           style={styles.addMediaBox}
                           activeOpacity={0.8}

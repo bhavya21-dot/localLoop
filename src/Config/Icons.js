@@ -54,6 +54,15 @@ export const ICONS = {
   FREE_ITEMS_SELECTED: require('../Assets/Icons/freeitemsselected.png'),
   IMAGE_SELECTION_MODAL: require('../Assets/Icons/imageselectionmodal.png'),
   REMOVE_MODAL: require('../Assets/Icons/removeimg.png'),
+  HEADER_LOGO: require('../Assets/Icons/headerlogo.png'),
+  NOTIFY: require('../Assets/Icons/noti.png'),
+  COMMENT: require('../Assets/Icons/comment.png'),
+  COMMMENT_SELECTED: require('../Assets/Icons/commentfilled.png'),
+  HELPFUL: require('../Assets/Icons/helpful.png'),
+  HELPFUL_SELECTED: require('../Assets/Icons/helpfulSelected.png'),
+  MORE: require('../Assets/Icons/more.png'),
+  SEARCH_HOME: require('../Assets/Icons/search.png'),
+  SHARE: require('../Assets/Icons/share.png'),
 };
 
 export const IMAGES = {

@@ -42,6 +42,8 @@ const TAB_ICONS = {
 
 const TabBar = ({ state, navigation }) => {
   const dispatch = useDispatch();
+  const { masterDetails } = useSelector(state => state.auth);
+  const masterData = masterDetails?.response;
   const { getProfileRes } = useSelector(state => state.profile);
   const profileData = getProfileRes?.response;
   const district = profileData?.districts?.[0];
@@ -269,8 +271,8 @@ const styles = StyleSheet.create({
     width: METRICS.s(60),
     height: METRICS.s(60),
     alignItems: 'center',
-    borderWidth: METRICS.ms(2),
-    borderColor: COLORS.WHITE,
+    //borderWidth: METRICS.ms(2),
+    //borderColor: COLORS.WHITE,
     borderRadius: 999,
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 4 },

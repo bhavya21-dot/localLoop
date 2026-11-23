@@ -71,6 +71,7 @@ export const API = {
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
   CREATE_POST: '/post/createPost',
+  GET_POSTS: '/post/getAllPosts?page=1',
 };
 
 export const ApiService = {
@@ -302,6 +303,23 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while creating post: ', error);
+        throw error;
+      });
+  },
+  getPosts() {
+    return apiClient
+      .get(API.GET_POSTS, {
+        // params: {
+        //   page: '1',
+        // },
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while fetching posts: ', error);
         throw error;
       });
   },
