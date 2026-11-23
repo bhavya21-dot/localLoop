@@ -5,6 +5,9 @@ import {
   getPostRequest,
   getPostsFailed,
   getPostSuccess,
+  likePostFailed,
+  likePostRequest,
+  likePostSuccess,
 } from '../Slices/HomeSlice';
 
 const getPostSaga = function* getPostsWorkerSaga() {
@@ -20,6 +23,22 @@ const getPostSaga = function* getPostsWorkerSaga() {
   }
 };
 
+const likePostSaga = function* likePostWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.likeDislikePosts, payload);
+    if (response && response?.status === 200) {
+      yield put(likePostSuccess(response));
+    } else {
+      yield put(likePostFailed(response));
+    }
+  } catch (error) {
+    yield put(likePostFailed({ message: error?.message }));
+  }
+};
+
 export function* watchHomeSaga() {
-  yield all([takeEvery(getPostRequest.type, getPostSaga)]);
+  yield all([
+    takeEvery(getPostRequest.type, getPostSaga),
+    takeEvery(likePostRequest.type, likePostSaga),
+  ]);
 }

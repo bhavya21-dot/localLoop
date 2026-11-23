@@ -1,42 +1,45 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { ICONS, IMAGES } from '../../Config';
+import { ICONS } from '../../Config';
+import { buildPresignedUrl, getMediaCredentials } from '../../Helpers/S3Upload';
+import { i18nKeys } from '../../i18n/locales/keys';
+import { useTranslation } from 'react-i18next';
 
 const BADGE_STYLES = {
   1: {
     label: 'Question',
-    bgColor: '#FFF1C9',
-    textColor: '#B87A00',
+    bgColor: COLORS.BADGE_QUESTION_BG,
+    textColor: COLORS.BADGE_QUESTION_TEXT,
   },
   2: {
     label: 'Free Items',
-    bgColor: '#D1FADF',
-    textColor: '#027A48',
+    bgColor: COLORS.BADGE_FREE_ITEMS_BG,
+    textColor: COLORS.BADGE_FREE_ITEMS_TEXT,
   },
   3: {
     label: 'Borrow',
-    bgColor: '#E5E7EB',
-    textColor: '#4B5563',
+    bgColor: COLORS.BADGE_BORROW_BG,
+    textColor: COLORS.BADGE_BORROW_TEXT,
   },
   4: {
     label: 'Swap',
-    bgColor: '#E8D9FF',
-    textColor: '#6D28D9',
+    bgColor: COLORS.BADGE_SWAP_BG,
+    textColor: COLORS.BADGE_SWAP_TEXT,
   },
   5: {
     label: 'Tips',
-    bgColor: '#FFD6EC',
-    textColor: '#C22574',
+    bgColor: COLORS.BADGE_TIPS_BG,
+    textColor: COLORS.BADGE_TIPS_TEXT,
   },
   6: {
     label: 'Local Bargains',
-    bgColor: '#FFE0CC',
-    textColor: '#D95D1A',
+    bgColor: COLORS.BADGE_BARGAINS_BG,
+    textColor: COLORS.BADGE_BARGAINS_TEXT,
   },
   7: {
     label: 'Admin',
-    bgColor: '#DCE8FF',
+    bgColor: COLORS.BADGE_ADMIN_BG,
     textColor: COLORS.PRIMARY,
   },
 };
@@ -68,9 +71,15 @@ const formatRelativeTime = isoString => {
   return `${diffMonths} ${diffMonths === 1 ? 'mo' : 'mos'} ago`;
 };
 
-const buildS3MediaUrl = (fileName, mediaBaseUrl, folderKey) => {
+const formatCountLabel = (baseLabel, count) => {
+  const num = Number(count) || 0;
+  return num > 0 ? `${baseLabel} (${num})` : baseLabel;
+};
+
+const resolveS3MediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   if (!fileName) return null;
   const str = String(fileName);
+
   if (
     str.startsWith('http://') ||
     str.startsWith('https://') ||
@@ -80,25 +89,50 @@ const buildS3MediaUrl = (fileName, mediaBaseUrl, folderKey) => {
     return str;
   }
 
-  const base = (mediaBaseUrl?.baseUrl || '').replace(/\/+$/, '');
-  const folder = (mediaBaseUrl?.[folderKey] || folderKey || '').replace(
-    /^\/+|\/+$/g,
-    '',
-  );
+  const isObj = typeof mediaBaseUrl === 'object' && mediaBaseUrl !== null;
+  const folder = String(
+    (isObj && mediaBaseUrl[folderKey]) || folderKey || '',
+  ).replace(/^\/+|\/+$/g, '');
   const cleanName = str.replace(/^\/+/, '');
+  const key = [folder, cleanName].filter(Boolean).join('/');
 
-  return [base, folder, cleanName].filter(Boolean).join('/');
+  const bucket = isObj ? mediaBaseUrl.bucket_name : null;
+  const region = isObj ? mediaBaseUrl.bucket_region : null;
+
+  if (config && bucket && region && key) {
+    try {
+      const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
+      return buildPresignedUrl({
+        method: 'GET',
+        bucket,
+        region,
+        key,
+        accessKeyId,
+        secretAccessKey,
+        expires: 3600,
+      });
+    } catch (err) {
+      console.log('Failed to sign S3 GET URL:', err);
+    }
+  }
+
+  const rawBase = isObj ? mediaBaseUrl.baseUrl : mediaBaseUrl;
+  const base = String(rawBase || '').replace(/\/+$/, '');
+  return [base, key].filter(Boolean).join('/');
 };
 
 const PostCard = ({
   item,
   mediaBaseUrl,
+  config,
   onHelpfulPress,
   onCommentPress,
   onSharePress,
   onMorePress,
   onMediaPress,
 }) => {
+  const { t } = useTranslation();
+  const [thumbFailed, setThumbFailed] = useState(false);
   const isPinnedPost = Number(item?.is_pinned) === 1;
   const isAdminPost =
     Number(item?.user_details?.is_admin) === 1 || Number(item?.post_type) === 7;
@@ -122,14 +156,15 @@ const PostCard = ({
 
   const avatarSource = useMemo(() => {
     const profileImg = item?.user_details?.profile_image;
-    const avatarUrl = buildS3MediaUrl(
+    const avatarUrl = resolveS3MediaUri(
       profileImg,
       mediaBaseUrl,
+      config,
       'profile_image',
     );
     if (avatarUrl) return { uri: avatarUrl };
     return ICONS.PROFILE_SELECTED || ICONS.LOGO_512;
-  }, [item?.user_details?.profile_image, mediaBaseUrl]);
+  }, [item?.user_details?.profile_image, mediaBaseUrl, config]);
 
   const postMedias = Array.isArray(item?.post_medias) ? item.post_medias : [];
   const firstMedia = postMedias.length > 0 ? postMedias[0] : null;
@@ -137,22 +172,28 @@ const PostCard = ({
 
   const thumbnailUri = useMemo(() => {
     if (!firstMedia) return null;
-    const isVideo = firstMedia.media_type === 'video';
-
-    if (isVideo && firstMedia.thumbnail_image) {
-      return buildS3MediaUrl(
+    if (firstMedia.thumbnail_image && !thumbFailed) {
+      return resolveS3MediaUri(
         firstMedia.thumbnail_image,
         mediaBaseUrl,
+        config,
         'thumbnail',
       );
     }
+    return resolveS3MediaUri(
+      firstMedia.media,
+      mediaBaseUrl,
+      config,
+      'post_media',
+    );
+  }, [firstMedia, mediaBaseUrl, config, thumbFailed]);
 
-    const fileName = firstMedia.thumbnail_image || firstMedia.media;
-    return buildS3MediaUrl(fileName, mediaBaseUrl, 'post_media');
-  }, [firstMedia, mediaBaseUrl]);
+  //console.log('first media:', JSON.stringify(firstMedia));
 
   const isHelpfulActive = Boolean(item?.is_liked);
   const showShareAction = !isPinnedPost;
+  const helpfulLabel = formatCountLabel(t(i18nKeys.LABELS.HELPFUL)); // add item?.total_likes (if ever need to include like count)
+  const commentLabel = formatCountLabel(t(i18nKeys.LABELS.COMMENT)); // add item?.total_comments (if ever need to include comment count)
 
   return (
     <View style={styles.card}>
@@ -203,9 +244,13 @@ const PostCard = ({
             style={styles.thumbWrapper}
           >
             <Image
-              source={{ uri: thumbnailUri }}
+              source={ICONS.PROFILE_PLACEHOLDER} // { uri: thumbnailUri }
               resizeMode="cover"
               style={styles.thumbImage}
+              onError={e => {
+                console.log('PostCard image load error:', e.nativeEvent?.error);
+                setThumbFailed(true);
+              }}
             />
             {extraMediaCount > 0 ? (
               <View style={[styles.moreMediaOverlay, StyleSheet.absoluteFill]}>
@@ -216,22 +261,23 @@ const PostCard = ({
         ) : null}
       </View>
 
-      {/* Body Copy */}
       {item?.post_text ? (
         <Text style={styles.bodyText}>{item.post_text}</Text>
       ) : null}
 
-      {/* Divider */}
       <View style={styles.divider} />
 
-      {/* Bottom Action Bar */}
       <View style={styles.actionsRow}>
         <TouchableOpacity
           style={styles.actionItem}
           activeOpacity={0.75}
           onPress={() => onHelpfulPress?.(item)}
         >
-          <Image source={ICONS.HELPFUL} resizeMode="cover" />
+          <Image
+            source={isHelpfulActive ? ICONS.HELPFUL_SELECTED : ICONS.HELPFUL}
+            resizeMode="contain"
+            style={styles.actionIcon}
+          />
           <Text
             numberOfLines={1}
             style={[
@@ -239,7 +285,7 @@ const PostCard = ({
               isHelpfulActive && styles.activeActionTint,
             ]}
           >
-            Helpful
+            {helpfulLabel}
           </Text>
         </TouchableOpacity>
 
@@ -248,9 +294,13 @@ const PostCard = ({
           activeOpacity={0.75}
           onPress={() => onCommentPress?.(item)}
         >
-          <Image source={ICONS.COMMENT} resizeMode="cover" />
+          <Image
+            source={ICONS.COMMENT}
+            resizeMode="contain"
+            style={styles.actionIcon}
+          />
           <Text numberOfLines={1} style={styles.actionLabel}>
-            Comment
+            {commentLabel}
           </Text>
         </TouchableOpacity>
 
@@ -260,9 +310,13 @@ const PostCard = ({
             activeOpacity={0.75}
             onPress={() => onSharePress?.(item)}
           >
-            <Image source={ICONS.SHARE} resizeMode="cover" />
+            <Image
+              source={ICONS.SHARE}
+              resizeMode="contain"
+              style={styles.actionIcon}
+            />
             <Text numberOfLines={1} style={styles.actionLabel}>
-              Share
+              {t(i18nKeys.LABELS.SHARE)}
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -272,9 +326,13 @@ const PostCard = ({
           activeOpacity={0.75}
           onPress={() => onMorePress?.(item)}
         >
-          <Image source={ICONS.MORE} resizeMode="cover" />
+          <Image
+            source={ICONS.MORE}
+            resizeMode="contain"
+            style={styles.actionIcon}
+          />
           <Text numberOfLines={1} style={styles.actionLabel}>
-            More
+            {t(i18nKeys.LABELS.MORE)}
           </Text>
         </TouchableOpacity>
       </View>
@@ -286,13 +344,14 @@ export default PostCard;
 
 const styles = StyleSheet.create({
   card: {
+    minHeight: METRICS.s(135),
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
     borderWidth: 1,
     borderColor: COLORS.BORDER,
     paddingTop: METRICS.ms(14),
     paddingHorizontal: METRICS.ms(14),
-    paddingBottom: METRICS.ms(10),
+    paddingBottom: METRICS.ms(12),
     marginBottom: METRICS.ms(12),
     shadowColor: COLORS.BLACK,
     shadowOffset: { width: 0, height: 3 },
@@ -395,9 +454,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.ms(4),
     gap: METRICS.ms(4),
   },
-  actionIconText: {
-    fontSize: METRICS.ms(12),
-    color: COLORS.TEXT_SECONDARY,
+  actionIcon: {
+    width: METRICS.s(14),
+    height: METRICS.s(14),
   },
   actionLabel: {
     fontSize: Typography.fontSizes.fs10,

@@ -12,13 +12,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { getProfileRequest } from '../../Redux/Slices/ProfileSlice';
-import { getPostRequest } from '../../Redux/Slices/HomeSlice';
+import {
+  clearPostsRes,
+  getPostRequest,
+  likePostRequest,
+} from '../../Redux/Slices/HomeSlice';
 import { CONST, ICONS } from '../../Config';
 import { ToastMessage } from '../../Helpers';
 import { PostCard } from '../../Components/RenderItems';
-import ScreenOverlay from '../../Components/Common/ScreenOverlay';
+import { useTranslation } from 'react-i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const Dashboard = ({ navigation }) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 
@@ -27,7 +33,7 @@ const Dashboard = ({ navigation }) => {
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
   const { getProfileRes } = useSelector(state => state.profile);
-  const { posts } = useSelector(state => state.home);
+  const { posts, likeRes } = useSelector(state => state.home);
 
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,9 +54,51 @@ const Dashboard = ({ navigation }) => {
       setRefreshing(false);
     } else if (status === CONST.RESPONSES.FAILED) {
       setRefreshing(false);
+      dispatch(clearPostsRes());
       ToastMessage.error('Unable to fetch posts. Please try again later.');
     }
   }, [posts]);
+
+  useEffect(() => {
+    if (!likeRes) return;
+
+    const { status, response } = likeRes;
+
+    if (status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Failed to like the post');
+      console.log('Failed Response: ', response);
+    }
+  }, [likeRes]);
+
+  const handleLikePress = post => {
+    const wasLiked = Number(post?.is_liked) === 1;
+
+    setPostData(current => {
+      if (!current) return current;
+
+      const updateList = list =>
+        list?.map(item =>
+          item.id === post.id
+            ? {
+                ...item,
+                is_liked: wasLiked ? 0 : 1,
+                total_likes: Math.max(
+                  0,
+                  Number(item.total_likes || 0) + (wasLiked ? -1 : 1),
+                ),
+              }
+            : item,
+        );
+
+      return {
+        ...current,
+        posts: updateList(current.posts),
+        pinned_posts: updateList(current.pinned_posts),
+      };
+    });
+
+    dispatch(likePostRequest({ post_id: post.id }));
+  };
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -65,7 +113,7 @@ const Dashboard = ({ navigation }) => {
     return [...pinnedList, ...regularList];
   }, [postData]);
 
-  console.log('Feed Items: ', feedItems);
+  //console.log('Feed Items: ', feedItems);
 
   const districtCode = useMemo(() => {
     const profileDistricts =
@@ -99,14 +147,15 @@ const Dashboard = ({ navigation }) => {
         { paddingTop: Math.max(insets.top, METRICS.ms(12)) },
       ]}
     >
-      {/* Top Header */}
       <View style={styles.header}>
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={handleDistrictPress}
           style={styles.districtBox}
         >
-          <Text style={styles.districtLabel}>District</Text>
+          <Text style={styles.districtLabel}>
+            {t(i18nKeys.LABELS.DISTRICT)}
+          </Text>
           <Text style={styles.districtCodeText}>{districtCode}</Text>
         </TouchableOpacity>
         <View style={styles.brandCenter}>
@@ -143,7 +192,7 @@ const Dashboard = ({ navigation }) => {
           </TouchableOpacity>
         </View>
       </View>
-      {/* Feed List */}
+
       <FlatList
         data={feedItems}
         keyExtractor={(item, index) => String(item?.id ?? index)}
@@ -161,10 +210,11 @@ const Dashboard = ({ navigation }) => {
           <PostCard
             item={item}
             mediaBaseUrl={mediaBaseUrl}
-            onHelpfulPress={post => console.log('Helpful:', post?.id)}
+            onHelpfulPress={handleLikePress}
             onCommentPress={post => console.log('Comment:', post?.id)}
             onSharePress={post => console.log('Share:', post?.id)}
             onMorePress={post => console.log('More:', post?.id)}
+            config={masterData?.config}
           />
         )}
         ListEmptyComponent={
@@ -193,9 +243,10 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: METRICS.ms(16),
-    paddingVertical: METRICS.ms(10),
+    justifyContent: 'space-between',
+    paddingBottom: METRICS.ms(10),
+    paddingTop: METRICS.ms(5),
   },
   districtBox: {
     minWidth: METRICS.s(56),
@@ -238,22 +289,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerIcon: {
-    width: METRICS.s(22),
-    height: METRICS.s(22),
+    width: METRICS.s(26),
+    height: METRICS.s(26),
   },
   fallbackIconText: {
     fontSize: METRICS.ms(18),
   },
   listContent: {
-    paddingHorizontal: METRICS.ms(14),
+    paddingHorizontal: METRICS.ms(20),
     paddingTop: METRICS.ms(12),
     paddingBottom: METRICS.s(150),
   },
   emptyState: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: METRICS.s(80),
-    paddingHorizontal: METRICS.ms(24),
   },
   emptyTitle: {
     fontSize: Typography.fontSizes.fs15,

@@ -10,8 +10,15 @@ const HomeSlice = createSlice({
   reducers: { ...HomeReducer },
 });
 
-export const { getPostRequest, getPostSuccess, getPostsFailed } =
-  HomeSlice.actions;
+export const {
+  getPostRequest,
+  getPostSuccess,
+  getPostsFailed,
+  clearPostsRes,
+  likePostFailed,
+  likePostRequest,
+  likePostSuccess,
+} = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;
 

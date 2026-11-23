@@ -24,7 +24,11 @@
     "deleteAccount": "Delete Account",
     "logout": "Logout",
     "examples": "Examples:",
-    "addQuestion": "Add Question"
+    "addQuestion": "Add Question",
+    "helpful": "Helpful",
+    "comment": "Comment",
+    "share": "Share",
+    "more": "More"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",

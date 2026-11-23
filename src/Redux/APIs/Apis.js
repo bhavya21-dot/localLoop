@@ -72,6 +72,7 @@ export const API = {
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
   CREATE_POST: '/post/createPost',
   GET_POSTS: '/post/getAllPosts?page=1',
+  LIKE_DISLIKE_POSTS: '/post/likeDislikePost',
 };
 
 export const ApiService = {
@@ -320,6 +321,20 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while fetching posts: ', error);
+        throw error;
+      });
+  },
+  likeDislikePosts(params) {
+    return apiClient
+      .post(API.LIKE_DISLIKE_POSTS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when liking/disliking the post: ', error);
         throw error;
       });
   },

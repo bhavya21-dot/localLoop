@@ -26,6 +26,10 @@ export const i18nKeys = {
     LOGOUT: 'labels:logout',
     EXAMPLES: 'labels:examples',
     ADD_QUESTION: 'labels:addQuestion',
+    HELPFUL: 'labels:helpful',
+    COMMENT: 'labels:comment',
+    SHARE: 'labels:share',
+    MORE: 'labels:more',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',

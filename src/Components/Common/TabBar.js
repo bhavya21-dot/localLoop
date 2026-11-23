@@ -9,12 +9,7 @@ import {
   CreateQuesModal,
   CommonCreatePostModal,
 } from '../Modals';
-import {
-  PickMedia,
-  buildCreatePostPayload,
-  POST_TYPES,
-  preparePostMediaFiles,
-} from '../../Helpers';
+import { PickMedia, POST_TYPES, preparePostMediaFiles } from '../../Helpers';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPostRequest } from '../../Redux/Slices/ProfileSlice';
 
@@ -44,7 +39,7 @@ const TabBar = ({ state, navigation }) => {
   const dispatch = useDispatch();
   const { masterDetails } = useSelector(state => state.auth);
   const masterData = masterDetails?.response;
-  const { getProfileRes } = useSelector(state => state.profile);
+  const { getProfileRes, createPostRes } = useSelector(state => state.profile);
   const profileData = getProfileRes?.response;
   const district = profileData?.districts?.[0];
   const districtId = district?.id;
@@ -65,6 +60,18 @@ const TabBar = ({ state, navigation }) => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (createPostRes?.status === CONST.RESPONSES.SUCCESS) {
+      setPostFormModalVisible(false);
+      setQuesModalVisible(false);
+    } else if (createPostRes?.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(
+        createPostRes.response?.message ?? 'Could not create post',
+        3000,
+      );
+    }
+  }, [createPostRes]);
 
   const openModal = () => {
     setVisible(true);
@@ -96,14 +103,22 @@ const TabBar = ({ state, navigation }) => {
   const handlePostFormSubmit = async ({
     postTypeId,
     descriptionText,
-    media,
+    questionText,
+    media = [],
   }) => {
     try {
+      const postText = (descriptionText ?? questionText ?? '').trim();
+
+      if (!postText) {
+        ToastMessage.error('Please enter a description.', 2500);
+        return;
+      }
+
       const mediaFiles = await preparePostMediaFiles(media, masterData);
 
       const payload = {
-        post_type: postTypeId,
-        post_text: descriptionText.trim(),
+        post_type: postTypeId ?? POST_TYPES.QUESTION,
+        post_text: postText,
         media_files: mediaFiles,
         district_ids: districtId ? [districtId] : [9],
       };
@@ -114,7 +129,6 @@ const TabBar = ({ state, navigation }) => {
       console.log('Create post error:', error);
     }
   };
-
   return (
     <>
       <View

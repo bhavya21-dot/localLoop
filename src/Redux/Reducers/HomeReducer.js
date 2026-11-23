@@ -16,6 +16,25 @@ const homeReducer = {
       response: action.payload,
     };
   },
+  clearPostsRes: state => {
+    state.posts = null;
+  },
+
+  likePostRequest: state => {
+    state.likeRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  likePostSuccess: (state, action) => {
+    state.likeRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  likePostFailed: (state, action) => {
+    state.likeRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
 };
 
 export const HomeReducer = { ...homeReducer };

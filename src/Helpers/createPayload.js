@@ -1,10 +1,10 @@
 import { uploadImage } from './S3Upload';
 
-const POST_TYPES = {
+export const POST_TYPES = {
   QUESTION: 1,
 };
 
-const MEDIA_TYPES = {
+export const MEDIA_TYPES = {
   IMAGE: 1,
   VIDEO: 2,
 };
