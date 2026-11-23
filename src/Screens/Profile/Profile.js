@@ -24,6 +24,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   clearProfileState,
   getProfileRequest,
+  updateNotificationReq,
+  clearUpdateNotifyRes,
 } from '../../Redux/Slices/ProfileSlice';
 import {
   logoutRequest,
@@ -35,7 +37,9 @@ import { useFocusEffect } from '@react-navigation/native';
 
 const Profile = () => {
   const dispatch = useDispatch();
-  const { getProfileRes } = useSelector(state => state.profile);
+  const { getProfileRes, updateNotifyRes } = useSelector(
+    state => state.profile,
+  );
   const { logoutRes, deleteRes, appVersion, masterDetails } = useSelector(
     state => state.auth,
   );
@@ -46,6 +50,7 @@ const Profile = () => {
 
   // Screen States
   const [profileData, setProfileData] = useState(null);
+  const [updatingNotification, setUpdatingNotification] = useState(false);
   //console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
@@ -67,6 +72,43 @@ const Profile = () => {
     setModalVisible(true);
   };
 
+  const handleToggling = useCallback(() => {
+    if (updatingNotification) return;
+
+    const next = !notificationOn;
+    setNotificationOn(next);
+    setUpdatingNotification(true);
+
+    dispatch(updateNotificationReq());
+  }, [dispatch, notificationOn, updatingNotification]);
+
+  useEffect(() => {
+    if (!updateNotifyRes || updateNotifyRes.status === CONST.RESPONSES.NULL) {
+      return;
+    }
+
+    const { status, response } = updateNotifyRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setUpdatingNotification(false);
+
+      const msg = response?.message?.toLowerCase() || '';
+      if (msg.includes('disabled')) {
+        setNotificationOn(false);
+      } else if (msg.includes('enabled')) {
+        setNotificationOn(true);
+      }
+      dispatch(clearUpdateNotifyRes());
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setUpdatingNotification(false);
+      setNotificationOn(prev => !prev);
+      ToastMessage.error(
+        response?.message || 'Failed to update notifications',
+        3000,
+      );
+      dispatch(clearUpdateNotifyRes());
+    }
+  }, [dispatch, updateNotifyRes]);
   useFocusEffect(
     useCallback(() => {
       dispatch(getProfileRequest());
@@ -173,7 +215,7 @@ const Profile = () => {
       icon: ICONS.NOTIFICATION,
       isSwitch: true,
       value: notificationOn,
-      onToggle: () => setNotificationOn(!notificationOn),
+      onToggle: handleToggling,
       onPress: () => navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS),
     },
     {

@@ -1,9 +1,11 @@
 import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { CONST, ICONS } from '../../Config';
 import { navigate } from '../../Helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CreatePostModal, CreateQuesModal } from '../Modals';
+import { PickMedia } from '../../Helpers';
 
 const TAB_ICONS = {
   Home: {
@@ -29,80 +31,133 @@ const TAB_ICONS = {
 
 const TabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(false);
+  const [quesModalVisible, setQuesModalVisible] = useState(false);
+  const transitionTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimeoutRef.current) {
+        clearTimeout(transitionTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const openModal = () => {
+    setVisible(true);
+  };
+
+  const closeModal = () => {
+    setVisible(false);
+  };
+
+  const handleContinue = option => {
+    setVisible(false);
+
+    if (option?.id === 'question') {
+      if (transitionTimeoutRef.current) {
+        clearTimeout(transitionTimeoutRef.current);
+      }
+      transitionTimeoutRef.current = setTimeout(() => {
+        setQuesModalVisible(true);
+      }, 150);
+    }
+  };
+
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingBottom: Math.max(insets.bottom, METRICS.ms(8)) },
-      ]}
-    >
-      <TouchableOpacity
-        style={styles.centerButtonWrapper}
-        activeOpacity={0.8}
-        onPress={() => navigate(CONST.SCREENS.DASHBOARD.ADD)}
+    <>
+      <View
+        style={[
+          styles.container,
+          { paddingBottom: Math.max(insets.bottom, METRICS.ms(8)) },
+        ]}
       >
-        <View style={styles.centerButtonCircle}>
-          <Image
-            source={TAB_ICONS.Add.icon}
-            resizeMode="contain"
-            style={styles.centerIcon}
-          />
-        </View>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.centerButtonWrapper}
+          activeOpacity={0.8}
+          onPress={openModal}
+        >
+          <View style={styles.centerButtonCircle}>
+            <Image
+              source={TAB_ICONS.Add.icon}
+              resizeMode="contain"
+              style={styles.centerIcon}
+            />
+          </View>
+        </TouchableOpacity>
 
-      <View style={styles.tabItemsContainer}>
-        {state.routes.map((route, index) => {
-          const isSelected = state.index === index;
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
+        <View style={styles.tabItemsContainer}>
+          {state.routes.map((route, index) => {
+            const isSelected = state.index === index;
+            const isCenter = route.name === 'Add';
 
-            if (!isSelected && !event.defaultPrevented) {
-              navigate(route.name);
+            if (isCenter) {
+              return <View key={route.key} style={styles.emptySpace} />;
             }
-          };
 
-          const isCenter = route.name === 'Add';
-          if (isCenter) {
-            return <View key={route.key} style={styles.emptySpace} />;
-          }
+            const onPress = () => {
+              const event = navigation.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
 
-          const iconSource = isSelected
-            ? TAB_ICONS[route.name]?.active
-            : TAB_ICONS[route.name]?.inactive;
+              if (!isSelected && !event.defaultPrevented) {
+                navigate(route.name);
+              }
+            };
 
-          return (
-            <TouchableOpacity
-              key={route.key}
-              accessibilityRole="button"
-              accessibilityState={isSelected ? { selected: true } : {}}
-              onPress={onPress}
-              style={styles.tabButton}
-              activeOpacity={0.8}
-            >
-              {iconSource && (
-                <Image
-                  source={iconSource}
-                  resizeMode="contain"
-                  style={styles.tabIcon}
-                />
-              )}
-              <Text
-                style={[
-                  styles.tabLabel,
-                  { color: isSelected ? COLORS.PRIMARY : COLORS.TEXT_MUTED },
-                ]}
+            const iconSource = isSelected
+              ? TAB_ICONS[route.name]?.active
+              : TAB_ICONS[route.name]?.inactive;
+
+            return (
+              <TouchableOpacity
+                key={route.key}
+                accessibilityRole="button"
+                accessibilityState={isSelected ? { selected: true } : {}}
+                onPress={onPress}
+                style={styles.tabButton}
+                activeOpacity={0.8}
               >
-                {route.name}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                {iconSource && (
+                  <Image
+                    source={iconSource}
+                    resizeMode="contain"
+                    style={styles.tabIcon}
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    { color: isSelected ? COLORS.PRIMARY : COLORS.TEXT_MUTED },
+                  ]}
+                >
+                  {route.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
-    </View>
+
+      <CreatePostModal
+        visible={visible}
+        onClose={closeModal}
+        onContinue={handleContinue}
+        initialSelected="question"
+      />
+
+      <CreateQuesModal
+        visible={quesModalVisible}
+        onClose={() => setQuesModalVisible(false)}
+        onPickMedia={PickMedia}
+        onSubmit={payload => {
+          console.log('Question post payload:', payload);
+          setQuesModalVisible(false);
+        }}
+      />
+    </>
   );
 };
 

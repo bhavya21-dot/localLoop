@@ -68,6 +68,8 @@ export const API = {
   CHANGE_NUMBER: '/user/changePhoneNumber',
   VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
   CHECK_UPDATE: '/master/checkForceUpdate',
+  GET_NOTIFICATIONS: '/user/getAllNotifications',
+  UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
 };
 
 export const ApiService = {
@@ -254,6 +256,37 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error when checking for update: ', error);
+        throw error;
+      });
+  },
+  getNotifications() {
+    return apiClient
+      .get(API.GET_NOTIFICATIONS, {
+        params: {
+          page: '1',
+        },
+        headers: {
+          istestdata: IS_TESTDATA,
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when fetching notifications: ', error);
+        throw error;
+      });
+  },
+  updateNotificationStatus(params) {
+    return apiClient
+      .post(API.UPDATE_NOTIFICATION_SETTINGS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when updating notification settings: ', error);
         throw error;
       });
   },

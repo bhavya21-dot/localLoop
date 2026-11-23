@@ -7,9 +7,15 @@ import {
   editProfileFailed,
   editProfileRequest,
   editProfileSuccess,
+  getNotificationFailed,
+  getNotificationReq,
+  getNotificationSuccess,
   getProfileFailed,
   getProfileRequest,
   getProfileSuccess,
+  updateNotificationFailed,
+  updateNotificationReq,
+  updateNotificationSuccess,
   verifyChangeNumberReq,
   verifyChangeNumFailed,
   verifyChangeNumSuccess,
@@ -69,11 +75,41 @@ const verifyChangeNumberSaga = function* verifyChangeNumberWorkerSaga({
   }
 };
 
+const getNotificationsSaga = function* getNotificationsWorkerSaga() {
+  try {
+    const response = yield call(ApiService.getNotifications);
+    if (response && response?.data) {
+      yield put(getNotificationSuccess(response?.data));
+    } else {
+      yield put(getNotificationFailed(response));
+    }
+  } catch (error) {
+    yield put(getNotificationFailed({ message: error?.message }));
+  }
+};
+
+const updateNotificationSaga = function* updateNotificationWorkerSaga({
+  payload,
+}) {
+  try {
+    const response = yield call(ApiService.updateNotificationStatus, payload);
+    if (response?.status === 200) {
+      yield put(updateNotificationSuccess(response?.message));
+    } else {
+      yield put(updateNotificationFailed(response));
+    }
+  } catch (error) {
+    yield put(updateNotificationFailed({ message: error?.message }));
+  }
+};
+
 export function* watchProfileSaga() {
   yield all([
     takeEvery(getProfileRequest.type, getProfileSaga),
     takeEvery(editProfileRequest.type, editProfileSaga),
     takeEvery(changeNumberReq.type, changeNumberSaga),
     takeEvery(verifyChangeNumberReq.type, verifyChangeNumberSaga),
+    takeEvery(getNotificationReq.type, getNotificationsSaga),
+    takeEvery(updateNotificationReq.type, updateNotificationSaga),
   ]);
 }

@@ -40,6 +40,20 @@ export const ICONS = {
   WARNING: require('../Assets/Icons/warning.png'),
   DROPDOWN: require('../Assets/Icons/downArrow.png'),
   NOTIFICATION_PLACEHOLDER: require('../Assets/Icons/notificationPlaceholder.png'),
+  BARGAIN: require('../Assets/Icons/bargains.png'),
+  BARGAIN_SELECTED: require('../Assets/Icons/bargainsselected.png'),
+  BORROW: require('../Assets/Icons/borrow.png'),
+  BORROW_SELECTED: require('../Assets/Icons/borrowselected.png'),
+  TIPS: require('../Assets/Icons/tips.png'),
+  TIPS_SELECTED: require('../Assets/Icons/tipsselected.png'),
+  SWAP: require('../Assets/Icons/swap.png'),
+  SWAP_SELECTED: require('../Assets/Icons/swapselected.png'),
+  QUESTION: require('../Assets/Icons/question.png'),
+  QUESTION_SELECTED: require('../Assets/Icons/questionselected.png'),
+  FREE_ITEMS: require('../Assets/Icons/freeitems.png'),
+  FREE_ITEMS_SELECTED: require('../Assets/Icons/freeitemsselected.png'),
+  IMAGE_SELECTION_MODAL: require('../Assets/Icons/imageselectionmodal.png'),
+  REMOVE_MODAL: require('../Assets/Icons/removeimg.png'),
 };
 
 export const IMAGES = {

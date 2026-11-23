@@ -1,0 +1,126 @@
+import ImagePicker from 'react-native-image-crop-picker';
+import { ToastMessage } from '../Helpers';
+
+const MAX_VIDEO_DURATION_MS = 5 * 60 * 1000;
+
+const normalizePickerAsset = asset => {
+  const rawPath = asset?.path || '';
+  const uri =
+    rawPath.startsWith('file://') || rawPath.startsWith('content://')
+      ? rawPath
+      : `file://${rawPath}`;
+
+  const mime = asset?.mime || 'image/jpeg';
+  const isVideo = mime.startsWith('video/');
+  const fallbackName = isVideo
+    ? `video_${Date.now()}.mp4`
+    : `photo_${Date.now()}.jpg`;
+  const name =
+    asset?.filename || rawPath.split('/').pop()?.split('?')[0] || fallbackName;
+
+  return {
+    uri,
+    type: isVideo ? 'video' : 'image',
+    mime,
+    name,
+    size: asset?.size,
+    duration: asset?.duration,
+  };
+};
+
+const filterValidAssets = (rawItems, remainingSlots) => {
+  const validItems = [];
+  for (const item of rawItems) {
+    if (
+      item?.mime?.startsWith('video/') &&
+      typeof item?.duration === 'number' &&
+      item.duration > MAX_VIDEO_DURATION_MS
+    ) {
+      ToastMessage.error('Videos must be 5 minutes or shorter.', 2500);
+      continue;
+    }
+    validItems.push(normalizePickerAsset(item));
+  }
+  return validItems.slice(0, remainingSlots);
+};
+
+export const pickFromCamera = async ({ remainingSlots = 5 } = {}) => {
+  if (remainingSlots <= 0) return [];
+
+  try {
+    const result = await ImagePicker.openCamera({
+      mediaType: 'any',
+      compressImageQuality: 0.8,
+    });
+
+    const rawItems = Array.isArray(result) ? result : [result];
+    return filterValidAssets(rawItems, remainingSlots);
+  } catch (error) {
+    if (error?.code === 'E_PICKER_CANCELLED') {
+      return [];
+    }
+    console.log('Camera error:', error);
+    ToastMessage.error('Unable to open camera. Please try again.', 2500);
+    return [];
+  }
+};
+
+export const pickFromGallery = async ({ remainingSlots = 5 } = {}) => {
+  if (remainingSlots <= 0) return [];
+
+  try {
+    const result = await ImagePicker.openPicker({
+      multiple: true,
+      maxFiles: remainingSlots,
+      mediaType: 'any',
+      compressImageQuality: 0.8,
+    });
+
+    const rawItems = Array.isArray(result) ? result : [result];
+    return filterValidAssets(rawItems, remainingSlots);
+  } catch (error) {
+    if (error?.code === 'E_PICKER_CANCELLED') {
+      return [];
+    }
+    console.log('Gallery error:', error);
+    ToastMessage.error('Unable to open gallery. Please try again.', 2500);
+    return [];
+  }
+};
+
+export const PickMedia = async ({ remainingSlots = 5 } = {}) => {
+  if (remainingSlots < 0) return [];
+  try {
+    const result = await ImagePicker.openPicker({
+      multiple: true,
+      maxFiles: remainingSlots,
+      mediaType: 'any', // allows photos and videos
+      compressImageQuality: 0.8,
+    });
+
+    const rawItems = Array.isArray(result) ? result : [result];
+
+    // Enforce 5-minute maximum video duration if duration metadata is present
+    const validItems = [];
+    for (const item of rawItems) {
+      if (
+        item?.mime?.startsWith('video/') &&
+        typeof item?.duration === 'number' &&
+        item.duration > MAX_VIDEO_DURATION_MS
+      ) {
+        ToastMessage.error('Videos must be 5 minutes or shorter.', 2500);
+        continue;
+      }
+      validItems.push(normalizePickerAsset(item));
+    }
+
+    return validItems.slice(0, remainingSlots);
+  } catch (error) {
+    if (error?.code === 'E_PICKER_CANCELLED') {
+      return [];
+    }
+    console.log('Media picker error:', error);
+    ToastMessage.error('Unable to open media library. Please try again.', 2500);
+    return [];
+  }
+};

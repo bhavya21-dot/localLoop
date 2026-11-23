@@ -79,6 +79,41 @@ const profileReducer = {
   clearVerifyState: state => {
     state.verifyChangeNumRes = null;
   },
+
+  getNotificationReq: state => {
+    state.notificationRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getNotificationSuccess: (state, action) => {
+    state.notificationRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getNotificationFailed: (state, action) => {
+    state.notificationRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  updateNotificationReq: state => {
+    state.updateNotifyRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  updateNotificationSuccess: (state, action) => {
+    state.updateNotifyRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  updateNotificationFailed: (state, action) => {
+    state.updateNotifyRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearUpdateNotifyRes: state => {
+    state.updateNotifyRes = null;
+  },
 };
 
 export const ProfileReducer = { ...profileReducer };
