@@ -4,7 +4,11 @@ import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { CONST, ICONS } from '../../Config';
 import { navigate } from '../../Helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CreatePostModal, CreateQuesModal } from '../Modals';
+import {
+  CreatePostModal,
+  CreateQuesModal,
+  CommonCreatePostModal,
+} from '../Modals';
 import {
   PickMedia,
   buildCreatePostPayload,
@@ -39,11 +43,17 @@ const TAB_ICONS = {
 const TabBar = ({ state, navigation }) => {
   const dispatch = useDispatch();
   const { getProfileRes } = useSelector(state => state.profile);
-  const districtId = getProfileRes?.districts[0]?.id;
-  const areaLabel = getProfileRes?.districts[0]?.district_code;
+  const profileData = getProfileRes?.response;
+  const district = profileData?.districts?.[0];
+  const districtId = district?.id;
+  const areaLabel = district?.district_code;
   const insets = useSafeAreaInsets();
+
+  // Screen States
   const [visible, setVisible] = useState(false);
   const [quesModalVisible, setQuesModalVisible] = useState(false);
+  const [postFormModalVisible, setPostFormModalVisible] = useState(false);
+  const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
   const transitionTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -65,29 +75,39 @@ const TabBar = ({ state, navigation }) => {
   const handleContinue = option => {
     setVisible(false);
 
-    if (option?.id === 'question') {
-      if (transitionTimeoutRef.current) {
-        clearTimeout(transitionTimeoutRef.current);
-      }
-      transitionTimeoutRef.current = setTimeout(() => {
-        setQuesModalVisible(true);
-      }, 150);
+    if (!option?.id) return;
+
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
     }
+
+    transitionTimeoutRef.current = setTimeout(() => {
+      if (option.id === 'question') {
+        setQuesModalVisible(true);
+      } else {
+        setSelectedPostTypeKey(option.id);
+        setPostFormModalVisible(true);
+      }
+    }, 150);
   };
 
-  const handleQuestionSubmit = async ({ questionText, media }) => {
+  const handlePostFormSubmit = async ({
+    postTypeId,
+    descriptionText,
+    media,
+  }) => {
     try {
       const mediaFiles = await preparePostMediaFiles(media, masterData);
 
       const payload = {
-        post_type: 1,
-        post_text: questionText.trim(),
+        post_type: postTypeId,
+        post_text: descriptionText.trim(),
         media_files: mediaFiles,
-        district_ids: [districtId],
+        district_ids: districtId ? [districtId] : [9],
       };
 
       dispatch(createPostRequest(payload));
-      setQuesModalVisible(false);
+      setPostFormModalVisible(false);
     } catch (error) {
       console.log('Create post error:', error);
     }
@@ -181,8 +201,16 @@ const TabBar = ({ state, navigation }) => {
         visible={quesModalVisible}
         onClose={() => setQuesModalVisible(false)}
         onPickMedia={PickMedia}
-        onSubmit={handleQuestionSubmit}
+        onSubmit={handlePostFormSubmit}
         areaLabel={areaLabel}
+      />
+
+      <CommonCreatePostModal
+        visible={postFormModalVisible}
+        postTypeKey={selectedPostTypeKey}
+        areaLabel={areaLabel}
+        onClose={() => setPostFormModalVisible(false)}
+        onSubmit={handlePostFormSubmit}
       />
     </>
   );

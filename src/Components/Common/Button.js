@@ -51,7 +51,7 @@ export default Button;
 
 const styles = StyleSheet.create({
   button: {
-    width: '75%',
+    width: '80%',
     borderRadius: METRICS.s(16),
     paddingVertical: METRICS.ms(2),
     alignItems: 'center',

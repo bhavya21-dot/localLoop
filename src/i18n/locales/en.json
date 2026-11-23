@@ -8,7 +8,8 @@
   "headers": {
     "profile": "Profile",
     "editProfile": "Edit Profile",
-    "helpAndSupport": "Help And Support"
+    "helpAndSupport": "Help And Support",
+    "createPost": "Create Post"
   },
   "labels": {
     "email": "Email ID",
@@ -21,13 +22,16 @@
     "helpSupport": "Help and\n Support",
     "notifications": "Notifications",
     "deleteAccount": "Delete Account",
-    "logout": "Logout"
+    "logout": "Logout",
+    "examples": "Examples:",
+    "addQuestion": "Add Question"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
     "fullName": "Enter your full name",
     "email": "Enter your email ID",
-    "district": "Select your district"
+    "district": "Select your district",
+    "addText": "Add text here..."
   },
   "buttonTexts": {
     "continue": "Continue",
@@ -45,7 +49,9 @@
     "logout": "logout",
     "change": "change",
     "cancel": "cancel",
-    "retry": "retry"
+    "retry": "retry",
+    "post": "Post a Local Loop",
+    "posting": "Posting"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -76,7 +82,12 @@
     "gretingSub2": "We’d love to hear from you! 💙",
     "body": "Your feedback helps us improve and build a stronger community for everyone living on a clean area. We’ll do our best to respond as soon as possible. Until then, stay connected, stay healthy, and keep inspiring others one share at a time!",
     "appVersion": "App Version:",
-    "fetching": "Fetching..."
+    "fetching": "Fetching...",
+    "addMedia": "Add Photos or Videos ",
+    "optional": "(Optional)",
+    "mediaHint": "Up to 5 photos or videos | Video up to 5 minutes",
+    "postingIn": "Posting in ",
+    "description": "Description"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

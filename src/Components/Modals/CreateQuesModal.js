@@ -18,6 +18,8 @@ import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { pickFromCamera, pickFromGallery } from '../../Helpers';
 import ImagePickerModal from './ImagePickerModal';
+import { useTranslation } from 'react-i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const MAX_MEDIA = 5;
 
@@ -34,6 +36,9 @@ const CreateQuesModal = ({
   onPickMedia,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
+
+  //Screen States
   const [questionText, setQuestionText] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
@@ -151,7 +156,9 @@ const CreateQuesModal = ({
               <View style={styles.modalCard}>
                 <View style={styles.headerRow}>
                   <View style={styles.headerSpacer} />
-                  <Text style={styles.title}>Create Post</Text>
+                  <Text style={styles.title}>
+                    {t(i18nKeys.HEADERS.CREATE_POST)}
+                  </Text>
                   <TouchableOpacity
                     style={styles.closeButton}
                     activeOpacity={0.8}
@@ -161,7 +168,9 @@ const CreateQuesModal = ({
                     <Text style={styles.closeIconText}>✕</Text>
                   </TouchableOpacity>
                 </View>
-                <Text style={styles.postingInText}>Posting in {areaLabel}</Text>
+                <Text style={styles.postingInText}>
+                  {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
+                </Text>
                 <ScrollView
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
@@ -185,17 +194,21 @@ const CreateQuesModal = ({
                     <Text style={styles.infoLead} numberOfLines={1}>
                       Ask money saving questions to your neighbour...
                     </Text>
-                    <Text style={styles.examplesHeading}>Examples:</Text>
+                    <Text style={styles.examplesHeading}>
+                      {t(i18nKeys.LABELS.EXAMPLES)}
+                    </Text>
                     {EXAMPLES.map(example => (
                       <Text key={example} style={styles.exampleItem}>
                         {example}
                       </Text>
                     ))}
-                    <Text style={styles.sectionLabel}>Add Question</Text>
+                    <Text style={styles.sectionLabel}>
+                      {t(i18nKeys.LABELS.ADD_QUESTION)}
+                    </Text>
                     <TextInput
                       value={questionText}
                       onChangeText={setQuestionText}
-                      placeholder="Add text here..."
+                      placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
                       multiline
                       textAlignVertical="top"
@@ -203,9 +216,11 @@ const CreateQuesModal = ({
                     />
                     <View style={styles.mediaHeaderRow}>
                       <Text style={styles.sectionLabel}>
-                        Add Photos or Videos{' '}
+                        {t(i18nKeys.TEXTS.ADD_MEDIA)}
                       </Text>
-                      <Text style={styles.optionalLabel}>(Optional)</Text>
+                      <Text style={styles.optionalLabel}>
+                        {t(i18nKeys.TEXTS.OPTIONAL)}
+                      </Text>
                     </View>
                     <View style={styles.mediaRow}>
                       {mediaList.map((item, index) => (
@@ -250,14 +265,14 @@ const CreateQuesModal = ({
                         </TouchableOpacity>
                       )}
                       <Text style={styles.mediaHint}>
-                        Up to 5 photos or videos | Video up to 5 minutes
+                        {t(i18nKeys.TEXTS.MEDIA_HINT)}
                       </Text>
                     </View>
                   </View>
                 </ScrollView>
                 <View style={styles.footerContainer}>
                   <Button
-                    title="Post a Local Loop"
+                    title={t(i18nKeys.BUTTONS.POST)}
                     onPress={handlePost}
                     buttonStyle={styles.submitButton}
                   />
@@ -288,7 +303,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.ms(18),
   },
   modalCard: {
-    height: '75%',
+    height: '76%',
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(22),
     paddingTop: METRICS.ms(30),

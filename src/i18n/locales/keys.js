@@ -9,6 +9,7 @@ export const i18nKeys = {
     PROFILE: 'headers:profile',
     EDIT_PROFILE: 'headers:editProfile',
     HELP_SUPPORT: 'headers:helpAndSupport',
+    CREATE_POST: 'headers:createPost',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -23,12 +24,15 @@ export const i18nKeys = {
     NOTIFICATIONS: 'labels:notifications',
     DELETE_ACCOUNT: 'labels:deleteAccount',
     LOGOUT: 'labels:logout',
+    EXAMPLES: 'labels:examples',
+    ADD_QUESTION: 'labels:addQuestion',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
     FULL_NAME: 'placeholders:fullName',
     EMAIL: 'placeholders:email',
     DISTRICT: 'placeholders:district',
+    ADD_TEXT: 'placeholders:addText',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',
@@ -47,6 +51,8 @@ export const i18nKeys = {
     CHANGE: 'buttonTexts:change',
     CANCEL: 'buttonTexts:cancel',
     RETRY: 'buttonTexts:retry',
+    POST: 'buttonTexts:post',
+    POSTING: 'buttonTexts:posting',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -78,6 +84,11 @@ export const i18nKeys = {
     CHECKING_CONNECTION: 'texts:checkingConnection',
     NO_INTERNET: 'texts:noNetYet',
     NO_VERIFIED_CONNECTION: 'texts:notVerifiedConnection',
+    ADD_MEDIA: 'texts:addMedia',
+    OPTIONAL: 'texts:optional',
+    MEDIA_HINT: 'texts:mediaHint',
+    POSTING_IN: 'texts:postingIn',
+    DESCRIPTION: 'texts:description',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
