@@ -14,3 +14,8 @@ export { default as InternetCheck } from './InternetCheck';
 export { uploadImage } from './S3Upload';
 export { handleFailResponse } from './HandleFailResponse';
 export { PickMedia, pickFromCamera, pickFromGallery } from './PickMedia';
+export {
+  buildCreatePostPayload,
+  POST_TYPES,
+  preparePostMediaFiles,
+} from './createPayload';

@@ -114,6 +114,22 @@ const profileReducer = {
   clearUpdateNotifyRes: state => {
     state.updateNotifyRes = null;
   },
+
+  createPostRequest: state => {
+    state.createPostRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  createPostSuccess: (state, action) => {
+    state.createPostRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  createPostFailed: (state, action) => {
+    state.createPostRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
 };
 
 export const ProfileReducer = { ...profileReducer };

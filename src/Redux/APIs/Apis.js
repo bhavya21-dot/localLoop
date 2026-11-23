@@ -70,6 +70,7 @@ export const API = {
   CHECK_UPDATE: '/master/checkForceUpdate',
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
+  CREATE_POST: '/post/createPost',
 };
 
 export const ApiService = {
@@ -287,6 +288,20 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error when updating notification settings: ', error);
+        throw error;
+      });
+  },
+  createPost(params) {
+    return apiClient
+      .post(API.CREATE_POST, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while creating post: ', error);
         throw error;
       });
   },

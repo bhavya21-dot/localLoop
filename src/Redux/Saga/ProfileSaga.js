@@ -4,6 +4,9 @@ import {
   changeNumberFailed,
   changeNumberReq,
   changeNumberSuccess,
+  createPostFailed,
+  createPostRequest,
+  createPostSuccess,
   editProfileFailed,
   editProfileRequest,
   editProfileSuccess,
@@ -103,6 +106,19 @@ const updateNotificationSaga = function* updateNotificationWorkerSaga({
   }
 };
 
+const createPostSaga = function* createPostWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.createPost, payload);
+    if (response && response?.data) {
+      yield put(createPostSuccess(response?.data));
+    } else {
+      yield put(createPostFailed(response));
+    }
+  } catch (error) {
+    yield put(createPostFailed({ message: error?.message }));
+  }
+};
+
 export function* watchProfileSaga() {
   yield all([
     takeEvery(getProfileRequest.type, getProfileSaga),
@@ -111,5 +127,6 @@ export function* watchProfileSaga() {
     takeEvery(verifyChangeNumberReq.type, verifyChangeNumberSaga),
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
+    takeEvery(createPostRequest.type, createPostSaga),
   ]);
 }

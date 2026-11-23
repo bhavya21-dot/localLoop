@@ -18,7 +18,6 @@ import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { pickFromCamera, pickFromGallery } from '../../Helpers';
 import ImagePickerModal from './ImagePickerModal';
-import ScreenOverlay from '../Common/ScreenOverlay';
 
 const MAX_MEDIA = 5;
 
@@ -30,7 +29,7 @@ const EXAMPLES = [
 
 const CreateQuesModal = ({
   visible,
-  areaLabel = 'M9',
+  areaLabel,
   onClose,
   onPickMedia,
   onSubmit,

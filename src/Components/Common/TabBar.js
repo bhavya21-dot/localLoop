@@ -5,7 +5,14 @@ import { CONST, ICONS } from '../../Config';
 import { navigate } from '../../Helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CreatePostModal, CreateQuesModal } from '../Modals';
-import { PickMedia } from '../../Helpers';
+import {
+  PickMedia,
+  buildCreatePostPayload,
+  POST_TYPES,
+  preparePostMediaFiles,
+} from '../../Helpers';
+import { useDispatch, useSelector } from 'react-redux';
+import { createPostRequest } from '../../Redux/Slices/ProfileSlice';
 
 const TAB_ICONS = {
   Home: {
@@ -30,6 +37,10 @@ const TAB_ICONS = {
 };
 
 const TabBar = ({ state, navigation }) => {
+  const dispatch = useDispatch();
+  const { getProfileRes } = useSelector(state => state.profile);
+  const districtId = getProfileRes?.districts[0]?.id;
+  const areaLabel = getProfileRes?.districts[0]?.district_code;
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const [quesModalVisible, setQuesModalVisible] = useState(false);
@@ -61,6 +72,24 @@ const TabBar = ({ state, navigation }) => {
       transitionTimeoutRef.current = setTimeout(() => {
         setQuesModalVisible(true);
       }, 150);
+    }
+  };
+
+  const handleQuestionSubmit = async ({ questionText, media }) => {
+    try {
+      const mediaFiles = await preparePostMediaFiles(media, masterData);
+
+      const payload = {
+        post_type: 1,
+        post_text: questionText.trim(),
+        media_files: mediaFiles,
+        district_ids: [districtId],
+      };
+
+      dispatch(createPostRequest(payload));
+      setQuesModalVisible(false);
+    } catch (error) {
+      console.log('Create post error:', error);
     }
   };
 
@@ -152,10 +181,8 @@ const TabBar = ({ state, navigation }) => {
         visible={quesModalVisible}
         onClose={() => setQuesModalVisible(false)}
         onPickMedia={PickMedia}
-        onSubmit={payload => {
-          console.log('Question post payload:', payload);
-          setQuesModalVisible(false);
-        }}
+        onSubmit={handleQuestionSubmit}
+        areaLabel={areaLabel}
       />
     </>
   );

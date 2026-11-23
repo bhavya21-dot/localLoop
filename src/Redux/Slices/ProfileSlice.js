@@ -38,6 +38,9 @@ export const {
   updateNotificationReq,
   updateNotificationSuccess,
   clearUpdateNotifyRes,
+  createPostFailed,
+  createPostRequest,
+  createPostSuccess,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;
