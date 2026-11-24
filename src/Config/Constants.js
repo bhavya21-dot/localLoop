@@ -12,6 +12,7 @@ export const CONST = {
       PROFILE: 'Profile',
       ADD: 'Add',
       SEARCH: 'Search',
+      COMMENTS: 'Comments',
     },
     PROFILE: {
       EDIT_PROFILE: 'editProfile',

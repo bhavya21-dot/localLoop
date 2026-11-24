@@ -100,6 +100,12 @@ const Dashboard = () => {
     dispatch(likePostRequest({ post_id: post.id }));
   };
 
+  const handleCommentPress = post => {
+    navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
+      id: post?.id,
+    });
+  };
+
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     dispatch(getPostRequest());
@@ -203,7 +209,7 @@ const Dashboard = () => {
             item={item}
             mediaBaseUrl={mediaBaseUrl}
             onHelpfulPress={handleLikePress}
-            onCommentPress={post => console.log('Comment:', post?.id)}
+            onCommentPress={handleCommentPress}
             onSharePress={post => console.log('Share:', post?.id)}
             onMorePress={post => console.log('More:', post?.id)}
             config={masterData?.config}

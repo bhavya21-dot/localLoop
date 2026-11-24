@@ -3,7 +3,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { Login, VerifyOTP, CompleteProfile } from './Screens/Auth';
-import { Dashboard, Placeholder, Search } from './Screens/Dashboard/Home';
+import {
+  Comments,
+  Dashboard,
+  Placeholder,
+  Search,
+} from './Screens/Dashboard/Home';
 import Splash from './Screens/Splash';
 import {
   Profile,
@@ -142,6 +147,10 @@ const Routes = () => {
           <Root.Screen
             name={CONST.SCREENS.DASHBOARD.SEARCH}
             component={Search}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.DASHBOARD.COMMENTS}
+            component={Comments}
           />
           <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>

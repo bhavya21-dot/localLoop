@@ -22,6 +22,12 @@ export const {
   searchResultReq,
   searchResultSuccess,
   clearSearchRes,
+  getPostCommentFailed,
+  getPostCommentReq,
+  getPostCommentSuccess,
+  postCommentFailed,
+  postCommentRequest,
+  postCommentSuccess,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

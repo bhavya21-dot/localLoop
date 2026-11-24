@@ -1,12 +1,18 @@
 import { all, call, put, takeEvery } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
+  getPostCommentFailed,
+  getPostCommentReq,
+  getPostCommentSuccess,
   getPostRequest,
   getPostsFailed,
   getPostSuccess,
   likePostFailed,
   likePostRequest,
   likePostSuccess,
+  postCommentFailed,
+  postCommentRequest,
+  postCommentSuccess,
   searchResultFailed,
   searchResultReq,
   searchResultSuccess,
@@ -51,10 +57,38 @@ const getSearchResSaga = function* getSearchResWorkerSaga({ payload }) {
   }
 };
 
+const getPostCommentsSaga = function* getPostCommentsWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.getPostComments, payload);
+    if (response && response?.data) {
+      yield put(getPostCommentSuccess(response?.data));
+    } else {
+      yield put(getPostCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(getPostCommentFailed({ message: error?.message }));
+  }
+};
+
+const addComment = function* addComment({ payload }) {
+  try {
+    const response = yield call(ApiService.addComment, payload);
+    if (response && response?.data) {
+      yield put(postCommentSuccess(response?.data));
+    } else {
+      yield put(postCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(postCommentFailed({ message: error?.message }));
+  }
+};
+
 export function* watchHomeSaga() {
   yield all([
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
     takeEvery(searchResultReq.type, getSearchResSaga),
+    takeEvery(getPostCommentReq.type, getPostCommentsSaga),
+    takeEvery(postCommentRequest.type, addComment),
   ]);
 }

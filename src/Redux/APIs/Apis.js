@@ -365,7 +365,7 @@ export const ApiService = {
       .get(API.GET_POST_COMMENT, {
         params: data,
         headers: {
-          Authorization: `${GLOBAL.userToken}`,
+          Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,
         },
       })

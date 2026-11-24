@@ -1,6 +1,11 @@
+import { Screen } from 'react-native-screens';
 import { CONST } from '../../Config';
 
 const homeReducer = {
+  /* --------------------------------------------------
+GET POSTS FOR HOME SCREEN
+----------------------------------------------------- */
+
   getPostRequest: state => {
     state.posts = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -20,6 +25,10 @@ const homeReducer = {
     state.posts = null;
   },
 
+  /* --------------------------------------------------
+LIKE/DISLIKE POSTS
+----------------------------------------------------- */
+
   likePostRequest: state => {
     state.likeRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -35,6 +44,10 @@ const homeReducer = {
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+  GET SEARCH RESULTS (HOME)
+----------------------------------------------------- */
 
   searchResultReq: state => {
     state.searchRes = { status: CONST.RESPONSES.NULL, response: null };
@@ -53,6 +66,46 @@ const homeReducer = {
   },
   clearSearchRes: state => {
     state.searchRes = null;
+  },
+
+  /* --------------------------------------------------
+GET COMMENTS OF A POST
+----------------------------------------------------- */
+
+  getPostCommentReq: state => {
+    state.commentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getPostCommentSuccess: (state, action) => {
+    state.commentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getPostCommentFailed: (state, action) => {
+    state.commentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  /* --------------------------------------------------
+ADD A COMMENT UNDER A POST
+----------------------------------------------------- */
+
+  postCommentRequest: state => {
+    state.addCommentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  postCommentSuccess: (state, action) => {
+    state.addCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  postCommentFailed: (state, action) => {
+    state.commentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
   },
 };
 

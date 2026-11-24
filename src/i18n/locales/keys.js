@@ -11,6 +11,7 @@ export const i18nKeys = {
     HELP_SUPPORT: 'headers:helpAndSupport',
     CREATE_POST: 'headers:createPost',
     SEARCH: 'headers:search',
+    COMMENTS: 'headers:comments',
   },
   LABELS: {
     EMAIL: 'labels:email',

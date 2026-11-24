@@ -295,7 +295,7 @@ const PostCard = ({
           onPress={() => onCommentPress?.(item)}
         >
           <Image
-            source={ICONS.COMMENT}
+            source={ICONS.COMMENT_POST}
             resizeMode="contain"
             style={styles.actionIcon}
           />

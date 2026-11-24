@@ -10,7 +10,8 @@
     "editProfile": "Edit Profile",
     "helpAndSupport": "Help And Support",
     "createPost": "Create Post",
-    "search": "Search"
+    "search": "Search",
+    "comments": "Comments"
   },
   "labels": {
     "email": "Email ID",
