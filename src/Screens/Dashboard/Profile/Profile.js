@@ -51,7 +51,7 @@ const Profile = () => {
   // Screen States
   const [profileData, setProfileData] = useState(null);
   const [updatingNotification, setUpdatingNotification] = useState(false);
-  console.log('Profile Data: ', profileData);
+  //console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource =
@@ -103,7 +103,7 @@ const Profile = () => {
       setUpdatingNotification(false);
       setNotificationOn(prev => !prev);
       ToastMessage.error(
-        response?.message || 'Failed to update notifications',
+        response?.message || t(i18nKeys.ERROR.NO_NOTIFICATION),
         3000,
       );
       dispatch(clearUpdateNotifyRes());

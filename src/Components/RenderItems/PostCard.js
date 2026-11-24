@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
-import { buildPresignedUrl, getMediaCredentials } from '../../Helpers/S3Upload';
+import { resolveMediaUri } from '../../Helpers/S3Upload';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useTranslation } from 'react-i18next';
 
@@ -76,51 +76,6 @@ const formatCountLabel = (baseLabel, count) => {
   return num > 0 ? `${baseLabel} (${num})` : baseLabel;
 };
 
-const resolveS3MediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
-  if (!fileName) return null;
-  const str = String(fileName);
-
-  if (
-    str.startsWith('http://') ||
-    str.startsWith('https://') ||
-    str.startsWith('file://') ||
-    str.startsWith('content://')
-  ) {
-    return str;
-  }
-
-  const isObj = typeof mediaBaseUrl === 'object' && mediaBaseUrl !== null;
-  const folder = String(
-    (isObj && mediaBaseUrl[folderKey]) || folderKey || '',
-  ).replace(/^\/+|\/+$/g, '');
-  const cleanName = str.replace(/^\/+/, '');
-  const key = [folder, cleanName].filter(Boolean).join('/');
-
-  const bucket = isObj ? mediaBaseUrl.bucket_name : null;
-  const region = isObj ? mediaBaseUrl.bucket_region : null;
-
-  if (config && bucket && region && key) {
-    try {
-      const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
-      return buildPresignedUrl({
-        method: 'GET',
-        bucket,
-        region,
-        key,
-        accessKeyId,
-        secretAccessKey,
-        expires: 3600,
-      });
-    } catch (err) {
-      console.log('Failed to sign S3 GET URL:', err);
-    }
-  }
-
-  const rawBase = isObj ? mediaBaseUrl.baseUrl : mediaBaseUrl;
-  const base = String(rawBase || '').replace(/\/+$/, '');
-  return [base, key].filter(Boolean).join('/');
-};
-
 const PostCard = ({
   item,
   mediaBaseUrl,
@@ -156,7 +111,7 @@ const PostCard = ({
 
   const avatarSource = useMemo(() => {
     const profileImg = item?.user_details?.profile_image;
-    const avatarUrl = resolveS3MediaUri(
+    const avatarUrl = resolveMediaUri(
       profileImg,
       mediaBaseUrl,
       config,
@@ -173,14 +128,14 @@ const PostCard = ({
   const thumbnailUri = useMemo(() => {
     if (!firstMedia) return null;
     if (firstMedia.thumbnail_image && !thumbFailed) {
-      return resolveS3MediaUri(
+      return resolveMediaUri(
         firstMedia.thumbnail_image,
         mediaBaseUrl,
         config,
         'thumbnail',
       );
     }
-    return resolveS3MediaUri(
+    return resolveMediaUri(
       firstMedia.media,
       mediaBaseUrl,
       config,
@@ -244,13 +199,13 @@ const PostCard = ({
             style={styles.thumbWrapper}
           >
             <Image
-              source={ICONS.PROFILE_PLACEHOLDER} // { uri: thumbnailUri }
+              source={{ uri: thumbnailUri }} // { uri: thumbnailUri }
               resizeMode="cover"
               style={styles.thumbImage}
-              onError={e => {
-                console.log('PostCard image load error:', e.nativeEvent?.error);
-                setThumbFailed(true);
-              }}
+              // onError={e => {
+              //   console.log('PostCard image load error:', e.nativeEvent?.error);
+              //   setThumbFailed(true);
+              // }}
             />
             {extraMediaCount > 0 ? (
               <View style={[styles.moreMediaOverlay, StyleSheet.absoluteFill]}>

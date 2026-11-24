@@ -1,5 +1,7 @@
 import ImagePicker from 'react-native-image-crop-picker';
 import { ToastMessage } from '../Helpers';
+import { t } from 'i18next';
+import { i18nKeys } from '../i18n/locales/keys';
 
 const MAX_VIDEO_DURATION_MS = 5 * 60 * 1000;
 
@@ -36,7 +38,7 @@ const filterValidAssets = (rawItems, remainingSlots) => {
       typeof item?.duration === 'number' &&
       item.duration > MAX_VIDEO_DURATION_MS
     ) {
-      ToastMessage.error('Videos must be 5 minutes or shorter.', 2500);
+      ToastMessage.error(t(i18nKeys.ERROR.VIDEO_ERROR), 2500);
       continue;
     }
     validItems.push(normalizePickerAsset(item));
@@ -60,7 +62,7 @@ export const pickFromCamera = async ({ remainingSlots = 5 } = {}) => {
       return [];
     }
     console.log('Camera error:', error);
-    ToastMessage.error('Unable to open camera. Please try again.', 2500);
+    ToastMessage.error(t(i18nKeys.ERROR.CAMERA_ERROR), 2500);
     return [];
   }
 };
@@ -83,7 +85,7 @@ export const pickFromGallery = async ({ remainingSlots = 5 } = {}) => {
       return [];
     }
     console.log('Gallery error:', error);
-    ToastMessage.error('Unable to open gallery. Please try again.', 2500);
+    ToastMessage.error(t(i18nKeys.ERROR.GALLERY_ERROR), 2500);
     return [];
   }
 };
@@ -108,7 +110,7 @@ export const PickMedia = async ({ remainingSlots = 5 } = {}) => {
         typeof item?.duration === 'number' &&
         item.duration > MAX_VIDEO_DURATION_MS
       ) {
-        ToastMessage.error('Videos must be 5 minutes or shorter.', 2500);
+        ToastMessage.error(t(i18nKeys.ERROR.VIDEO_ERROR), 2500);
         continue;
       }
       validItems.push(normalizePickerAsset(item));
@@ -120,7 +122,7 @@ export const PickMedia = async ({ remainingSlots = 5 } = {}) => {
       return [];
     }
     console.log('Media picker error:', error);
-    ToastMessage.error('Unable to open media library. Please try again.', 2500);
+    ToastMessage.error(t(i18nKeys.ERROR.MEDIA_ERROR), 2500);
     return [];
   }
 };

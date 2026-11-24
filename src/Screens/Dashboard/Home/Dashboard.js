@@ -55,7 +55,7 @@ const Dashboard = () => {
     } else if (status === CONST.RESPONSES.FAILED) {
       setRefreshing(false);
       dispatch(clearPostsRes());
-      ToastMessage.error('Unable to fetch posts. Please try again later.');
+      ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
     }
   }, [posts]);
 
@@ -65,8 +65,8 @@ const Dashboard = () => {
     const { status, response } = likeRes;
 
     if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Failed to like the post');
-      console.log('Failed Response: ', response);
+      ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      //console.log('Failed Response: ', response);
     }
   }, [likeRes]);
 
@@ -131,7 +131,7 @@ const Dashboard = () => {
     }
 
     const firstPostDistrict = feedItems[0]?.districts?.[0]?.district_code;
-    return firstPostDistrict || 'M9';
+    return firstPostDistrict;
   }, [getProfileRes, feedItems]);
 
   const handleSearchPress = () => {
@@ -219,10 +219,10 @@ const Dashboard = () => {
           !refreshing ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
-                No posts in {districtCode} yet
+                {t(i18nKeys.TEXTS.NO_POSTS, { districtCode })}
               </Text>
               <Text style={styles.emptySubtitle}>
-                Tap + below to share a question, tip, or item with neighbours.
+                {t(i18nKeys.TEXTS.ADD_POST)}
               </Text>
             </View>
           ) : null
@@ -294,6 +294,7 @@ const styles = StyleSheet.create({
     fontSize: METRICS.ms(18),
   },
   listContent: {
+    flexGrow: 1,
     paddingHorizontal: METRICS.ms(20),
     paddingTop: METRICS.ms(12),
     paddingBottom: METRICS.s(150),

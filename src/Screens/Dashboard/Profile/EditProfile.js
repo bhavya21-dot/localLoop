@@ -125,7 +125,7 @@ const EditProfile = () => {
       dispatch(editProfileRequest(formData));
     } catch (e) {
       setLoading(false);
-      ToastMessage.error('Image upload failed', 3000);
+      ToastMessage.error(t(i18nKeys.ERROR.IMAGE_FAILED), 2000);
     }
   };
   useEffect(() => {

@@ -20,7 +20,10 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { resolveMediaUri, goBack, navigate } from '../../../Helpers';
-import { getPostCommentReq } from '../../../Redux/Slices/HomeSlice';
+import {
+  getPostCommentReq,
+  postCommentRequest,
+} from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
 
 const formatCommentTimestamp = isoString => {
@@ -54,7 +57,7 @@ const Comments = ({ route, navigation }) => {
   const { t } = useTranslation();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { commentRes } = useSelector(state => state.home);
+  const { commentRes, addCommentRes } = useSelector(state => state.home);
 
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -71,6 +74,9 @@ const Comments = ({ route, navigation }) => {
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
   const [likedIds, setLikedIds] = useState({});
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
 
   const fetchCommentsPage = useCallback(
     (pageNum = 1) => {
@@ -174,35 +180,45 @@ const Comments = ({ route, navigation }) => {
 
   const handleSubmitComment = useCallback(() => {
     const trimmed = commentText.trim();
-    if (!trimmed) return;
+    if (!trimmed || !postId || isSubmitting) return;
 
-    const newItem = {
-      id: `local-${Date.now()}`,
-      post_id: postId,
-      user_id: masterData?.user_details?.id ?? null,
-      parent_comment_id: replyingTo?.id ?? null,
+    const payload = {
+      post_id: Number(postId) || postId,
       comment: trimmed,
-      total_likes: 0,
-      total_reply_comments: 0,
-      created_at: new Date().toISOString(),
-      is_liked: false,
-      user_details: {
-        id: masterData?.user_details?.id ?? null,
-        full_name: masterData?.user_details?.full_name || 'You',
-        profile_image: masterData?.user_details?.profile_image || null,
-        is_admin: masterData?.user_details?.is_admin ?? 0,
-      },
-      medias: [],
+      media_files: attachedMediaFiles,
     };
 
-    setCommentsList(prev => [newItem, ...prev]);
-    setTotalCount(prev => prev + 1);
-    setCommentText('');
-    setReplyingTo(null);
-    Keyboard.dismiss();
+    if (replyingTo?.id != null) {
+      payload.parent_comment_id = replyingTo.id;
+    }
 
-    // dispatch(addCommentReq();
-  }, [commentText, masterData?.user_details, postId, replyingTo]);
+    setIsSubmitting(true);
+    Keyboard.dismiss();
+    dispatch(postCommentRequest(payload));
+  }, [
+    attachedMediaFiles,
+    commentText,
+    dispatch,
+    isSubmitting,
+    postId,
+    replyingTo,
+  ]);
+
+  useEffect(() => {
+    if (!addCommentRes) return;
+
+    const { status } = addCommentRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setIsSubmitting(false);
+      setCommentText('');
+      setReplyingTo(null);
+      setAttachedMediaFiles([]);
+      fetchCommentsPage(1);
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setIsSubmitting(false);
+    }
+  }, [fetchCommentsPage, addCommentRes]);
 
   const handleBackPress = useCallback(() => {
     if (navigation?.canGoBack?.()) {
@@ -274,11 +290,6 @@ const Comments = ({ route, navigation }) => {
     ],
   );
 
-  const headerTitle = useMemo(() => {
-    const label = t?.(i18nKeys?.HEADERS?.COMMENTS) || 'Comments';
-    return label;
-  }, [t]);
-
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -305,7 +316,7 @@ const Comments = ({ route, navigation }) => {
           </TouchableOpacity>
 
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {headerTitle}
+            {t(i18nKeys.HEADERS.COMMENTS)}
           </Text>
 
           <View style={styles.headerSideBtn} />
@@ -335,9 +346,11 @@ const Comments = ({ route, navigation }) => {
             }
             ListEmptyComponent={
               <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>No comments yet</Text>
+                <Text style={styles.emptyTitle}>
+                  {t(i18nKeys.TEXTS.NO_COMMENT)}
+                </Text>
                 <Text style={styles.emptySubtitle}>
-                  Be the first to share a thought or reply.
+                  {t(i18nKeys.TEXTS.ADD_COMMENT)}
                 </Text>
               </View>
             }
@@ -369,7 +382,7 @@ const Comments = ({ route, navigation }) => {
             <TextInput
               value={commentText}
               onChangeText={setCommentText}
-              placeholder="Write comment here..."
+              placeholder={t(i18nKeys.PLACEHOLDERS.WRITE_COMMENT)}
               placeholderTextColor={COLORS.TEXT_SECONDARY}
               style={styles.textInput}
               multiline
@@ -380,7 +393,7 @@ const Comments = ({ route, navigation }) => {
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={handleSubmitComment}
-                disabled={!commentText.trim()}
+                disabled={!commentText.trim() || isSubmitting}
                 style={[
                   styles.submitButton,
                   !commentText.trim() && styles.submitButtonDisabled,
@@ -393,7 +406,9 @@ const Comments = ({ route, navigation }) => {
                     style={styles.submitIcon}
                   />
                 ) : null}
-                <Text style={styles.submitButtonText}>Comment</Text>
+                <Text style={styles.submitButtonText}>
+                  {t(i18nKeys.LABELS.COMMENT)}
+                </Text>
               </TouchableOpacity>
             </ImageBackground>
           </View>
@@ -437,6 +452,7 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
   },
   listContent: {
+    flexGrow: 1,
     paddingHorizontal: METRICS.ms(16),
     paddingTop: METRICS.ms(6),
     paddingBottom: METRICS.ms(16),
@@ -541,10 +557,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyState: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: METRICS.s(72),
-    paddingHorizontal: METRICS.ms(24),
   },
   emptyTitle: {
     fontSize: Typography.fontSizes.fs14,
@@ -561,7 +576,6 @@ const styles = StyleSheet.create({
   composerContainer: {
     paddingHorizontal: METRICS.ms(14),
     paddingTop: METRICS.ms(8),
-    backgroundColor: COLORS.WHITE,
   },
   replyBanner: {
     flexDirection: 'row',

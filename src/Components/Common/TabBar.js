@@ -9,9 +9,16 @@ import {
   CreateQuesModal,
   CommonCreatePostModal,
 } from '../Modals';
-import { PickMedia, POST_TYPES, preparePostMediaFiles } from '../../Helpers';
+import {
+  PickMedia,
+  POST_TYPES,
+  preparePostMediaFiles,
+  ToastMessage,
+} from '../../Helpers';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPostRequest } from '../../Redux/Slices/ProfileSlice';
+import { i18nKeys } from '../../i18n/locales/keys';
+import { t } from 'i18next';
 
 const TAB_ICONS = {
   Home: {
@@ -50,6 +57,7 @@ const TabBar = ({ state, navigation }) => {
   const [visible, setVisible] = useState(false);
   const [quesModalVisible, setQuesModalVisible] = useState(false);
   const [postFormModalVisible, setPostFormModalVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
   const transitionTimeoutRef = useRef(null);
 
@@ -62,14 +70,20 @@ const TabBar = ({ state, navigation }) => {
   }, []);
 
   useEffect(() => {
-    if (createPostRes?.status === CONST.RESPONSES.SUCCESS) {
+    if (!createPostRes) return;
+
+    const { status } = createPostRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setIsLoading(false);
       setPostFormModalVisible(false);
       setQuesModalVisible(false);
-    } else if (createPostRes?.status === CONST.RESPONSES.FAILED) {
+    } else if (status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(
-        createPostRes.response?.message ?? 'Could not create post',
+        createPostRes.response?.message ?? t(i18nKeys.ERROR.COULD_NOT_CREATE),
         3000,
       );
+      setIsLoading(false);
     }
   }, [createPostRes]);
 
@@ -114,6 +128,7 @@ const TabBar = ({ state, navigation }) => {
         return;
       }
 
+      setIsLoading(true);
       const mediaFiles = await preparePostMediaFiles(media, masterData);
 
       const payload = {
@@ -122,11 +137,14 @@ const TabBar = ({ state, navigation }) => {
         media_files: mediaFiles,
         district_ids: districtId ? [districtId] : [9],
       };
-
       dispatch(createPostRequest(payload));
-      setPostFormModalVisible(false);
     } catch (error) {
-      console.log('Create post error:', error);
+      setIsLoading(false);
+      //console.log('Create post error:', error);
+      ToastMessage.error(
+        error?.message ?? t(i18nKeys.ERROR.IMAGE_UPLOAD_FAIL),
+        3000,
+      );
     }
   };
   return (
@@ -154,7 +172,7 @@ const TabBar = ({ state, navigation }) => {
         <View style={styles.tabItemsContainer}>
           {state.routes.map((route, index) => {
             const isSelected = state.index === index;
-            const isCenter = route.name === 'Add';
+            const isCenter = route.name === CONST.SCREENS.DASHBOARD.ADD;
 
             if (isCenter) {
               return <View key={route.key} style={styles.emptySpace} />;
@@ -227,6 +245,7 @@ const TabBar = ({ state, navigation }) => {
         areaLabel={areaLabel}
         onClose={() => setPostFormModalVisible(false)}
         onSubmit={handlePostFormSubmit}
+        loading={isLoading}
       />
     </>
   );

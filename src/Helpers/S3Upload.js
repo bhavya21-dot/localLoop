@@ -99,16 +99,42 @@ export const buildPresignedUrl = ({
 
 const guessType = (path, mime) => {
   if (mime) return mime;
-  const ext = path.split('.').pop()?.toLowerCase();
+  const cleanPath = path.split(/[?#]/, 1)[0];
+  const ext = cleanPath.split('.').pop()?.toLowerCase();
   if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
   if (ext === 'heic') return 'image/heic';
   return 'image/jpeg';
 };
 
 export const uploadImage = async ({ image, folder, config, media }) => {
-  const fileName = image.path.split('/').pop() || `${Date.now()}.jpg`;
-  const key = `${media[folder]}/${fileName}`;
+  const imagePath = image?.path || image?.uri;
+  const fileName = imagePath?.split(/[\\/]/).pop();
+  const folderPath = String(media?.[folder] ?? folder ?? '').replace(
+    /^\/+|\/+$/g,
+    '',
+  );
+
+  if (!imagePath || !fileName) {
+    throw new Error('Image path is required for S3 upload');
+  }
+  if (!folderPath) {
+    throw new Error('S3 folder is required for image upload');
+  }
+  if (!config || !media?.bucket_name || !media?.bucket_region) {
+    throw new Error('S3 media configuration is incomplete');
+  }
+
+  const key = `${folderPath}/${fileName}`;
   const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
+
+  if (__DEV__) {
+    console.log('[S3Upload] PUT object', {
+      bucket: media.bucket_name,
+      region: media.bucket_region,
+      key,
+    });
+  }
 
   const putUrl = buildPresignedUrl({
     bucket: media.bucket_name,
@@ -118,10 +144,10 @@ export const uploadImage = async ({ image, folder, config, media }) => {
     secretAccessKey,
   });
 
-  const blob = await (await fetch(image.path)).blob();
+  const blob = await (await fetch(imagePath)).blob();
   const response = await fetch(putUrl, {
     method: 'PUT',
-    headers: { 'Content-Type': guessType(image.path, image.mime) },
+    headers: { 'Content-Type': guessType(imagePath, image?.mime) },
     body: blob,
   });
 
@@ -130,31 +156,54 @@ export const uploadImage = async ({ image, folder, config, media }) => {
       `S3 upload failed (${response.status}): ${await response.text()}`,
     );
   }
+
+  if (__DEV__) {
+    console.log('[S3Upload] PUT complete', {
+      bucket: media.bucket_name,
+      region: media.bucket_region,
+      key,
+      status: response.status,
+    });
+  }
+
   return fileName;
 };
 
 export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   if (!fileName) return null;
-  const str = String(fileName);
+  const str = String(fileName).trim();
+  if (!str) return null;
 
   if (
-    str.startsWith('http://') ||
-    str.startsWith('https://') ||
-    str.startsWith('file://') ||
-    str.startsWith('content://')
+    /^(https?:\/\/|file:\/\/|content:\/\/)/i.test(str)
   ) {
     return str;
   }
 
   const isObj = typeof mediaBaseUrl === 'object' && mediaBaseUrl !== null;
   const folder = String(
-    (isObj && mediaBaseUrl[folderKey]) || folderKey || '',
-  ).replace(/^\/+|\/+$/g, '');
-  const cleanName = str.replace(/^\/+/, '');
+    (isObj && folderKey && mediaBaseUrl[folderKey]) || folderKey || '',
+  )
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '');
+  let cleanName = str
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '');
+
+  if (!cleanName) return null;
+  while (folder && cleanName.startsWith(`${folder}/`)) {
+    cleanName = cleanName.slice(folder.length + 1);
+  }
+  if (!cleanName) return null;
+
   const key = [folder, cleanName].filter(Boolean).join('/');
 
   const bucket = isObj ? mediaBaseUrl.bucket_name : null;
   const region = isObj ? mediaBaseUrl.bucket_region : null;
+
+  if (__DEV__) {
+    console.log('[S3Upload] GET object', { bucket, region, key });
+  }
 
   if (config && bucket && region && key) {
     try {

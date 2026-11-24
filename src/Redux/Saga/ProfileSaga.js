@@ -109,8 +109,8 @@ const updateNotificationSaga = function* updateNotificationWorkerSaga({
 const createPostSaga = function* createPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.createPost, payload);
-    if (response && response?.data) {
-      yield put(createPostSuccess(response?.data));
+    if (response?.status === 200 || response?.data) {
+      yield put(createPostSuccess(response?.data ?? response));
     } else {
       yield put(createPostFailed(response));
     }

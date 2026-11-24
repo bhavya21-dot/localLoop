@@ -70,6 +70,7 @@ const CommonCreatePostModal = ({
   onClose,
   onPickMedia,
   onSubmit,
+  loading,
 }) => {
   const { t } = useTranslation();
 
@@ -109,7 +110,7 @@ const CommonCreatePostModal = ({
 
   const handleOpenMediaChoice = () => {
     if (mediaList.length >= 5) {
-      ToastMessage.error(`You can attach up to 5 photos or videos.`, 2500);
+      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
       return;
     }
     setMediaChoiceVisible(true);
@@ -298,7 +299,12 @@ const CommonCreatePostModal = ({
                 </ScrollView>
                 <View style={styles.footerContainer}>
                   <Button
-                    title={t(i18nKeys.BUTTONS.POST)}
+                    loading={loading}
+                    title={
+                      loading
+                        ? t(i18nKeys.BUTTONS.POSTING)
+                        : t(i18nKeys.BUTTONS.POST)
+                    }
                     onPress={handlePost}
                     buttonStyle={styles.submitButton}
                   />

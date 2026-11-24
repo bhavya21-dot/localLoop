@@ -21,8 +21,6 @@ import ImagePickerModal from './ImagePickerModal';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
-const MAX_MEDIA = 5;
-
 const EXAMPLES = [
   '1. How can i fix a leaking tap cheaply?',
   '2. Is there a cheaper place for phone repairs in M9?',
@@ -55,11 +53,8 @@ const CreateQuesModal = ({
   };
 
   const handleOpenMediaChoice = () => {
-    if (mediaList.length >= MAX_MEDIA) {
-      ToastMessage.error(
-        `You can attach up to ${MAX_MEDIA} photos or videos.`,
-        2500,
-      );
+    if (mediaList.length >= 5) {
+      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
       return;
     }
     setMediaChoiceVisible(true);
@@ -67,24 +62,24 @@ const CreateQuesModal = ({
 
   const handleSelectCamera = async () => {
     setMediaChoiceVisible(false);
-    const remainingSlots = MAX_MEDIA - mediaList.length;
+    const remainingSlots = 5 - mediaList.length;
 
     setTimeout(async () => {
       const picked = await pickFromCamera({ remainingSlots });
       if (picked.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA));
+        setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
   };
 
   const handleSelectGallery = async () => {
     setMediaChoiceVisible(false);
-    const remainingSlots = MAX_MEDIA - mediaList.length;
+    const remainingSlots = 5 - mediaList.length;
 
     setTimeout(async () => {
       const picked = await pickFromGallery({ remainingSlots });
       if (picked.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA));
+        setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
   };
@@ -97,26 +92,21 @@ const CreateQuesModal = ({
   }, [visible]);
 
   const handleAddMedia = async () => {
-    if (mediaList.length >= MAX_MEDIA) {
-      ToastMessage.error(
-        `You can attach up to ${MAX_MEDIA} photos or videos.`,
-        2500,
-      );
+    if (mediaList.length >= 5) {
+      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
       return;
     }
 
     if (typeof onPickMedia === 'function') {
       const picked = await onPickMedia({
-        remainingSlots: MAX_MEDIA - mediaList.length,
+        remainingSlots: 5 - mediaList.length,
         currentCount: mediaList.length,
       });
 
       if (!picked) return;
       const items = Array.isArray(picked) ? picked : [picked];
-      const available = MAX_MEDIA - mediaList.length;
+      const available = 5 - mediaList.length;
       setMediaList(prev => [...prev, ...items.slice(0, available)]);
-    } else {
-      ToastMessage.error('Connect media picker handler (onPickMedia).', 2500);
     }
   };
 
@@ -247,7 +237,7 @@ const CreateQuesModal = ({
                           </TouchableOpacity>
                         </View>
                       ))}
-                      {mediaList.length < MAX_MEDIA && (
+                      {mediaList.length < 5 && (
                         <TouchableOpacity
                           style={styles.addMediaBox}
                           activeOpacity={0.8}
