@@ -3,3 +3,4 @@ export { default as ImagePickerModal } from './ImagePickerModal';
 export { default as CreatePostModal } from './CreatePostModal';
 export { default as CreateQuesModal } from './CreateQuesModal';
 export { default as CommonCreatePostModal } from './CommonCreatePostModal';
+export { default as MoreModal } from './MoreModal';

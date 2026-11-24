@@ -1,6 +1,8 @@
 import {
   FlatList,
   Image,
+  Modal,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -20,6 +22,7 @@ import {
 import { CONST, ICONS } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
+import { MoreModal } from '../../../Components/Modals';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
@@ -37,6 +40,7 @@ const Dashboard = () => {
 
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedMorePost, setSelectedMorePost] = useState(null);
 
   useEffect(() => {
     dispatch(getProfileRequest());
@@ -57,18 +61,17 @@ const Dashboard = () => {
       dispatch(clearPostsRes());
       ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
     }
-  }, [posts]);
+  }, [posts, dispatch, t]);
 
   useEffect(() => {
     if (!likeRes) return;
 
-    const { status, response } = likeRes;
+    const { status } = likeRes;
 
     if (status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      //console.log('Failed Response: ', response);
     }
-  }, [likeRes]);
+  }, [likeRes, t]);
 
   const handleLikePress = post => {
     const wasLiked = Number(post?.is_liked) === 1;
@@ -106,6 +109,22 @@ const Dashboard = () => {
     });
   };
 
+  const handleMorePress = useCallback(post => {
+    setSelectedMorePost(post);
+  }, []);
+
+  const handleCloseMoreModal = useCallback(() => {
+    setSelectedMorePost(null);
+  }, []);
+
+  const handleChatFromMore = useCallback(post => {
+    console.log('Chat with user:', post?.user_details);
+  }, []);
+
+  const handleReportFromMore = useCallback(post => {
+    //console.log('Report post:', post?.id);
+  }, []);
+
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     dispatch(getPostRequest());
@@ -118,8 +137,6 @@ const Dashboard = () => {
     const regularList = Array.isArray(postData?.posts) ? postData.posts : [];
     return [...pinnedList, ...regularList];
   }, [postData]);
-
-  //console.log('Feed Items: ', feedItems);
 
   const districtCode = useMemo(() => {
     const profileDistricts =
@@ -211,7 +228,7 @@ const Dashboard = () => {
             onHelpfulPress={handleLikePress}
             onCommentPress={handleCommentPress}
             onSharePress={post => console.log('Share:', post?.id)}
-            onMorePress={post => console.log('More:', post?.id)}
+            onMorePress={handleMorePress}
             config={masterData?.config}
           />
         )}
@@ -227,6 +244,14 @@ const Dashboard = () => {
             </View>
           ) : null
         }
+      />
+
+      <MoreModal
+        visible={Boolean(selectedMorePost)}
+        post={selectedMorePost}
+        onClose={handleCloseMoreModal}
+        onChatPress={handleChatFromMore}
+        onReportPress={handleReportFromMore}
       />
     </View>
   );
@@ -316,5 +341,70 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'center',
     lineHeight: METRICS.ms(18),
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: COLORS.MODAL_OVERLAY,
+  },
+  sheetContainer: {
+    backgroundColor: COLORS.WHITE,
+    borderTopLeftRadius: METRICS.ms(22),
+    borderTopRightRadius: METRICS.ms(22),
+    paddingTop: METRICS.ms(14),
+    paddingHorizontal: METRICS.ms(20),
+  },
+  closeRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: METRICS.ms(4),
+  },
+  closeCircle: {
+    width: METRICS.s(26),
+    height: METRICS.s(26),
+    borderRadius: 999,
+    backgroundColor: COLORS.BORDER,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeIcon: {
+    width: METRICS.s(11),
+    height: METRICS.s(11),
+    tintColor: COLORS.TEXT_DARK,
+  },
+  closeFallbackText: {
+    fontSize: Typography.fontSizes.fs11,
+    fontFamily: Typography.fontFamily.Primary.Bold,
+    color: COLORS.TEXT_DARK,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: METRICS.ms(15),
+  },
+  optionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: METRICS.ms(14),
+  },
+  optionIcon: {
+    width: METRICS.s(20),
+    height: METRICS.s(20),
+    tintColor: COLORS.PRIMARY,
+  },
+  optionLabel: {
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.TEXT_DARK,
+  },
+  chevronText: {
+    fontSize: METRICS.ms(20),
+    color: COLORS.TEXT_SECONDARY,
+    lineHeight: METRICS.ms(22),
+  },
+  optionDivider: {
+    height: 1,
+    backgroundColor: COLORS.BORDER,
   },
 });

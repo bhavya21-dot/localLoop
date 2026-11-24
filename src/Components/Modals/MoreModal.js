@@ -1,0 +1,167 @@
+import React from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ImageBackground,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { ICONS } from '../../Config';
+
+const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
+  const insets = useSafeAreaInsets();
+
+  const handleChat = () => {
+    onClose?.();
+    onChatPress?.(post);
+  };
+
+  const handleReport = () => {
+    onClose?.();
+    onReportPress?.(post);
+  };
+
+  return (
+    <Modal
+      visible={Boolean(visible)}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+
+        <View
+          style={[
+            styles.sheetContainer,
+            { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
+          ]}
+        >
+          {/* Top-right Close Button */}
+          <View style={styles.closeRow}>
+            <ImageBackground
+              source={ICONS.CLOSE_CIRCLE}
+              resizeMode="cover"
+              style={styles.closeCircle}
+            >
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={onClose}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text style={styles.closeFallbackText}>✕</Text>
+              </TouchableOpacity>
+            </ImageBackground>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={handleChat}
+            style={styles.optionRow}
+          >
+            <View style={styles.optionLeft}>
+              <Image
+                source={ICONS.MODAL_CHAT}
+                resizeMode="contain"
+                style={styles.optionIcon}
+              />
+
+              <Text style={styles.optionLabel}>Chat</Text>
+            </View>
+            <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={handleReport}
+            style={styles.optionRow}
+          >
+            <View style={styles.optionLeft}>
+              <Image
+                source={ICONS.MODAL_REPORT}
+                resizeMode="contain"
+                style={styles.optionIcon}
+              />
+
+              <Text style={styles.optionLabel}>Report</Text>
+            </View>
+            <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+export default MoreModal;
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: COLORS.MODAL_OVERLAY,
+  },
+  sheetContainer: {
+    backgroundColor: COLORS.WHITE,
+    borderTopLeftRadius: METRICS.ms(22),
+    borderTopRightRadius: METRICS.ms(22),
+    paddingTop: METRICS.ms(14),
+    paddingHorizontal: METRICS.ms(20),
+  },
+  closeRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: METRICS.ms(4),
+  },
+  closeCircle: {
+    width: METRICS.s(26),
+    height: METRICS.s(26),
+    borderRadius: 999,
+    backgroundColor: COLORS.BORDER,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeIcon: {
+    width: METRICS.s(11),
+    height: METRICS.s(11),
+    tintColor: COLORS.TEXT_DARK,
+  },
+  closeFallbackText: {
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.Bold,
+    color: COLORS.TEXT_DARK,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: METRICS.ms(15),
+  },
+  optionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: METRICS.ms(14),
+  },
+  optionIcon: {
+    width: METRICS.s(20),
+    height: METRICS.s(20),
+    tintColor: COLORS.PRIMARY,
+  },
+  optionLabel: {
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.TEXT_DARK,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.BORDER,
+  },
+});

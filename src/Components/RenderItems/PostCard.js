@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { resolveMediaUri } from '../../Helpers/S3Upload';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 
 const BADGE_STYLES = {
   1: {
@@ -86,7 +86,6 @@ const PostCard = ({
   onMorePress,
   onMediaPress,
 }) => {
-  const { t } = useTranslation();
   const [thumbFailed, setThumbFailed] = useState(false);
   const isPinnedPost = Number(item?.is_pinned) === 1;
   const isAdminPost =
@@ -123,25 +122,28 @@ const PostCard = ({
 
   const postMedias = Array.isArray(item?.post_medias) ? item.post_medias : [];
   const firstMedia = postMedias.length > 0 ? postMedias[0] : null;
+  const thumbnailImage = firstMedia?.thumbnail_image;
+  const mediaFile = firstMedia?.media;
   const extraMediaCount = postMedias.length > 1 ? postMedias.length - 1 : 0;
+
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [firstMedia, thumbnailImage, mediaFile]);
 
   const thumbnailUri = useMemo(() => {
     if (!firstMedia) return null;
-    if (firstMedia.thumbnail_image && !thumbFailed) {
-      return resolveMediaUri(
-        firstMedia.thumbnail_image,
-        mediaBaseUrl,
-        config,
-        'thumbnail',
-      );
+    if (thumbnailImage && !thumbFailed) {
+      return resolveMediaUri(thumbnailImage, mediaBaseUrl, config, 'thumbnail');
     }
-    return resolveMediaUri(
-      firstMedia.media,
-      mediaBaseUrl,
-      config,
-      'post_media',
-    );
-  }, [firstMedia, mediaBaseUrl, config, thumbFailed]);
+    return resolveMediaUri(mediaFile, mediaBaseUrl, config, 'post_media');
+  }, [
+    firstMedia,
+    thumbnailImage,
+    mediaFile,
+    mediaBaseUrl,
+    config,
+    thumbFailed,
+  ]);
 
   //console.log('first media:', JSON.stringify(firstMedia));
 
@@ -202,10 +204,10 @@ const PostCard = ({
               source={{ uri: thumbnailUri }} // { uri: thumbnailUri }
               resizeMode="cover"
               style={styles.thumbImage}
-              // onError={e => {
-              //   console.log('PostCard image load error:', e.nativeEvent?.error);
-              //   setThumbFailed(true);
-              // }}
+              onError={e => {
+                console.log('PostCard image load error:', e.nativeEvent?.error);
+                setThumbFailed(true);
+              }}
             />
             {extraMediaCount > 0 ? (
               <View style={[styles.moreMediaOverlay, StyleSheet.absoluteFill]}>

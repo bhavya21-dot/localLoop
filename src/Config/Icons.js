@@ -70,6 +70,10 @@ export const ICONS = {
   COMMENT: require('../Assets/Icons/commentIcon.png'),
   COMMENT_LIKE: require('../Assets/Icons/commentLike.png'),
   COMMENT_UNLIKE: require('../Assets/Icons/commentUnlike.png'),
+  RIGHT_ARROW: require('../Assets/Icons/rightArrow.png'),
+  MODAL_CHAT: require('../Assets/Icons/chatModal.png'),
+  MODAL_REPORT: require('../Assets/Icons/report.png'),
+  CLOSE_CIRCLE: require('../Assets/Icons/closeCircle.png'),
 };
 
 export const IMAGES = {
