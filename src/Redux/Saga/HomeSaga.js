@@ -7,6 +7,9 @@ import {
   getPostRequest,
   getPostsFailed,
   getPostSuccess,
+  likeCommentFailed,
+  likeCommentReq,
+  likeCommentSuccess,
   likePostFailed,
   likePostRequest,
   likePostSuccess,
@@ -70,7 +73,7 @@ const getPostCommentsSaga = function* getPostCommentsWorkerSaga({ payload }) {
   }
 };
 
-const addComment = function* addComment({ payload }) {
+const addCommentSaga = function* addCommentWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.addComment, payload);
     if (response && response?.data) {
@@ -83,12 +86,26 @@ const addComment = function* addComment({ payload }) {
   }
 };
 
+const likeCommentSaga = function* likeCommentWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.likeComment, payload);
+    if (response && response?.status === 200) {
+      yield put(likeCommentSuccess(response));
+    } else {
+      yield put(likeCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(postCommentFailed({ message: error?.message }));
+  }
+};
+
 export function* watchHomeSaga() {
   yield all([
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
     takeEvery(searchResultReq.type, getSearchResSaga),
     takeEvery(getPostCommentReq.type, getPostCommentsSaga),
-    takeEvery(postCommentRequest.type, addComment),
+    takeEvery(postCommentRequest.type, addCommentSaga),
+    takeEvery(likeCommentReq.type, likeCommentSaga),
   ]);
 }

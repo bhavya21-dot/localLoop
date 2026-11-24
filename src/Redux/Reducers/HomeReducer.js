@@ -107,6 +107,26 @@ ADD A COMMENT UNDER A POST
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+LIKE A COMMENT UNDER A POST
+----------------------------------------------------- */
+
+  likeCommentReq: state => {
+    state.likeCommentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  likeCommentSuccess: (state, action) => {
+    state.likeCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  likeCommentFailed: (state, action) => {
+    state.likeCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
 };
 
 export const HomeReducer = { ...homeReducer };

@@ -22,9 +22,11 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 import { resolveMediaUri, goBack, navigate } from '../../../Helpers';
 import {
   getPostCommentReq,
+  likeCommentReq,
   postCommentRequest,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
+import ScreenOverlay from '../../../Components/Common/ScreenOverlay';
 
 const formatCommentTimestamp = isoString => {
   if (!isoString) return '';
@@ -57,7 +59,9 @@ const Comments = ({ route, navigation }) => {
   const { t } = useTranslation();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { commentRes, addCommentRes } = useSelector(state => state.home);
+  const { commentRes, addCommentRes, likeCommentRes } = useSelector(
+    state => state.home,
+  );
 
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -74,6 +78,7 @@ const Comments = ({ route, navigation }) => {
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
   const [likedIds, setLikedIds] = useState({});
+  const [lastLikedId, setLastLikedId] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
@@ -103,9 +108,9 @@ const Comments = ({ route, navigation }) => {
 
     if (status === CONST.RESPONSES.SUCCESS) {
       const payload = response?.data ?? response;
-      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
-      const resPage = Number(payload?.current_page) || 1;
-      const resTotal = Number(payload?.total_count) ?? incomingList.length;
+      const incomingList = payload.list ?? [];
+      const resPage = payload?.current_page ?? 1;
+      const resTotal = payload?.total_count ?? incomingList.length;
 
       setCommentsList(prev =>
         resPage === 1 ? incomingList : [...prev, ...incomingList],
@@ -150,17 +155,37 @@ const Comments = ({ route, navigation }) => {
     totalCount,
   ]);
 
-  const handleToggleLike = useCallback(commentItem => {
-    const id = commentItem?.id;
-    if (id == null) return;
+  const handleToggleLike = useCallback(
+    commentItem => {
+      const id = Number(commentItem?.id);
+      if (id == null) return;
 
-    setLikedIds(prev => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+      setLikedIds(prev => ({
+        ...prev,
+        [id]: !prev[id],
+      }));
 
-    // Hook up your like comment action here if available
-  }, []);
+      dispatch(
+        likeCommentReq({
+          comment_id: id,
+        }),
+      );
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    if (!likeCommentRes) return;
+
+    const { status } = likeCommentRes;
+
+    if (status === CONST.RESPONSES.FAILED && lastLikedId != null) {
+      setLikedIds(prev => ({
+        ...prev,
+        [lastLikedId]: !prev[lastLikedId],
+      }));
+    }
+  }, [lastLikedId, likeCommentRes]);
 
   const handleReplyPress = useCallback(commentItem => {
     const name = commentItem?.user_details?.full_name || 'User';
@@ -183,7 +208,7 @@ const Comments = ({ route, navigation }) => {
     if (!trimmed || !postId || isSubmitting) return;
 
     const payload = {
-      post_id: Number(postId) || postId,
+      post_id: postId,
       comment: trimmed,
       media_files: attachedMediaFiles,
     };
@@ -314,14 +339,11 @@ const Comments = ({ route, navigation }) => {
               style={styles.backIcon}
             />
           </TouchableOpacity>
-
           <Text style={styles.headerTitle} numberOfLines={1}>
             {t(i18nKeys.HEADERS.COMMENTS)}
           </Text>
-
           <View style={styles.headerSideBtn} />
         </View>
-
         {isLoading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="small" color={COLORS.PRIMARY} />
@@ -356,7 +378,6 @@ const Comments = ({ route, navigation }) => {
             }
           />
         )}
-
         <View
           style={[
             styles.composerContainer,
@@ -377,7 +398,6 @@ const Comments = ({ route, navigation }) => {
               </TouchableOpacity>
             </View>
           ) : null}
-
           <View style={styles.inputPill}>
             <TextInput
               value={commentText}
@@ -386,10 +406,14 @@ const Comments = ({ route, navigation }) => {
               placeholderTextColor={COLORS.TEXT_SECONDARY}
               style={styles.textInput}
               multiline
+              textAlign="top"
               maxLength={500}
             />
-
-            <ImageBackground source={IMAGES.COMMENT_BOX} resizeMode="cover">
+            <ImageBackground
+              source={IMAGES.COMMENT_BOX}
+              resizeMode="cover"
+              style={[!commentText.trim() && styles.submitButtonDisabled]}
+            >
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={handleSubmitComment}
@@ -399,13 +423,12 @@ const Comments = ({ route, navigation }) => {
                   !commentText.trim() && styles.submitButtonDisabled,
                 ]}
               >
-                {ICONS.COMMENT ? (
-                  <Image
-                    source={ICONS.COMMENT}
-                    resizeMode="contain"
-                    style={styles.submitIcon}
-                  />
-                ) : null}
+                <Image
+                  source={ICONS.COMMENT}
+                  resizeMode="contain"
+                  style={styles.submitIcon}
+                />
+
                 <Text style={styles.submitButtonText}>
                   {t(i18nKeys.LABELS.COMMENT)}
                 </Text>
@@ -432,7 +455,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: METRICS.ms(16),
-    paddingBottom: METRICS.ms(10),
+    marginTop: METRICS.ms(-5),
   },
   headerSideBtn: {
     width: METRICS.s(36),
@@ -599,6 +622,7 @@ const styles = StyleSheet.create({
     paddingLeft: METRICS.ms(8),
   },
   inputPill: {
+    maxHeight: METRICS.ms(80),
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.LIGHT_BLUE_10,
@@ -627,6 +651,7 @@ const styles = StyleSheet.create({
   },
   submitButtonDisabled: {
     opacity: 0.5,
+    tintColor: COLORS.GRAY,
   },
   submitIcon: {
     width: METRICS.s(15),

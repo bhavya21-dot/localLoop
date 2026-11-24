@@ -33,16 +33,20 @@ const CreateQuesModal = ({
   onClose,
   onPickMedia,
   onSubmit,
+  submitError = '',
+  onTextChange,
 }) => {
   const { t } = useTranslation();
 
   //Screen States
   const [questionText, setQuestionText] = useState('');
+  const [questionError, setQuestionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
 
   const resetForm = () => {
     setQuestionText('');
+    setQuestionError('');
     setMediaList([]);
     setMediaChoiceVisible(false);
   };
@@ -87,6 +91,7 @@ const CreateQuesModal = ({
   useEffect(() => {
     if (!visible) {
       setQuestionText('');
+      setQuestionError('');
       setMediaList([]);
     }
   }, [visible]);
@@ -117,10 +122,11 @@ const CreateQuesModal = ({
   const handlePost = () => {
     const trimmed = questionText.trim();
     if (!trimmed) {
-      ToastMessage.error('Please enter your question first.', 2500);
+      setQuestionError('Please enter your question first.');
       return;
     }
 
+    setQuestionError('');
     onSubmit?.({
       questionText: trimmed,
       media: mediaList,
@@ -197,13 +203,25 @@ const CreateQuesModal = ({
                     </Text>
                     <TextInput
                       value={questionText}
-                      onChangeText={setQuestionText}
+                      onChangeText={text => {
+                        setQuestionText(text);
+                        setQuestionError('');
+                        onTextChange?.();
+                      }}
                       placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
                       multiline
                       textAlignVertical="top"
-                      style={styles.questionInput}
+                      style={[
+                        styles.questionInput,
+                        (questionError || submitError) && styles.inputError,
+                      ]}
                     />
+                    {questionError || submitError ? (
+                      <Text style={styles.inputErrorText}>
+                        {questionError || submitError}
+                      </Text>
+                    ) : null}
                     <View style={styles.mediaHeaderRow}>
                       <Text style={styles.sectionLabel}>
                         {t(i18nKeys.TEXTS.ADD_MEDIA)}
@@ -418,6 +436,15 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(1),
+  },
+  inputError: {
+    borderColor: COLORS.RED,
+  },
+  inputErrorText: {
+    color: COLORS.RED,
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    marginTop: METRICS.ms(5),
   },
   mediaHeaderRow: {
     flexDirection: 'row',

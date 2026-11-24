@@ -128,13 +128,13 @@ export const uploadImage = async ({ image, folder, config, media }) => {
   const key = `${folderPath}/${fileName}`;
   const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
 
-  if (__DEV__) {
-    console.log('[S3Upload] PUT object', {
-      bucket: media.bucket_name,
-      region: media.bucket_region,
-      key,
-    });
-  }
+  // if (__DEV__) {
+  //   console.log('[S3Upload] PUT object', {
+  //     bucket: media.bucket_name,
+  //     region: media.bucket_region,
+  //     key,
+  //   });
+  // }
 
   const putUrl = buildPresignedUrl({
     bucket: media.bucket_name,
@@ -157,14 +157,14 @@ export const uploadImage = async ({ image, folder, config, media }) => {
     );
   }
 
-  if (__DEV__) {
-    console.log('[S3Upload] PUT complete', {
-      bucket: media.bucket_name,
-      region: media.bucket_region,
-      key,
-      status: response.status,
-    });
-  }
+  // if (__DEV__) {
+  //   console.log('[S3Upload] PUT complete', {
+  //     bucket: media.bucket_name,
+  //     region: media.bucket_region,
+  //     key,
+  //     status: response.status,
+  //   });
+  // }
 
   return fileName;
 };
@@ -174,9 +174,7 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   const str = String(fileName).trim();
   if (!str) return null;
 
-  if (
-    /^(https?:\/\/|file:\/\/|content:\/\/)/i.test(str)
-  ) {
+  if (/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(str)) {
     return str;
   }
 
@@ -186,9 +184,7 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   )
     .replace(/\\/g, '/')
     .replace(/^\/+|\/+$/g, '');
-  let cleanName = str
-    .replace(/\\/g, '/')
-    .replace(/^\/+|\/+$/g, '');
+  let cleanName = str.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 
   if (!cleanName) return null;
   while (folder && cleanName.startsWith(`${folder}/`)) {
@@ -201,9 +197,9 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   const bucket = isObj ? mediaBaseUrl.bucket_name : null;
   const region = isObj ? mediaBaseUrl.bucket_region : null;
 
-  if (__DEV__) {
-    console.log('[S3Upload] GET object', { bucket, region, key });
-  }
+  // if (__DEV__) {
+  //   console.log('[S3Upload] GET object', { bucket, region, key });
+  // }
 
   if (config && bucket && region && key) {
     try {

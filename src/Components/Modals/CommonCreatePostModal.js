@@ -71,11 +71,14 @@ const CommonCreatePostModal = ({
   onPickMedia,
   onSubmit,
   loading,
+  submitError = '',
+  onTextChange,
 }) => {
   const { t } = useTranslation();
 
   //Screen States
   const [descriptionText, setDescriptionText] = useState('');
+  const [descriptionError, setDescriptionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
 
@@ -92,6 +95,7 @@ const CommonCreatePostModal = ({
 
   const resetForm = () => {
     setDescriptionText('');
+    setDescriptionError('');
     setMediaList([]);
     setMediaChoiceVisible(false);
   };
@@ -104,6 +108,7 @@ const CommonCreatePostModal = ({
   useEffect(() => {
     if (!visible && !mediaChoiceVisible) {
       setDescriptionText('');
+      setDescriptionError('');
       setMediaList([]);
     }
   }, [visible, mediaChoiceVisible]);
@@ -165,10 +170,11 @@ const CommonCreatePostModal = ({
   const handlePost = () => {
     const trimmed = descriptionText.trim();
     if (!trimmed) {
-      ToastMessage.error(activeConfig.emptyError, 2500);
+      setDescriptionError(activeConfig.emptyError);
       return;
     }
 
+    setDescriptionError('');
     onSubmit?.({
       postTypeKey,
       postTypeId: activeConfig.postTypeId,
@@ -288,13 +294,25 @@ const CommonCreatePostModal = ({
                     </Text>
                     <TextInput
                       value={descriptionText}
-                      onChangeText={setDescriptionText}
+                      onChangeText={text => {
+                        setDescriptionText(text);
+                        setDescriptionError('');
+                        onTextChange?.();
+                      }}
                       placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
                       multiline
                       textAlignVertical="top"
-                      style={styles.descriptionInput}
+                      style={[
+                        styles.descriptionInput,
+                        (descriptionError || submitError) && styles.inputError,
+                      ]}
                     />
+                    {descriptionError || submitError ? (
+                      <Text style={styles.inputErrorText}>
+                        {descriptionError || submitError}
+                      </Text>
+                    ) : null}
                   </View>
                 </ScrollView>
                 <View style={styles.footerContainer}>
@@ -506,6 +524,15 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_DARK,
+  },
+  inputError: {
+    borderColor: COLORS.RED,
+  },
+  inputErrorText: {
+    color: COLORS.RED,
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    marginTop: METRICS.ms(5),
   },
   footerContainer: {
     alignItems: 'center',

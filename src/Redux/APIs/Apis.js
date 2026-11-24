@@ -76,6 +76,7 @@ export const API = {
   GET_SEARCH_RESULTS: '/post/searchPost',
   GET_POST_COMMENT: '/post/getAllPostComments',
   ADD_COMMENT: '/post/addPostComment',
+  LIKE_COMMENT: '/post/likeDislikePostComment',
 };
 
 export const ApiService = {
@@ -313,9 +314,6 @@ export const ApiService = {
   getPosts() {
     return apiClient
       .get(API.GET_POSTS, {
-        // params: {
-        //   page: '1',
-        // },
         headers: {
           Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,
@@ -379,10 +377,27 @@ export const ApiService = {
         throw error;
       });
   },
-
   addComment(params) {
     return apiClient
       .post(API.ADD_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while commenting on a post: ',
+          error,
+          error?.response?.data,
+        );
+        throw error;
+      });
+  },
+  likeComment(params) {
+    return apiClient
+      .post(API.LIKE_COMMENT, params, {
         headers: {
           Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,

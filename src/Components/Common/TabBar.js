@@ -58,6 +58,7 @@ const TabBar = ({ state, navigation }) => {
   const [quesModalVisible, setQuesModalVisible] = useState(false);
   const [postFormModalVisible, setPostFormModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [postInputError, setPostInputError] = useState('');
   const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
   const transitionTimeoutRef = useRef(null);
 
@@ -76,13 +77,26 @@ const TabBar = ({ state, navigation }) => {
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsLoading(false);
+      setPostInputError('');
       setPostFormModalVisible(false);
       setQuesModalVisible(false);
     } else if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(
-        createPostRes.response?.message ?? t(i18nKeys.ERROR.COULD_NOT_CREATE),
-        3000,
+      const response = createPostRes.response;
+      const validationMessages = Array.isArray(response?.error)
+        ? response.error.map(error => error?.message).filter(Boolean)
+        : [];
+      const textInputError = validationMessages.find(message =>
+        /post.?text|description|question/i.test(message),
       );
+
+      if (Number(response?.status) === 422 && textInputError) {
+        setPostInputError(textInputError);
+      } else {
+        ToastMessage.error(
+          response?.message ?? t(i18nKeys.ERROR.COULD_NOT_CREATE),
+          3000,
+        );
+      }
       setIsLoading(false);
     }
   }, [createPostRes]);
@@ -106,8 +120,10 @@ const TabBar = ({ state, navigation }) => {
 
     transitionTimeoutRef.current = setTimeout(() => {
       if (option.id === 'question') {
+        setPostInputError('');
         setQuesModalVisible(true);
       } else {
+        setPostInputError('');
         setSelectedPostTypeKey(option.id);
         setPostFormModalVisible(true);
       }
@@ -124,10 +140,11 @@ const TabBar = ({ state, navigation }) => {
       const postText = (descriptionText ?? questionText ?? '').trim();
 
       if (!postText) {
-        ToastMessage.error('Please enter a description.', 2500);
+        setPostInputError('Please enter a description.');
         return;
       }
 
+      setPostInputError('');
       setIsLoading(true);
       const mediaFiles = await preparePostMediaFiles(media, masterData);
 
@@ -237,6 +254,8 @@ const TabBar = ({ state, navigation }) => {
         onPickMedia={PickMedia}
         onSubmit={handlePostFormSubmit}
         areaLabel={areaLabel}
+        submitError={postInputError}
+        onTextChange={() => setPostInputError('')}
       />
 
       <CommonCreatePostModal
@@ -246,6 +265,8 @@ const TabBar = ({ state, navigation }) => {
         onClose={() => setPostFormModalVisible(false)}
         onSubmit={handlePostFormSubmit}
         loading={isLoading}
+        submitError={postInputError}
+        onTextChange={() => setPostInputError('')}
       />
     </>
   );

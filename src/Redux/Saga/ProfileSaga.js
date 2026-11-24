@@ -115,7 +115,14 @@ const createPostSaga = function* createPostWorkerSaga({ payload }) {
       yield put(createPostFailed(response));
     }
   } catch (error) {
-    yield put(createPostFailed({ message: error?.message }));
+    yield put(
+      createPostFailed(
+        error?.response?.data ?? {
+          status: error?.response?.status,
+          message: error?.message,
+        },
+      ),
+    );
   }
 };
 
