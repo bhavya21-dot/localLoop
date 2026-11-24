@@ -8,28 +8,28 @@ import {
   View,
 } from 'react-native';
 import React, { useEffect, useState } from 'react';
-import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import {
   goBack,
   navigate,
   replace,
   ToastMessage,
   uploadImage,
-} from '../../Helpers';
+} from '../../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONST, ICONS } from '../../Config';
-import { Input, Button } from '../../Components/Common';
+import { CONST, ICONS } from '../../../Config';
+import { Input, Button } from '../../../Components/Common';
 import { useTranslation } from 'react-i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
+import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   clearEditState,
   editProfileRequest,
   getProfileRequest,
-} from '../../Redux/Slices/ProfileSlice';
-import { ImagePickerModal } from '../../Components/Modals';
-import { resendOtpRequest } from '../../Redux/Slices/AuthSlice';
+} from '../../../Redux/Slices/ProfileSlice';
+import { ImagePickerModal } from '../../../Components/Modals';
+import { resendOtpRequest } from '../../../Redux/Slices/AuthSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();

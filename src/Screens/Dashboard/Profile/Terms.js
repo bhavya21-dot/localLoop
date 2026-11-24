@@ -1,13 +1,13 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { goBack } from '../../Helpers';
-import { ICONS } from '../../Config';
-import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { goBack } from '../../../Helpers';
+import { ICONS } from '../../../Config';
+import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { useTranslation } from 'react-i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
+import { i18nKeys } from '../../../i18n/locales/keys';
 
-const PrivacyPolicy = () => {
+const Terms = () => {
   const { t } = useTranslation();
 
   return (
@@ -24,27 +24,25 @@ const PrivacyPolicy = () => {
             style={styles.backIcon}
           />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {t(i18nKeys.TEXTS.PRIVACY_POLICY)}
-        </Text>
+        <Text style={styles.headerTitle}>{t(i18nKeys.TEXTS.TANDC)}</Text>
         <View />
       </View>
     </SafeAreaView>
   );
 };
 
-export default PrivacyPolicy;
+export default Terms;
 
 const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
-    paddingHorizontal: METRICS.ms(24),
+    paddingHorizontal: METRICS.ms(20),
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: METRICS.ms(10),
+    marginVertical: METRICS.ms(10),
   },
   backButton: {
     width: METRICS.s(20),

@@ -165,7 +165,7 @@ const CreateQuesModal = ({
                     onPress={handleCloseModal}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Text style={styles.closeIconText}>✕</Text>
+                    <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.postingInText}>
@@ -333,7 +333,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(24),
     height: METRICS.s(24),
     borderRadius: 999,
-    backgroundColor: COLORS.BORDER,
     alignItems: 'center',
     justifyContent: 'center',
   },

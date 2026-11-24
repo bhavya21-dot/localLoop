@@ -10,20 +10,20 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { getProfileRequest } from '../../Redux/Slices/ProfileSlice';
+import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
+import { getProfileRequest } from '../../../Redux/Slices/ProfileSlice';
 import {
   clearPostsRes,
   getPostRequest,
   likePostRequest,
-} from '../../Redux/Slices/HomeSlice';
-import { CONST, ICONS } from '../../Config';
-import { ToastMessage } from '../../Helpers';
-import { PostCard } from '../../Components/RenderItems';
+} from '../../../Redux/Slices/HomeSlice';
+import { CONST, ICONS } from '../../../Config';
+import { navigate, ToastMessage } from '../../../Helpers';
+import { PostCard } from '../../../Components/RenderItems';
 import { useTranslation } from 'react-i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
+import { i18nKeys } from '../../../i18n/locales/keys';
 
-const Dashboard = ({ navigation }) => {
+const Dashboard = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -129,15 +129,11 @@ const Dashboard = ({ navigation }) => {
   }, [getProfileRes, feedItems]);
 
   const handleSearchPress = () => {
-    navigation?.navigate?.('Search');
+    navigate(CONST.SCREENS.DASHBOARD.SEARCH);
   };
 
   const handleNotificationPress = () => {
-    navigation?.navigate?.('Notifications');
-  };
-
-  const handleDistrictPress = () => {
-    // Hook up district switcher modal/sheet if needed
+    navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS);
   };
 
   return (
@@ -148,11 +144,7 @@ const Dashboard = ({ navigation }) => {
       ]}
     >
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={0.75}
-          onPress={handleDistrictPress}
-          style={styles.districtBox}
-        >
+        <TouchableOpacity activeOpacity={1} style={styles.districtBox}>
           <Text style={styles.districtLabel}>
             {t(i18nKeys.LABELS.DISTRICT)}
           </Text>

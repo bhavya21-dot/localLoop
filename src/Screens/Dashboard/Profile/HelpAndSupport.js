@@ -8,10 +8,10 @@ import {
 } from 'react-native';
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
-import { goBack, ToastMessage } from '../../Helpers';
-import { ICONS, IMAGES } from '../../Config';
-import { i18nKeys } from '../../i18n/locales/keys';
+import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
+import { goBack, ToastMessage } from '../../../Helpers';
+import { ICONS, IMAGES } from '../../../Config';
+import { i18nKeys } from '../../../i18n/locales/keys';
 import { useTranslation } from 'react-i18next';
 
 const SUPPORT_PHONE = '+11234567890';

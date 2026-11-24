@@ -10,6 +10,7 @@ export const i18nKeys = {
     EDIT_PROFILE: 'headers:editProfile',
     HELP_SUPPORT: 'headers:helpAndSupport',
     CREATE_POST: 'headers:createPost',
+    SEARCH: 'headers:search',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -37,6 +38,7 @@ export const i18nKeys = {
     EMAIL: 'placeholders:email',
     DISTRICT: 'placeholders:district',
     ADD_TEXT: 'placeholders:addText',
+    SEARCH_POSTS: 'placeholders:searchPosts',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',
@@ -93,6 +95,8 @@ export const i18nKeys = {
     MEDIA_HINT: 'texts:mediaHint',
     POSTING_IN: 'texts:postingIn',
     DESCRIPTION: 'texts:description',
+    NO_RESULT: 'texts:noResult',
+    NO_RESULT_SUB: 'texts:noResultSub',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

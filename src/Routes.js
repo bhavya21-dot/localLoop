@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { Login, VerifyOTP, CompleteProfile } from './Screens/Auth';
-import { Dashboard, Placeholder } from './Screens/Dashboard';
+import { Dashboard, Placeholder, Search } from './Screens/Dashboard/Home';
 import Splash from './Screens/Splash';
 import {
   Profile,
@@ -13,7 +13,7 @@ import {
   Terms,
   PrivacyPolicy,
   Notifications,
-} from './Screens/Profile';
+} from './Screens/Dashboard/Profile';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
 import { TabBar } from './Components/Common';
@@ -138,6 +138,10 @@ const Routes = () => {
           <Root.Screen
             name={CONST.SCREENS.PROFILE.NOTIFICATIONS}
             component={Notifications}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.DASHBOARD.SEARCH}
+            component={Search}
           />
           <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>

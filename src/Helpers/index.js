@@ -11,7 +11,12 @@ export {
 } from './Navigation';
 export { default as ToastMessage, toastConfig } from './ToastMessage';
 export { default as InternetCheck } from './InternetCheck';
-export { uploadImage } from './S3Upload';
+export {
+  uploadImage,
+  getMediaCredentials,
+  buildPresignedUrl,
+  resolveMediaUri,
+} from './S3Upload';
 export { handleFailResponse } from './HandleFailResponse';
 export { PickMedia, pickFromCamera, pickFromGallery } from './PickMedia';
 export {
@@ -19,3 +24,4 @@ export {
   POST_TYPES,
   preparePostMediaFiles,
 } from './createPayload';
+export { formatTimeLabel } from './TimeDateFormat';

@@ -11,6 +11,7 @@ export const CONST = {
       CHAT: 'Chat',
       PROFILE: 'Profile',
       ADD: 'Add',
+      SEARCH: 'Search',
     },
     PROFILE: {
       EDIT_PROFILE: 'editProfile',

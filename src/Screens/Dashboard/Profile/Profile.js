@@ -7,8 +7,8 @@ import {
   View,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { CONST, ICONS, IMAGES } from '../../Config';
-import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { CONST, ICONS, IMAGES } from '../../../Config';
+import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   GLOBAL,
@@ -16,23 +16,23 @@ import {
   reduxStorage,
   replace,
   ToastMessage,
-} from '../../Helpers';
+} from '../../../Helpers';
 import { useTranslation } from 'react-i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
-import { DestructiveModal } from '../../Components/Modals';
+import { i18nKeys } from '../../../i18n/locales/keys';
+import { DestructiveModal } from '../../../Components/Modals';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   clearProfileState,
   getProfileRequest,
   updateNotificationReq,
   clearUpdateNotifyRes,
-} from '../../Redux/Slices/ProfileSlice';
+} from '../../../Redux/Slices/ProfileSlice';
 import {
   logoutRequest,
   deleteAccRequest,
   clearDeleteAccRes,
   clearLogoutRes,
-} from '../../Redux/Slices/AuthSlice';
+} from '../../../Redux/Slices/AuthSlice';
 import { useFocusEffect } from '@react-navigation/native';
 
 const Profile = () => {

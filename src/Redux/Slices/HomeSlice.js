@@ -18,6 +18,10 @@ export const {
   likePostFailed,
   likePostRequest,
   likePostSuccess,
+  searchResultFailed,
+  searchResultReq,
+  searchResultSuccess,
+  clearSearchRes,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

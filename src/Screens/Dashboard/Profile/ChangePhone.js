@@ -9,17 +9,22 @@ import {
 import React, { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { METRICS, Typography } from '../../Config/AppStyling';
-import { goBack, navigate, ToastMessage, validatePhone } from '../../Helpers';
-import { CONST, ICONS } from '../../Config';
-import { Button, Header, Input } from '../../Components/Common';
+import { METRICS, Typography } from '../../../Config/AppStyling';
+import {
+  goBack,
+  navigate,
+  ToastMessage,
+  validatePhone,
+} from '../../../Helpers';
+import { CONST, ICONS } from '../../../Config';
+import { Button, Header, Input } from '../../../Components/Common';
 import { useTranslation } from 'react-i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
+import { i18nKeys } from '../../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   changeNumberReq,
   clearChangeNum,
-} from '../../Redux/Slices/ProfileSlice';
+} from '../../../Redux/Slices/ProfileSlice';
 
 const ChangePhone = ({ route }) => {
   const { phone } = route.params;

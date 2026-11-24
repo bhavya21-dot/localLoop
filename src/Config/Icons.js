@@ -63,6 +63,8 @@ export const ICONS = {
   MORE: require('../Assets/Icons/more.png'),
   SEARCH_HOME: require('../Assets/Icons/search.png'),
   SHARE: require('../Assets/Icons/share.png'),
+  MODAL_CLOSE: require('../Assets/Icons/modalClose.png'),
+  SEARCH_CLOSE: require('../Assets/Icons/searchClose.png'),
 };
 
 export const IMAGES = {
@@ -72,4 +74,5 @@ export const IMAGES = {
   BUTTON_BG: require('../Assets/Images/Receivebubble.png'),
   PROFILE_BG: require('../Assets/Images/ProfileBg.png'),
   SUPPORT_PLACEHOLDER: require('../Assets/Images/support.png'),
+  SEARH_BG: require('../Assets/Images/searchBg.png'),
 };

@@ -73,6 +73,9 @@ export const API = {
   CREATE_POST: '/post/createPost',
   GET_POSTS: '/post/getAllPosts?page=1',
   LIKE_DISLIKE_POSTS: '/post/likeDislikePost',
+  GET_SEARCH_RESULTS: '/post/searchPost',
+  GET_POST_COMMENT: '/post/getAllPostComments',
+  ADD_COMMENT: '/post/addPostComment',
 };
 
 export const ApiService = {
@@ -335,6 +338,63 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error when liking/disliking the post: ', error);
+        throw error;
+      });
+  },
+  getSearchResults(data) {
+    return apiClient
+      .get(API.GET_SEARCH_RESULTS, {
+        params: data,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error when getting search results: ',
+          error,
+          error?.response?.data,
+        );
+        throw error;
+      });
+  },
+  getPostComments(data) {
+    return apiClient
+      .get(API.GET_POST_COMMENT, {
+        params: data,
+        headers: {
+          Authorization: `${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error when getting comments: ',
+          error,
+          error?.response?.data,
+        );
+        throw error;
+      });
+  },
+
+  addComment(params) {
+    return apiClient
+      .post(API.ADD_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while commenting on a post: ',
+          error,
+          error?.response?.data,
+        );
         throw error;
       });
   },

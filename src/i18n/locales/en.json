@@ -9,7 +9,8 @@
     "profile": "Profile",
     "editProfile": "Edit Profile",
     "helpAndSupport": "Help And Support",
-    "createPost": "Create Post"
+    "createPost": "Create Post",
+    "search": "Search"
   },
   "labels": {
     "email": "Email ID",
@@ -35,7 +36,8 @@
     "fullName": "Enter your full name",
     "email": "Enter your email ID",
     "district": "Select your district",
-    "addText": "Add text here..."
+    "addText": "Add text here...",
+    "searchPosts": "Search posts..."
   },
   "buttonTexts": {
     "continue": "Continue",
@@ -91,7 +93,9 @@
     "optional": "(Optional)",
     "mediaHint": "Up to 5 photos or videos | Video up to 5 minutes",
     "postingIn": "Posting in ",
-    "description": "Description"
+    "description": "Description",
+    "noResult": "No matching results",
+    "noResultSub": "Try searching with another keyword or topic."
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

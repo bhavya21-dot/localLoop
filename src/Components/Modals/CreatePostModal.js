@@ -96,7 +96,7 @@ const CreatePostModal = ({
                   onPress={onClose}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Text style={styles.closeIconText}>✕</Text>
+                  <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                 </TouchableOpacity>
               </View>
 
@@ -193,7 +193,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(28),
     height: METRICS.s(28),
     borderRadius: 999,
-    backgroundColor: COLORS.GRAY_DARK,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -132,3 +132,49 @@ export const uploadImage = async ({ image, folder, config, media }) => {
   }
   return fileName;
 };
+
+export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
+  if (!fileName) return null;
+  const str = String(fileName);
+
+  if (
+    str.startsWith('http://') ||
+    str.startsWith('https://') ||
+    str.startsWith('file://') ||
+    str.startsWith('content://')
+  ) {
+    return str;
+  }
+
+  const isObj = typeof mediaBaseUrl === 'object' && mediaBaseUrl !== null;
+  const folder = String(
+    (isObj && mediaBaseUrl[folderKey]) || folderKey || '',
+  ).replace(/^\/+|\/+$/g, '');
+  const cleanName = str.replace(/^\/+/, '');
+  const key = [folder, cleanName].filter(Boolean).join('/');
+
+  const bucket = isObj ? mediaBaseUrl.bucket_name : null;
+  const region = isObj ? mediaBaseUrl.bucket_region : null;
+
+  if (config && bucket && region && key) {
+    try {
+      const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
+      return buildPresignedUrl({
+        method: 'GET',
+        bucket,
+        region,
+        key,
+        accessKeyId,
+        secretAccessKey,
+        expires: 3600,
+      });
+    } catch (err) {
+      console.log('Search media signing error:', err);
+    }
+  }
+
+  const base = String(
+    (isObj ? mediaBaseUrl.baseUrl : mediaBaseUrl) || '',
+  ).replace(/\/+$/, '');
+  return [base, key].filter(Boolean).join('/');
+};

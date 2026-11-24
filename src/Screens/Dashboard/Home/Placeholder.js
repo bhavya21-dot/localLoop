@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import React from 'react';
-import { Typography } from '../../Config/AppStyling';
+import { Typography } from '../../../Config/AppStyling';
 
 const Placeholder = () => {
   return (

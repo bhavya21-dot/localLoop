@@ -1,6 +1,5 @@
 import { all, call, put, takeEvery } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
-import {} from '../Slices/ProfileSlice';
 import {
   getPostRequest,
   getPostsFailed,
@@ -8,6 +7,9 @@ import {
   likePostFailed,
   likePostRequest,
   likePostSuccess,
+  searchResultFailed,
+  searchResultReq,
+  searchResultSuccess,
 } from '../Slices/HomeSlice';
 
 const getPostSaga = function* getPostsWorkerSaga() {
@@ -36,9 +38,23 @@ const likePostSaga = function* likePostWorkerSaga({ payload }) {
   }
 };
 
+const getSearchResSaga = function* getSearchResWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.getSearchResults, payload);
+    if (response && response?.data) {
+      yield put(searchResultSuccess(response?.data));
+    } else {
+      yield put(searchResultFailed(response));
+    }
+  } catch (error) {
+    yield put(searchResultFailed({ message: error?.message }));
+  }
+};
+
 export function* watchHomeSaga() {
   yield all([
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
+    takeEvery(searchResultReq.type, getSearchResSaga),
   ]);
 }
