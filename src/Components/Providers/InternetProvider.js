@@ -19,6 +19,12 @@ import { COLORS, METRICS } from '../../Config/AppStyling';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
+/* ----------------------------------------------------------------
+CONTEXT & CONSTANTS
+------------------------------------------------------------------- */
+
+const MIN_RETRY_LOADER_MS = 500;
+
 const NetworkContext = createContext({
   isConnected: true,
   isInternetReachable: true,
@@ -29,6 +35,10 @@ const NetworkContext = createContext({
 });
 
 export const NetworkProvider = ({ children }) => {
+  /* ----------------------------------------------------------------
+NETWORK STATE & REFS
+------------------------------------------------------------------- */
+
   const [isConnected, setIsConnected] = useState(true);
   const [isInternetReachable, setIsInternetReachable] = useState(true);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -39,6 +49,10 @@ export const NetworkProvider = ({ children }) => {
   const mountedRef = useRef(true);
   const retryTimeoutRef = useRef(null);
   const checkingRef = useRef(false);
+
+  /* ----------------------------------------------------------------
+NETWORK LISTENERS
+------------------------------------------------------------------- */
 
   useEffect(() => {
     mountedRef.current = true;
@@ -61,12 +75,6 @@ export const NetworkProvider = ({ children }) => {
 
     setIsConnected(connected);
     setIsInternetReachable(reachable);
-
-    // console.log('Network State: ', {
-    //   isConnected: connected,
-    //   isInternetReach: reachable,
-    //   type: state?.type,
-    // });
 
     if (!connected || !reachable) {
       setShowOfflineScreen(true);
@@ -123,6 +131,10 @@ export const NetworkProvider = ({ children }) => {
     };
   }, [updateNetworkState]);
 
+  /* ----------------------------------------------------------------
+RETRY CONNECTION
+------------------------------------------------------------------- */
+
   const retry = useCallback(async () => {
     if (checkingRef.current || !mountedRef.current) return null;
 
@@ -131,13 +143,15 @@ export const NetworkProvider = ({ children }) => {
     setStatusMessage(t(i18nKeys.TEXTS.CHECKING_CONNECTION));
 
     const startTime = Date.now();
-    const minLoaderMs = 500;
 
     const finishWithDelay = async () => {
       const elapsed = Date.now() - startTime;
-      if (elapsed < minLoaderMs) {
+      if (elapsed < MIN_RETRY_LOADER_MS) {
         await new Promise(resolve => {
-          retryTimeoutRef.current = setTimeout(resolve, minLoaderMs - elapsed);
+          retryTimeoutRef.current = setTimeout(
+            resolve,
+            MIN_RETRY_LOADER_MS - elapsed,
+          );
         });
       }
     };
@@ -186,6 +200,10 @@ export const NetworkProvider = ({ children }) => {
     }
   }, []);
 
+  /* ----------------------------------------------------------------
+CONTEXT VALUE
+------------------------------------------------------------------- */
+
   const value = useMemo(
     () => ({
       isConnected,
@@ -220,6 +238,10 @@ export const NetworkProvider = ({ children }) => {
     </NetworkContext.Provider>
   );
 };
+
+/* ----------------------------------------------------------------
+OFFLINE SCREEN & HOOK
+------------------------------------------------------------------- */
 
 const InternetScreen = ({ onRetry }) => {
   const { t } = useTranslation();

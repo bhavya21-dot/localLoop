@@ -1,5 +1,9 @@
 import CryptoJS from 'crypto-js';
 
+/* ----------------------------------------------------------------
+CREDENTIAL DECRYPTION & CACHING
+-------------------------------------------------------------------*/
+
 export const decryptAES256WithBase64Key = (base64Input, base64Password) => {
   const raw = CryptoJS.enc.Base64.parse(base64Input).toString(
     CryptoJS.enc.Latin1,
@@ -35,6 +39,10 @@ export const getMediaCredentials = config => {
   cachedCreds = { cacheKey, value };
   return value;
 };
+
+/* ----------------------------------------------------------------
+AWS SIGNATURE V4 & URL HELPERS
+-------------------------------------------------------------------*/
 
 const hmac = (key, msg) => CryptoJS.HmacSHA256(msg, key);
 const sha256Hex = msg => CryptoJS.SHA256(msg).toString(CryptoJS.enc.Hex);
@@ -107,6 +115,10 @@ const guessType = (path, mime) => {
   return 'image/jpeg';
 };
 
+/* ----------------------------------------------------------------
+S3 UPLOAD & MEDIA URI RESOLUTION
+-------------------------------------------------------------------*/
+
 export const uploadImage = async ({ image, folder, config, media }) => {
   const imagePath = image?.path || image?.uri;
   const fileName = imagePath?.split(/[\\/]/).pop();
@@ -128,14 +140,6 @@ export const uploadImage = async ({ image, folder, config, media }) => {
   const key = `${folderPath}/${fileName}`;
   const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
 
-  // if (__DEV__) {
-  //   console.log('[S3Upload] PUT object', {
-  //     bucket: media.bucket_name,
-  //     region: media.bucket_region,
-  //     key,
-  //   });
-  // }
-
   const putUrl = buildPresignedUrl({
     bucket: media.bucket_name,
     region: media.bucket_region,
@@ -156,15 +160,6 @@ export const uploadImage = async ({ image, folder, config, media }) => {
       `S3 upload failed (${response.status}): ${await response.text()}`,
     );
   }
-
-  // if (__DEV__) {
-  //   console.log('[S3Upload] PUT complete', {
-  //     bucket: media.bucket_name,
-  //     region: media.bucket_region,
-  //     key,
-  //     status: response.status,
-  //   });
-  // }
 
   return fileName;
 };
@@ -196,10 +191,6 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
 
   const bucket = isObj ? mediaBaseUrl.bucket_name : null;
   const region = isObj ? mediaBaseUrl.bucket_region : null;
-
-  // if (__DEV__) {
-  //   console.log('[S3Upload] GET object', { bucket, region, key });
-  // }
 
   if (config && bucket && region && key) {
     try {

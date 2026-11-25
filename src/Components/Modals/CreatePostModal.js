@@ -7,7 +7,7 @@ import {
   Image,
   TouchableWithoutFeedback,
 } from 'react-native';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button } from '../Common';
@@ -57,6 +57,10 @@ const CreatePostModal = ({
   onClose,
   onContinue,
 }) => {
+  /* ----------------------------------------------------------------
+  SCREEN STATE & DERIVED DATA
+  -------------------------------------------------------------------*/
+
   const [selectedId, setSelectedId] = useState(initialSelected);
 
   useEffect(() => {
@@ -70,10 +74,18 @@ const CreatePostModal = ({
     [selectedId],
   );
 
-  const handleContinue = () => {
+  /* ----------------------------------------------------------------
+  SELECTION & CONTINUE ACTIONS
+  -------------------------------------------------------------------*/
+
+  const handleSelectOption = useCallback(optionId => {
+    setSelectedId(optionId);
+  }, []);
+
+  const handleContinue = useCallback(() => {
     if (!selectedOption) return;
     onContinue?.(selectedOption);
-  };
+  }, [onContinue, selectedOption]);
 
   return (
     <Modal
@@ -119,7 +131,7 @@ const CreatePostModal = ({
                           : styles.optionCardUnselected,
                       ]}
                       activeOpacity={0.85}
-                      onPress={() => setSelectedId(item.id)}
+                      onPress={() => handleSelectOption(item.id)}
                     >
                       <Image
                         source={iconSource}

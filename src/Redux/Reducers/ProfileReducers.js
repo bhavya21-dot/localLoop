@@ -1,6 +1,10 @@
 import { CONST } from '../../Config';
 
 const profileReducer = {
+  /* --------------------------------------------------
+GET USER PROFILE
+----------------------------------------------------- */
+
   getProfileRequest: state => {
     state.getProfileRes = {
       status: CONST.RESPONSES.NULL,
@@ -23,6 +27,10 @@ const profileReducer = {
     state.getProfileRes = null;
   },
 
+  /* --------------------------------------------------
+EDIT PROFILE
+----------------------------------------------------- */
+
   editProfileRequest: state => {
     state.editProfileRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -41,6 +49,10 @@ const profileReducer = {
   clearEditState: state => {
     state.editProfileRes = null;
   },
+
+  /* --------------------------------------------------
+CHANGE PHONE NUMBER
+----------------------------------------------------- */
 
   changeNumberReq: state => {
     state.changeNumRes = { status: CONST.RESPONSES.NULL, response: null };
@@ -61,6 +73,10 @@ const profileReducer = {
     state.changeNumRes = null;
   },
 
+  /* --------------------------------------------------
+VERIFY CHANGED NUMBER
+----------------------------------------------------- */
+
   verifyChangeNumberReq: state => {
     state.verifyChangeNumRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -80,6 +96,10 @@ const profileReducer = {
     state.verifyChangeNumRes = null;
   },
 
+  /* --------------------------------------------------
+GET NOTIFICATIONS
+----------------------------------------------------- */
+
   getNotificationReq: state => {
     state.notificationRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -95,6 +115,10 @@ const profileReducer = {
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+UPDATE NOTIFICATION SETTINGS
+----------------------------------------------------- */
 
   updateNotificationReq: state => {
     state.updateNotifyRes = { status: CONST.RESPONSES.NULL, response: null };
@@ -114,6 +138,10 @@ const profileReducer = {
   clearUpdateNotifyRes: state => {
     state.updateNotifyRes = null;
   },
+
+  /* --------------------------------------------------
+CREATE POST
+----------------------------------------------------- */
 
   createPostRequest: state => {
     state.createPostRes = { status: CONST.RESPONSES.NULL, response: null };

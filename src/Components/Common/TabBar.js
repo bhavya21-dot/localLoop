@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { CONST, ICONS } from '../../Config';
 import { navigate } from '../../Helpers';
@@ -42,25 +42,38 @@ const TAB_ICONS = {
   },
 };
 
+const MODAL_TRANSITION_MS = 150;
+const DEFAULT_DISTRICT_ID = 9;
+
 const TabBar = ({ state, navigation }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
+
   const { masterDetails } = useSelector(state => state.auth);
-  const masterData = masterDetails?.response;
   const { getProfileRes, createPostRes } = useSelector(state => state.profile);
+
+  const masterData = masterDetails?.response;
   const profileData = getProfileRes?.response;
   const district = profileData?.districts?.[0];
   const districtId = district?.id;
   const areaLabel = district?.district_code;
-  const insets = useSafeAreaInsets();
 
-  // Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE & REFS
+------------------------------------------------------------------- */
+
   const [visible, setVisible] = useState(false);
   const [quesModalVisible, setQuesModalVisible] = useState(false);
   const [postFormModalVisible, setPostFormModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [postInputError, setPostInputError] = useState('');
   const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
+
   const transitionTimeoutRef = useRef(null);
+
+  /* ----------------------------------------------------------------
+REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
 
   useEffect(() => {
     return () => {
@@ -101,15 +114,19 @@ const TabBar = ({ state, navigation }) => {
     }
   }, [createPostRes]);
 
-  const openModal = () => {
+  /* ----------------------------------------------------------------
+POST MODAL FLOW & SUBMISSION
+------------------------------------------------------------------- */
+
+  const openModal = useCallback(() => {
     setVisible(true);
-  };
+  }, []);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setVisible(false);
-  };
+  }, []);
 
-  const handleContinue = option => {
+  const handleContinue = useCallback(option => {
     setVisible(false);
 
     if (!option?.id) return;
@@ -127,43 +144,41 @@ const TabBar = ({ state, navigation }) => {
         setSelectedPostTypeKey(option.id);
         setPostFormModalVisible(true);
       }
-    }, 150);
-  };
+    }, MODAL_TRANSITION_MS);
+  }, []);
 
-  const handlePostFormSubmit = async ({
-    postTypeId,
-    descriptionText,
-    questionText,
-    media = [],
-  }) => {
-    try {
-      const postText = (descriptionText ?? questionText ?? '').trim();
+  const handlePostFormSubmit = useCallback(
+    async ({ postTypeId, descriptionText, questionText, media = [] }) => {
+      try {
+        const postText = (descriptionText ?? questionText ?? '').trim();
 
-      if (!postText) {
-        setPostInputError('Please enter a description.');
-        return;
+        if (!postText) {
+          setPostInputError('Please enter a description.');
+          return;
+        }
+
+        setPostInputError('');
+        setIsLoading(true);
+        const mediaFiles = await preparePostMediaFiles(media, masterData);
+
+        const payload = {
+          post_type: postTypeId ?? POST_TYPES.QUESTION,
+          post_text: postText,
+          media_files: mediaFiles,
+          district_ids: districtId ? [districtId] : [DEFAULT_DISTRICT_ID],
+        };
+        dispatch(createPostRequest(payload));
+      } catch (error) {
+        setIsLoading(false);
+        ToastMessage.error(
+          error?.message ?? t(i18nKeys.ERROR.IMAGE_UPLOAD_FAIL),
+          3000,
+        );
       }
+    },
+    [dispatch, districtId, masterData],
+  );
 
-      setPostInputError('');
-      setIsLoading(true);
-      const mediaFiles = await preparePostMediaFiles(media, masterData);
-
-      const payload = {
-        post_type: postTypeId ?? POST_TYPES.QUESTION,
-        post_text: postText,
-        media_files: mediaFiles,
-        district_ids: districtId ? [districtId] : [9],
-      };
-      dispatch(createPostRequest(payload));
-    } catch (error) {
-      setIsLoading(false);
-      //console.log('Create post error:', error);
-      ToastMessage.error(
-        error?.message ?? t(i18nKeys.ERROR.IMAGE_UPLOAD_FAIL),
-        3000,
-      );
-    }
-  };
   return (
     <>
       <View

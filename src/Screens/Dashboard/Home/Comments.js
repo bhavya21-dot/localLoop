@@ -165,6 +165,10 @@ FETCH COMMENTS / PAGINATION
     dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
   }, [dispatch, postId]);
 
+  /* ----------------------------------------------------------------
+REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
+
   useEffect(() => {
     if (!commentRes || commentRes === handledCommentRes.current) return;
 

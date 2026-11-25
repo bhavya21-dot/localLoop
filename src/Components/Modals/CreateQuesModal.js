@@ -11,7 +11,7 @@ import {
   ScrollView,
   Image,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
@@ -21,11 +21,17 @@ import ImagePickerModal from './ImagePickerModal';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
+/* ----------------------------------------------------------------
+QUESTION EXAMPLES & CONSTANTS
+-------------------------------------------------------------------*/
+
 const EXAMPLES = [
   '1. How can i fix a leaking tap cheaply?',
   '2. Is there a cheaper place for phone repairs in M9?',
   '3. Any free ways to insulate a flat?',
 ];
+
+const MAX_MEDIA_COUNT = 5;
 
 const CreateQuesModal = ({
   visible,
@@ -38,55 +44,26 @@ const CreateQuesModal = ({
 }) => {
   const { t } = useTranslation();
 
-  //Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE
+------------------------------------------------------------------- */
+
   const [questionText, setQuestionText] = useState('');
   const [questionError, setQuestionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setQuestionText('');
     setQuestionError('');
     setMediaList([]);
     setMediaChoiceVisible(false);
-  };
+  }, []);
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     resetForm();
     onClose?.();
-  };
-
-  const handleOpenMediaChoice = () => {
-    if (mediaList.length >= 5) {
-      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
-      return;
-    }
-    setMediaChoiceVisible(true);
-  };
-
-  const handleSelectCamera = async () => {
-    setMediaChoiceVisible(false);
-    const remainingSlots = 5 - mediaList.length;
-
-    setTimeout(async () => {
-      const picked = await pickFromCamera({ remainingSlots });
-      if (picked.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, 5));
-      }
-    }, 150);
-  };
-
-  const handleSelectGallery = async () => {
-    setMediaChoiceVisible(false);
-    const remainingSlots = 5 - mediaList.length;
-
-    setTimeout(async () => {
-      const picked = await pickFromGallery({ remainingSlots });
-      if (picked.length > 0) {
-        setMediaList(prev => [...prev, ...picked].slice(0, 5));
-      }
-    }, 150);
-  };
+  }, [onClose, resetForm]);
 
   useEffect(() => {
     if (!visible) {
@@ -96,30 +73,79 @@ const CreateQuesModal = ({
     }
   }, [visible]);
 
-  const handleAddMedia = async () => {
-    if (mediaList.length >= 5) {
+  /* ----------------------------------------------------------------
+MEDIA SELECTION & REMOVAL
+------------------------------------------------------------------- */
+
+  const handleOpenMediaChoice = useCallback(() => {
+    if (mediaList.length >= MAX_MEDIA_COUNT) {
+      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
+      return;
+    }
+    setMediaChoiceVisible(true);
+  }, [mediaList.length, t]);
+
+  const handleSelectCamera = useCallback(async () => {
+    setMediaChoiceVisible(false);
+    const remainingSlots = MAX_MEDIA_COUNT - mediaList.length;
+
+    setTimeout(async () => {
+      const picked = await pickFromCamera({ remainingSlots });
+      if (picked.length > 0) {
+        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA_COUNT));
+      }
+    }, 150);
+  }, [mediaList.length]);
+
+  const handleSelectGallery = useCallback(async () => {
+    setMediaChoiceVisible(false);
+    const remainingSlots = MAX_MEDIA_COUNT - mediaList.length;
+
+    setTimeout(async () => {
+      const picked = await pickFromGallery({ remainingSlots });
+      if (picked.length > 0) {
+        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA_COUNT));
+      }
+    }, 150);
+  }, [mediaList.length]);
+
+  const handleAddMedia = useCallback(async () => {
+    if (mediaList.length >= MAX_MEDIA_COUNT) {
       ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
       return;
     }
 
     if (typeof onPickMedia === 'function') {
       const picked = await onPickMedia({
-        remainingSlots: 5 - mediaList.length,
+        remainingSlots: MAX_MEDIA_COUNT - mediaList.length,
         currentCount: mediaList.length,
       });
 
       if (!picked) return;
       const items = Array.isArray(picked) ? picked : [picked];
-      const available = 5 - mediaList.length;
+      const available = MAX_MEDIA_COUNT - mediaList.length;
       setMediaList(prev => [...prev, ...items.slice(0, available)]);
     }
-  };
+  }, [mediaList.length, onPickMedia, t]);
 
-  const handleRemoveMedia = indexToRemove => {
+  const handleRemoveMedia = useCallback(indexToRemove => {
     setMediaList(prev => prev.filter((_, idx) => idx !== indexToRemove));
-  };
+  }, []);
 
-  const handlePost = () => {
+  /* ----------------------------------------------------------------
+FORM SUBMISSION
+------------------------------------------------------------------- */
+
+  const handleQuestionChange = useCallback(
+    text => {
+      setQuestionText(text);
+      setQuestionError('');
+      onTextChange?.();
+    },
+    [onTextChange],
+  );
+
+  const handlePost = useCallback(() => {
     const trimmed = questionText.trim();
     if (!trimmed) {
       setQuestionError('Please enter your question first.');
@@ -132,7 +158,7 @@ const CreateQuesModal = ({
       media: mediaList,
       areaLabel,
     });
-  };
+  }, [areaLabel, mediaList, onSubmit, questionText]);
 
   return (
     <>
@@ -164,9 +190,11 @@ const CreateQuesModal = ({
                     <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                   </TouchableOpacity>
                 </View>
+
                 <Text style={styles.postingInText}>
                   {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
                 </Text>
+
                 <ScrollView
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
@@ -186,10 +214,12 @@ const CreateQuesModal = ({
                       <Text style={styles.badgeLabel}>Question</Text>
                     </View>
                   </View>
+
                   <View style={styles.infoBox}>
                     <Text style={styles.infoLead} numberOfLines={1}>
                       Ask money saving questions to your neighbour...
                     </Text>
+
                     <Text style={styles.examplesHeading}>
                       {t(i18nKeys.LABELS.EXAMPLES)}
                     </Text>
@@ -198,16 +228,13 @@ const CreateQuesModal = ({
                         {example}
                       </Text>
                     ))}
+
                     <Text style={styles.sectionLabel}>
                       {t(i18nKeys.LABELS.ADD_QUESTION)}
                     </Text>
                     <TextInput
                       value={questionText}
-                      onChangeText={text => {
-                        setQuestionText(text);
-                        setQuestionError('');
-                        onTextChange?.();
-                      }}
+                      onChangeText={handleQuestionChange}
                       placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
                       multiline
@@ -222,6 +249,7 @@ const CreateQuesModal = ({
                         {questionError || submitError}
                       </Text>
                     ) : null}
+
                     <View style={styles.mediaHeaderRow}>
                       <Text style={styles.sectionLabel}>
                         {t(i18nKeys.TEXTS.ADD_MEDIA)}
@@ -230,6 +258,7 @@ const CreateQuesModal = ({
                         {t(i18nKeys.TEXTS.OPTIONAL)}
                       </Text>
                     </View>
+
                     <View style={styles.mediaRow}>
                       {mediaList.map((item, index) => (
                         <View
@@ -255,7 +284,8 @@ const CreateQuesModal = ({
                           </TouchableOpacity>
                         </View>
                       ))}
-                      {mediaList.length < 5 && (
+
+                      {mediaList.length < MAX_MEDIA_COUNT && (
                         <TouchableOpacity
                           style={styles.addMediaBox}
                           activeOpacity={0.8}
@@ -272,12 +302,14 @@ const CreateQuesModal = ({
                           )}
                         </TouchableOpacity>
                       )}
+
                       <Text style={styles.mediaHint}>
                         {t(i18nKeys.TEXTS.MEDIA_HINT)}
                       </Text>
                     </View>
                   </View>
                 </ScrollView>
+
                 <View style={styles.footerContainer}>
                   <Button
                     title={t(i18nKeys.BUTTONS.POST)}

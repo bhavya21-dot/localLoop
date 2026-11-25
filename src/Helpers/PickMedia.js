@@ -3,7 +3,12 @@ import { ToastMessage } from '../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../i18n/locales/keys';
 
+/* ----------------------------------------------------------------
+CONSTANTS & ASSET HELPERS
+-------------------------------------------------------------------*/
+
 const MAX_VIDEO_DURATION_MS = 5 * 60 * 1000;
+const DEFAULT_REMAINING_SLOTS = 5;
 
 const normalizePickerAsset = asset => {
   const rawPath = asset?.path || '';
@@ -46,7 +51,13 @@ const filterValidAssets = (rawItems, remainingSlots) => {
   return validItems.slice(0, remainingSlots);
 };
 
-export const pickFromCamera = async ({ remainingSlots = 5 } = {}) => {
+/* ----------------------------------------------------------------
+CAMERA & GALLERY PICKERS
+-------------------------------------------------------------------*/
+
+export const pickFromCamera = async ({
+  remainingSlots = DEFAULT_REMAINING_SLOTS,
+} = {}) => {
   if (remainingSlots <= 0) return [];
 
   try {
@@ -67,7 +78,9 @@ export const pickFromCamera = async ({ remainingSlots = 5 } = {}) => {
   }
 };
 
-export const pickFromGallery = async ({ remainingSlots = 5 } = {}) => {
+export const pickFromGallery = async ({
+  remainingSlots = DEFAULT_REMAINING_SLOTS,
+} = {}) => {
   if (remainingSlots <= 0) return [];
 
   try {
@@ -90,33 +103,25 @@ export const pickFromGallery = async ({ remainingSlots = 5 } = {}) => {
   }
 };
 
-export const PickMedia = async ({ remainingSlots = 5 } = {}) => {
+/* ----------------------------------------------------------------
+GENERAL MEDIA PICKER
+-------------------------------------------------------------------*/
+
+export const PickMedia = async ({
+  remainingSlots = DEFAULT_REMAINING_SLOTS,
+} = {}) => {
   if (remainingSlots < 0) return [];
+
   try {
     const result = await ImagePicker.openPicker({
       multiple: true,
       maxFiles: remainingSlots,
-      mediaType: 'any', // allows photos and videos
+      mediaType: 'any',
       compressImageQuality: 0.8,
     });
 
     const rawItems = Array.isArray(result) ? result : [result];
-
-    // Enforce 5-minute maximum video duration if duration metadata is present
-    const validItems = [];
-    for (const item of rawItems) {
-      if (
-        item?.mime?.startsWith('video/') &&
-        typeof item?.duration === 'number' &&
-        item.duration > MAX_VIDEO_DURATION_MS
-      ) {
-        ToastMessage.error(t(i18nKeys.ERROR.VIDEO_ERROR), 2500);
-        continue;
-      }
-      validItems.push(normalizePickerAsset(item));
-    }
-
-    return validItems.slice(0, remainingSlots);
+    return filterValidAssets(rawItems, remainingSlots);
   } catch (error) {
     if (error?.code === 'E_PICKER_CANCELLED') {
       return [];

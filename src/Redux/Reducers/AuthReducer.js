@@ -5,6 +5,10 @@ const authReducer = {
     state.appVersion = action.payload;
   },
 
+  /* --------------------------------------------------
+GET REFRESH TOKEN
+----------------------------------------------------- */
+
   refreshTokenRequest: state => {
     state.refreshRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -21,6 +25,10 @@ const authReducer = {
     };
   },
 
+  /* --------------------------------------------------
+GET MASTER DETAILS
+----------------------------------------------------- */
+
   masterDetailsReq: state => {
     state.masterDetails = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -36,6 +44,10 @@ const authReducer = {
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+LOGIN
+----------------------------------------------------- */
 
   loginRequest: state => {
     state.loginRes = { status: CONST.RESPONSES.NULL, response: null };
@@ -56,6 +68,10 @@ const authReducer = {
     state.userToken = action.payload;
   },
 
+  /* --------------------------------------------------
+OTP
+----------------------------------------------------- */
+
   otpRequest: state => {
     state.otpRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -72,6 +88,10 @@ const authReducer = {
     state.otpRes = null;
   },
 
+  /* --------------------------------------------------
+RESEND OTP
+----------------------------------------------------- */
+
   resendOtpRequest: state => {
     state.resendOtpRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -87,6 +107,10 @@ const authReducer = {
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+GET DISTRICTS
+----------------------------------------------------- */
 
   getDistrictRequest: state => {
     state.districtRes = {
@@ -106,6 +130,10 @@ const authReducer = {
       response: action.payload,
     };
   },
+
+  /* --------------------------------------------------
+LOGOUT
+----------------------------------------------------- */
 
   logoutRequest: state => {
     state.logoutRes = {
@@ -130,6 +158,10 @@ const authReducer = {
   clearLogoutRes: state => {
     state.logoutRes = null;
   },
+
+  /* --------------------------------------------------
+DELETE ACCOUNT
+----------------------------------------------------- */
 
   deleteAccRequest: state => {
     state.deleteRes = {
@@ -161,6 +193,10 @@ const authReducer = {
     state.resendOtpRes = null;
     state.userToken = null;
   },
+
+  /* --------------------------------------------------
+CHECK FOR UPDATE
+----------------------------------------------------- */
 
   checkUpdateRequest: state => {
     state.updateRes = { status: CONST.RESPONSES.NULL, response: null };

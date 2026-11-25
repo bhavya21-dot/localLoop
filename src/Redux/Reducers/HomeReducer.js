@@ -1,4 +1,3 @@
-import { Screen } from 'react-native-screens';
 import { CONST } from '../../Config';
 
 const homeReducer = {

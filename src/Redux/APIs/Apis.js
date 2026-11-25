@@ -54,22 +54,31 @@ apiClient.interceptors.response.use(
 
 export default apiClient;
 
+/* ----------------------------------------------------------------
+API ENDPOINTS
+-------------------------------------------------------------------*/
+
 export const API = {
+  // Auth & Master
   REFRESH_TOKEN: '/auth/refreshToken',
   MASTER_DETAILS: '/master/getMasterDetails',
   GET_DISTRICTS: '/master/getDistricts',
   LOGIN: '/auth/login',
   VERIFY_OTP: '/auth/verifyOTP',
   RESEND_OTP: '/auth/resendOTP?type=phone',
+  CHECK_UPDATE: '/master/checkForceUpdate',
+
+  // User
   GET_PROFILE: '/user/getUserProfile',
   DELETE_ACCOUNT: '/user/deleteAccount',
   LOGOUT: '/user/logout',
   EDIT_PROFILE: '/user/updateUserProfile',
   CHANGE_NUMBER: '/user/changePhoneNumber',
   VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
-  CHECK_UPDATE: '/master/checkForceUpdate',
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
+
+  // Post
   CREATE_POST: '/post/createPost',
   GET_POSTS: '/post/getAllPosts?page=1',
   LIKE_DISLIKE_POSTS: '/post/likeDislikePost',
@@ -81,6 +90,7 @@ export const API = {
 };
 
 export const ApiService = {
+  /* --- Auth & Master --- */
   refreshToken() {
     return apiClient
       .get(API.REFRESH_TOKEN)
@@ -166,6 +176,22 @@ export const ApiService = {
         throw error;
       });
   },
+  checkUpdate() {
+    return apiClient
+      .get(API.CHECK_UPDATE, {
+        headers: {
+          istestdata: IS_TESTDATA,
+          Authorization: `Bearer ${GLOBAL.refreshToken}`,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error when checking for update: ', error);
+        throw error;
+      });
+  },
+
+  /* --- Profile --- */
   getProfile() {
     return apiClient
       .get(API.GET_PROFILE, {
@@ -253,20 +279,6 @@ export const ApiService = {
         throw error;
       });
   },
-  checkUpdate() {
-    return apiClient
-      .get(API.CHECK_UPDATE, {
-        headers: {
-          istestdata: IS_TESTDATA,
-          Authorization: `Bearer ${GLOBAL.refreshToken}`,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error when checking for update: ', error);
-        throw error;
-      });
-  },
   getNotifications() {
     return apiClient
       .get(API.GET_NOTIFICATIONS, {
@@ -298,6 +310,8 @@ export const ApiService = {
         throw error;
       });
   },
+
+  /* --- Dashboard --- */
   createPost(params) {
     return apiClient
       .post(API.CREATE_POST, params, {

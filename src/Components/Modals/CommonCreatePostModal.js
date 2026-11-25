@@ -11,7 +11,7 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import ImagePickerModal from './ImagePickerModal';
 import { pickFromCamera, pickFromGallery, ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
@@ -20,7 +20,7 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
-const POST_TYPE_CONFIG = {
+const POST_TYPE = {
   free_items: {
     postTypeId: 2,
     label: 'Free Items',
@@ -75,14 +75,17 @@ const CommonCreatePostModal = ({
 }) => {
   const { t } = useTranslation();
 
-  //Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE & DERIVED DATA
+------------------------------------------------------------------- */
+
   const [descriptionText, setDescriptionText] = useState('');
   const [descriptionError, setDescriptionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
 
   const activeConfig = useMemo(() => {
-    const base = POST_TYPE_CONFIG[postTypeKey] || POST_TYPE_CONFIG.free_items;
+    const base = POST_TYPE[postTypeKey] || POST_TYPE.free_items;
     return {
       postTypeId: postTypeId ?? base.postTypeId,
       label: badgeLabel || base.label,
@@ -92,17 +95,21 @@ const CommonCreatePostModal = ({
     };
   }, [postTypeKey, postTypeId, badgeLabel, leadText, badgeIcon]);
 
-  const resetForm = () => {
+  /* ----------------------------------------------------------------
+FORM RESET
+------------------------------------------------------------------- */
+
+  const resetForm = useCallback(() => {
     setDescriptionText('');
     setDescriptionError('');
     setMediaList([]);
     setMediaChoiceVisible(false);
-  };
+  }, []);
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     resetForm();
     onClose?.();
-  };
+  }, [onClose, resetForm]);
 
   useEffect(() => {
     if (!visible && !mediaChoiceVisible) {
@@ -112,15 +119,19 @@ const CommonCreatePostModal = ({
     }
   }, [visible, mediaChoiceVisible]);
 
-  const handleOpenMediaChoice = () => {
+  /* ----------------------------------------------------------------
+MEDIA SELECTION & REMOVAL
+------------------------------------------------------------------- */
+
+  const handleOpenMediaChoice = useCallback(() => {
     if (mediaList.length >= 5) {
       ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
       return;
     }
     setMediaChoiceVisible(true);
-  };
+  }, [mediaList.length, t]);
 
-  const handleSelectCamera = async () => {
+  const handleSelectCamera = useCallback(async () => {
     setMediaChoiceVisible(false);
     const remainingSlots = 5 - mediaList.length;
 
@@ -139,9 +150,9 @@ const CommonCreatePostModal = ({
         setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
-  };
+  }, [mediaList.length, onPickMedia, postTypeKey]);
 
-  const handleSelectGallery = async () => {
+  const handleSelectGallery = useCallback(async () => {
     setMediaChoiceVisible(false);
     const remainingSlots = 5 - mediaList.length;
 
@@ -160,13 +171,26 @@ const CommonCreatePostModal = ({
         setMediaList(prev => [...prev, ...picked].slice(0, 5));
       }
     }, 150);
-  };
+  }, [mediaList.length, onPickMedia, postTypeKey]);
 
-  const handleRemoveMedia = indexToRemove => {
+  const handleRemoveMedia = useCallback(indexToRemove => {
     setMediaList(prev => prev.filter((_, idx) => idx !== indexToRemove));
-  };
+  }, []);
 
-  const handlePost = () => {
+  /* ----------------------------------------------------------------
+FORM SUBMISSION
+------------------------------------------------------------------- */
+
+  const handleDescriptionChange = useCallback(
+    text => {
+      setDescriptionText(text);
+      setDescriptionError('');
+      onTextChange?.();
+    },
+    [onTextChange],
+  );
+
+  const handlePost = useCallback(() => {
     const trimmed = descriptionText.trim();
     if (!trimmed) {
       setDescriptionError(activeConfig.emptyError);
@@ -181,7 +205,16 @@ const CommonCreatePostModal = ({
       media: mediaList,
       areaLabel,
     });
-  };
+  }, [
+    activeConfig.emptyError,
+    activeConfig.postTypeId,
+    areaLabel,
+    descriptionText,
+    mediaList,
+    onSubmit,
+    postTypeKey,
+  ]);
+
   return (
     <>
       <Modal
@@ -198,7 +231,6 @@ const CommonCreatePostModal = ({
           >
             <TouchableWithoutFeedback onPress={() => {}}>
               <View style={styles.modalCard}>
-                {/* Header */}
                 <View style={styles.headerRow}>
                   <View style={styles.headerSpacer} />
                   <Text style={styles.title}>
@@ -213,9 +245,11 @@ const CommonCreatePostModal = ({
                     <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                   </TouchableOpacity>
                 </View>
+
                 <Text style={styles.postingInText}>
                   {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
                 </Text>
+
                 <ScrollView
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
@@ -241,6 +275,7 @@ const CommonCreatePostModal = ({
                     <Text style={styles.sectionLabel}>
                       {t(i18nKeys.TEXTS.ADD_MEDIA)}
                     </Text>
+
                     <View style={styles.mediaRow}>
                       {mediaList.map((item, index) => (
                         <View
@@ -266,6 +301,7 @@ const CommonCreatePostModal = ({
                           </TouchableOpacity>
                         </View>
                       ))}
+
                       {mediaList.length < 5 && (
                         <TouchableOpacity
                           style={styles.addMediaBox}
@@ -284,20 +320,19 @@ const CommonCreatePostModal = ({
                         </TouchableOpacity>
                       )}
                     </View>
+
                     <Text style={styles.mediaHint}>
                       {t(i18nKeys.TEXTS.MEDIA_HINT)}
                     </Text>
+
                     <View style={styles.divider} />
+
                     <Text style={styles.descriptionLabel}>
                       {t(i18nKeys.TEXTS.DESCRIPTION)}
                     </Text>
                     <TextInput
                       value={descriptionText}
-                      onChangeText={text => {
-                        setDescriptionText(text);
-                        setDescriptionError('');
-                        onTextChange?.();
-                      }}
+                      onChangeText={handleDescriptionChange}
                       placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
                       multiline
@@ -307,6 +342,7 @@ const CommonCreatePostModal = ({
                         (descriptionError || submitError) && styles.inputError,
                       ]}
                     />
+
                     {descriptionError || submitError ? (
                       <Text style={styles.inputErrorText}>
                         {descriptionError || submitError}
@@ -314,6 +350,7 @@ const CommonCreatePostModal = ({
                     ) : null}
                   </View>
                 </ScrollView>
+
                 <View style={styles.footerContainer}>
                   <Button
                     loading={loading}
@@ -443,6 +480,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
+    marginBottom: METRICS.ms(5),
   },
   mediaRow: {
     flexDirection: 'row',

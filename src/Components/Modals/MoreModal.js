@@ -43,7 +43,6 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
             { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
           ]}
         >
-          {/* Top-right Close Button */}
           <View style={styles.closeRow}>
             <ImageBackground
               source={ICONS.CLOSE_CIRCLE}

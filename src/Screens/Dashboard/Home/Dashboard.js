@@ -2,12 +2,9 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  Modal,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';

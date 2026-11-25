@@ -23,34 +23,50 @@ import { loginRequest } from '../../Redux/Slices/AuthSlice';
 
 const Login = () => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
 
   const { loginRes } = useSelector(state => state.auth);
-  const dispatch = useDispatch();
-  const isSubmitting = useRef(false);
 
-  // Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE & REFS
+------------------------------------------------------------------- */
+
   const [phoneNumber, setPhoneNumber] = useState('');
   const [countryCode, setCountryCode] = useState('IN');
   const [callingCode, setCallingCode] = useState('91');
   const [rememberMe, setRememberMe] = useState(false);
   const [agreed, setAgreed] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // Error States
   const [hasError, setHasError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [agreedError, setAgreedError] = useState(false);
 
-  // WebView States
   const [modalVisible, setModalVisible] = useState(false);
   const [webViewUrl, setWebViewUrl] = useState('');
   const [webViewTitle, setWebViewTitle] = useState('');
+
+  const isSubmitting = useRef(false);
+
+  /* ----------------------------------------------------------------
+FOCUS RESET & REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
+
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(false);
+      setHasError(false);
+      setAgreedError(false);
+      setErrorMsg('');
+      isSubmitting.current = false;
+    }, []),
+  );
 
   useEffect(() => {
     const handleLogin = async () => {
       if (!loginRes || !isSubmitting.current) return;
 
       const { response, status } = loginRes;
-      //console.log('User Data: ', userData);
 
       if (status === CONST.RESPONSES.NULL) {
         setLoading(true);
@@ -74,27 +90,55 @@ const Login = () => {
       }
     };
     handleLogin();
-  }, [loginRes, rememberMe, dispatch, navigate]);
+  }, [callingCode, dispatch, loginRes, phoneNumber, rememberMe]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(false);
-      setHasError(false);
-      setAgreedError(false);
-      setErrorMsg('');
-      isSubmitting.current = false;
-    }, []),
-  );
+  /* ----------------------------------------------------------------
+FORM INPUTS, LEGAL MODAL & SUBMISSION
+------------------------------------------------------------------- */
 
-  const openLink = (title, url) => {
+  const openLink = useCallback((title, url) => {
     setWebViewTitle(title);
     setWebViewUrl(url);
     setModalVisible(true);
-  };
+  }, []);
 
-  const [loading, setLoading] = useState(false);
+  const handleCloseModal = useCallback(() => {
+    setModalVisible(false);
+  }, []);
 
-  const handleContinue = () => {
+  const handlePhoneChange = useCallback(
+    text => {
+      setPhoneNumber(text);
+      if (hasError) {
+        setHasError(false);
+        setErrorMsg('');
+      }
+    },
+    [hasError],
+  );
+
+  const handleSelectCountry = useCallback(country => {
+    setCountryCode(country.code);
+    setCallingCode(country.dial_code.replace('+', ''));
+    setHasError(false);
+    setErrorMsg('');
+  }, []);
+
+  const handleToggleRememberMe = useCallback(() => {
+    setRememberMe(prev => !prev);
+  }, []);
+
+  const handleToggleAgreed = useCallback(() => {
+    setAgreed(prev => {
+      const nextAgreed = !prev;
+      if (nextAgreed && agreedError) {
+        setAgreedError(false);
+      }
+      return nextAgreed;
+    });
+  }, [agreedError]);
+
+  const handleContinue = useCallback(() => {
     Keyboard.dismiss();
     const validation = validatePhone(countryCode, phoneNumber);
 
@@ -127,14 +171,7 @@ const Login = () => {
     formData.append('step', '1');
 
     dispatch(loginRequest(formData));
-  };
-
-  const handleSelectCountry = country => {
-    setCountryCode(country.code);
-    setCallingCode(country.dial_code.replace('+', ''));
-    setHasError(false);
-    setErrorMsg('');
-  };
+  }, [agreed, callingCode, countryCode, dispatch, phoneNumber, t]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -153,13 +190,7 @@ const Login = () => {
               iconSource={ICONS.PHONE}
               isPhone={true}
               value={phoneNumber}
-              onChangeText={text => {
-                setPhoneNumber(text);
-                if (hasError) {
-                  setHasError(false);
-                  setErrorMsg('');
-                }
-              }}
+              onChangeText={handlePhoneChange}
               countryCode={countryCode}
               callingCode={callingCode}
               onSelectCountry={handleSelectCountry}
@@ -170,7 +201,7 @@ const Login = () => {
             <View style={styles.checkboxWrapper}>
               <TouchableOpacity
                 style={styles.checkboxRow}
-                onPress={() => setRememberMe(!rememberMe)}
+                onPress={handleToggleRememberMe}
                 activeOpacity={0.8}
               >
                 <Image
@@ -184,13 +215,7 @@ const Login = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.checkboxRow}
-                onPress={() => {
-                  const newAgreed = !agreed;
-                  setAgreed(newAgreed);
-                  if (newAgreed && agreedError) {
-                    setAgreedError(false);
-                  }
-                }}
+                onPress={handleToggleAgreed}
                 activeOpacity={0.8}
               >
                 <Image
@@ -248,16 +273,7 @@ const Login = () => {
               loading={loading}
               onPress={handleContinue}
             />
-            <TouchableOpacity
-              style={styles.guestButton}
-              activeOpacity={0.8}
-              // onPress={() =>
-              //   navigate(CONST.SCREENS.MAIN, {
-              //     screen: CONST.SCREENS.DASHBOARD.HOME,
-              //     params: { isGuest: true },
-              //   })
-              // }
-            >
+            <TouchableOpacity style={styles.guestButton} activeOpacity={0.8}>
               <Text style={styles.guestButtonText}>
                 {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}
               </Text>
@@ -276,7 +292,7 @@ const Login = () => {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{webViewTitle}</Text>
               <TouchableOpacity
-                onPress={() => setModalVisible(false)}
+                onPress={handleCloseModal}
                 style={styles.closeButton}
               >
                 <Text style={styles.closeButtonText}>
@@ -397,7 +413,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs14,
     color: COLORS.TEXT_MUTED,
     fontFamily: Typography.fontFamily.Primary.Regular,
-    //marginBottom: METRICS.ms(7),
   },
   modalContainer: {
     flex: 1,

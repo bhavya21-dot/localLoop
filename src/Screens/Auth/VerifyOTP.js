@@ -7,7 +7,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CodeField,
@@ -40,27 +40,50 @@ import {
   verifyChangeNumberReq,
 } from '../../Redux/Slices/ProfileSlice';
 
+/* ----------------------------------------------------------------
+CONSTANTS & FORMATTING HELPERS
+------------------------------------------------------------------- */
+
+const OTP_CELL_COUNT = 4;
+const RESEND_TIMER_SECONDS = 60;
+
+const formatTime = seconds => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs
+    .toString()
+    .padStart(2, '0')}`;
+};
+
 const VerifyOTP = ({ route }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
   const { phoneNumber, countryCode, rememberMe, changeNumber, isChange } =
     route.params || {};
+
   const { resendOtpRes, otpRes } = useSelector(state => state.auth);
   const { verifyChangeNumRes } = useSelector(state => state.profile);
 
-  // Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE & CODE FIELD HOOKS
+------------------------------------------------------------------- */
+
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(false);
-  const [timer, setTimer] = useState(60);
+  const [timer, setTimer] = useState(RESEND_TIMER_SECONDS);
   const [isResendActive, setIsResendActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const ref = useBlurOnFulfill({ value, cellCount: 4 });
+  const ref = useBlurOnFulfill({ value, cellCount: OTP_CELL_COUNT });
   const [props, getCellOnLayoutHandler] = useClearByFocusCell({
     value,
     setValue,
   });
+
+  /* ----------------------------------------------------------------
+COUNTDOWN & REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
 
   useEffect(() => {
     let interval = null;
@@ -79,7 +102,6 @@ const VerifyOTP = ({ route }) => {
       if (!verifyChangeNumRes) return;
 
       const { status, response } = verifyChangeNumRes;
-      //console.log('Verify Changed Number: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
@@ -91,7 +113,7 @@ const VerifyOTP = ({ route }) => {
         setLoading(false);
         dispatch(clearVerifyState());
         handleFailResponse(response);
-        setErrorMsg(message);
+        setErrorMsg(response?.message || '');
       }
     };
     verifyChangedNumber();
@@ -104,11 +126,11 @@ const VerifyOTP = ({ route }) => {
       const { response, status } = resendOtpRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        setTimer(60);
+        setTimer(RESEND_TIMER_SECONDS);
         setIsResendActive(false);
       } else if (status === CONST.RESPONSES.FAILED) {
         handleFailResponse(response);
-        setErrorMsg(message);
+        setErrorMsg(response?.message || '');
       }
     };
     checkResend();
@@ -119,7 +141,6 @@ const VerifyOTP = ({ route }) => {
       if (!otpRes || !loading) return;
 
       const { response, status } = otpRes;
-      //console.log('OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         if (isChange) {
@@ -151,16 +172,37 @@ const VerifyOTP = ({ route }) => {
       } else if (status === CONST.RESPONSES.FAILED) {
         setLoading(false);
         handleFailResponse(response);
-        setErrorMsg(message);
+        setErrorMsg(response?.message || '');
         dispatch(clearOtpState());
       }
     };
     checkOtp();
-  }, [otpRes]);
+  }, [
+    countryCode,
+    dispatch,
+    isChange,
+    loading,
+    otpRes,
+    phoneNumber,
+    rememberMe,
+  ]);
 
-  const handleVerify = () => {
+  /* ----------------------------------------------------------------
+OTP INPUT, VERIFY & RESEND HANDLERS
+------------------------------------------------------------------- */
+
+  const handleCodeChange = useCallback(
+    text => {
+      const numericText = text.replace(/[^0-9]/g, '').slice(0, OTP_CELL_COUNT);
+      setValue(numericText);
+      if (errorMsg) setErrorMsg('');
+    },
+    [errorMsg],
+  );
+
+  const handleVerify = useCallback(() => {
     Keyboard.dismiss();
-    if (value.length < 4) return;
+    if (value.length < OTP_CELL_COUNT) return;
 
     setLoading(true);
     setErrorMsg('');
@@ -179,20 +221,12 @@ const VerifyOTP = ({ route }) => {
       formData.append('otp_code', value);
       dispatch(otpRequest(formData));
     }
-  };
+  }, [changeNumber, countryCode, dispatch, phoneNumber, value]);
 
-  const handleResend = () => {
+  const handleResend = useCallback(() => {
     if (!isResendActive) return;
     dispatch(resendOtpRequest());
-  };
-
-  const formatTime = seconds => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs
-      .toString()
-      .padStart(2, '0')}`;
-  };
+  }, [dispatch, isResendActive]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -209,23 +243,21 @@ const VerifyOTP = ({ route }) => {
               style={styles.backArrowCircle}
             />
           </TouchableOpacity>
+
           <Header
             title={t(i18nKeys.TEXTS.VERIFICATION_CODE)}
             subtitle={t(i18nKeys.TEXTS.OTP_TITLE)}
             containerStyles={styles.header}
           />
+
           <View style={styles.formContainer}>
             <Text style={styles.otpLabel}>{t(i18nKeys.LABELS.OTP)}</Text>
             <CodeField
               ref={ref}
               {...props}
               value={value}
-              onChangeText={text => {
-                const numericText = text.replace(/[^0-9]/g, '').slice(0, 4);
-                setValue(numericText);
-                if (errorMsg) setErrorMsg('');
-              }}
-              cellCount={4}
+              onChangeText={handleCodeChange}
+              cellCount={OTP_CELL_COUNT}
               rootStyle={styles.codeFieldRoot}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
@@ -248,7 +280,9 @@ const VerifyOTP = ({ route }) => {
                 );
               }}
             />
+
             {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
             <View style={styles.resendContainer}>
               <TouchableOpacity
                 onPress={handleResend}
@@ -267,6 +301,7 @@ const VerifyOTP = ({ route }) => {
               <Text style={styles.timerText}>{formatTime(timer)}</Text>
             </View>
           </View>
+
           <View style={styles.footerContainer}>
             <Button
               title={
@@ -276,7 +311,7 @@ const VerifyOTP = ({ route }) => {
               }
               loading={loading}
               onPress={handleVerify}
-              disabled={value.length < 4}
+              disabled={value.length < OTP_CELL_COUNT}
             />
           </View>
         </View>
@@ -344,7 +379,6 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
     fontSize: Typography.fontSizes.fs15,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
-    //textAlign: 'center',
   },
   resendContainer: {
     flexDirection: 'row',

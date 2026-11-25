@@ -43,23 +43,18 @@ const Search = ({ navigation }) => {
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
 
-  // Screen States
+  /* ----------------------------------------------------------------
+  SCREEN STATE & DERIVED DATA
+  -------------------------------------------------------------------*/
+
   const [searchQuery, setSearchQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
-  //console.log('Search Results: ', searchResults);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  useEffect(() => {
-    const rawPosts = posts?.response?.data?.posts ?? posts?.response?.posts;
-    if (!Array.isArray(rawPosts)) {
-      dispatch(getPostRequest());
-    }
-  }, [dispatch, posts]);
 
   const initialItems = useMemo(() => {
     const payload = posts?.response?.data ?? posts?.response;
@@ -69,6 +64,19 @@ const Search = ({ navigation }) => {
     const regular = Array.isArray(payload?.posts) ? payload.posts : [];
     return [...pinned, ...regular];
   }, [posts]);
+
+  const listData = hasSearched ? searchResults : initialItems;
+
+  /* ----------------------------------------------------------------
+  INITIAL POSTS & SEARCH
+  -------------------------------------------------------------------*/
+
+  useEffect(() => {
+    const rawPosts = posts?.response?.data?.posts ?? posts?.response?.posts;
+    if (!Array.isArray(rawPosts)) {
+      dispatch(getPostRequest());
+    }
+  }, [dispatch, posts]);
 
   const executeSearch = useCallback(
     (queryText, pageNum = 1) => {
@@ -111,31 +119,6 @@ const Search = ({ navigation }) => {
     executeSearch(trimmed, 1);
   }, [executeSearch, searchQuery]);
 
-  useEffect(() => {
-    if (!searchRes) return;
-
-    const { status, response } = searchRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const payload = response?.data ?? response;
-      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
-      const resPage = Number(payload?.current_page) || 1;
-      const resTotal = Number(payload?.total_count) || incomingList.length;
-
-      setSearchResults(prev =>
-        resPage === 1 ? incomingList : [...prev, ...incomingList],
-      );
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
-      setIsSearching(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSearching(false);
-      setIsLoadingMore(false);
-      dispatch(clearSearchRes());
-    }
-  }, [searchRes]);
-
   const handleLoadMore = useCallback(() => {
     if (
       !hasSearched ||
@@ -170,6 +153,39 @@ const Search = ({ navigation }) => {
     setIsLoadingMore(false);
   }, []);
 
+  /* ----------------------------------------------------------------
+  REDUX RESPONSE HANDLING
+  -------------------------------------------------------------------*/
+
+  useEffect(() => {
+    if (!searchRes) return;
+
+    const { status, response } = searchRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const payload = response?.data ?? response;
+      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
+      const resPage = Number(payload?.current_page) || 1;
+      const resTotal = Number(payload?.total_count) || incomingList.length;
+
+      setSearchResults(prev =>
+        resPage === 1 ? incomingList : [...prev, ...incomingList],
+      );
+      setCurrentPage(resPage);
+      setTotalCount(resTotal);
+      setIsSearching(false);
+      setIsLoadingMore(false);
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setIsSearching(false);
+      setIsLoadingMore(false);
+      dispatch(clearSearchRes());
+    }
+  }, [dispatch, searchRes]);
+
+  /* ----------------------------------------------------------------
+  NAVIGATION / RENDER ITEMS
+  -------------------------------------------------------------------*/
+
   const handleBackPress = useCallback(() => {
     if (navigation?.canGoBack?.()) {
       goBack();
@@ -177,8 +193,6 @@ const Search = ({ navigation }) => {
       navigate(CONST.SCREENS.DASHBOARD.HOME);
     }
   }, [navigation]);
-
-  const listData = hasSearched ? searchResults : initialItems;
 
   const renderResultItem = useCallback(
     ({ item }) => {

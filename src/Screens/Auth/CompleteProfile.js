@@ -9,7 +9,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import {
@@ -17,7 +17,6 @@ import {
   goBack,
   reduxStorage,
   replace,
-  ToastMessage,
   validateEmail,
   handleFailResponse,
 } from '../../Helpers';
@@ -34,29 +33,27 @@ import {
 
 const CompleteProfile = ({ route }) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+
   const {
     phoneNumber,
     countryCode,
     completedSteps = 0,
     rememberMe,
   } = route.params;
-
-  const lastStep = useRef(null);
   const profileDone = completedSteps >= 2;
-  const dispatch = useDispatch();
+
   const { districtRes, loginRes } = useSelector(state => state.auth);
 
-  // Screen States
+  /* ----------------------------------------------------------------
+SCREEN STATE & REFS
+------------------------------------------------------------------- */
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const emailRef = useRef(null);
-  const scrollRef = useRef(null);
-  const emailY = useRef(0);
   const [district, setDistrict] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
-  //console.log('Selected District: ', selectedDistrict);
 
-  // Individual Field Error States
   const [nameError, setNameError] = useState(false);
   const [nameErrorMsg, setNameErrorMsg] = useState('');
 
@@ -68,13 +65,14 @@ const CompleteProfile = ({ route }) => {
 
   const [loading, setLoading] = useState(false);
 
-  const handleName = () => {
-    emailRef?.current?.focus();
-  };
+  const lastStep = useRef(null);
+  const emailRef = useRef(null);
+  const scrollRef = useRef(null);
+  const emailY = useRef(0);
 
-  const handleEmailFocus = () => {
-    scrollRef.current?.scrollTo({ y: emailY.current, animated: true });
-  };
+  /* ----------------------------------------------------------------
+DISTRICTS FETCH & REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
 
   useEffect(() => {
     dispatch(getDistrictRequest());
@@ -95,17 +93,20 @@ const CompleteProfile = ({ route }) => {
     }
   }, [districtRes]);
 
-  const submit = (step, extra = {}) => {
-    lastStep.current = step;
-    const formData = new FormData();
-    formData.append('country_code', countryCode);
-    formData.append('phone_number', phoneNumber);
-    formData.append('step', String(step));
-    Object.entries(extra).forEach(([key, val]) =>
-      formData.append(key, String(val)),
-    );
-    dispatch(loginRequest(formData));
-  };
+  const submit = useCallback(
+    (step, extra = {}) => {
+      lastStep.current = step;
+      const formData = new FormData();
+      formData.append('country_code', countryCode);
+      formData.append('phone_number', phoneNumber);
+      formData.append('step', String(step));
+      Object.entries(extra).forEach(([key, val]) =>
+        formData.append(key, String(val)),
+      );
+      dispatch(loginRequest(formData));
+    },
+    [countryCode, dispatch, phoneNumber],
+  );
 
   useEffect(() => {
     const login = async () => {
@@ -134,9 +135,54 @@ const CompleteProfile = ({ route }) => {
       }
     };
     login();
-  }, [loginRes]);
+  }, [dispatch, loading, loginRes, rememberMe, selectedDistrict, submit]);
 
-  const handleContinue = () => {
+  /* ----------------------------------------------------------------
+FORM INPUTS, VALIDATION & SUBMISSION
+------------------------------------------------------------------- */
+
+  const handleNameSubmit = useCallback(() => {
+    emailRef?.current?.focus();
+  }, []);
+
+  const handleEmailFocus = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: emailY.current, animated: true });
+  }, []);
+
+  const handleNameChange = useCallback(
+    text => {
+      setFullName(text);
+      if (nameError) {
+        setNameError(false);
+        setNameErrorMsg('');
+      }
+    },
+    [nameError],
+  );
+
+  const handleEmailChange = useCallback(
+    text => {
+      setEmail(text);
+      if (emailError) {
+        setEmailError(false);
+        setEmailErrorMsg('');
+      }
+    },
+    [emailError],
+  );
+
+  const handleDistrictChange = useCallback(
+    item => {
+      setSelectedDistrict(item.value);
+      if (districtError) {
+        setDistrictError(false);
+        setDistrictErrorMsg('');
+      }
+    },
+    [districtError],
+  );
+
+  const handleContinue = useCallback(() => {
     Keyboard.dismiss();
 
     let isValid = true;
@@ -182,7 +228,7 @@ const CompleteProfile = ({ route }) => {
     } else {
       submit(2, { full_name: fullName.trim(), email_id: email.trim() });
     }
-  };
+  }, [email, fullName, profileDone, selectedDistrict, submit, t]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -211,6 +257,7 @@ const CompleteProfile = ({ route }) => {
                 />
               </View>
             </TouchableOpacity>
+
             <Header
               isLogo={true}
               logo={IMAGES.LOGIN_LOGO}
@@ -219,6 +266,7 @@ const CompleteProfile = ({ route }) => {
               containerStyles={styles.containerStyle}
               logoStyles={styles.logoStyles}
             />
+
             <View style={styles.formContainer}>
               <Input
                 label={t(i18nKeys.LABELS.FULL_NAME)}
@@ -227,20 +275,15 @@ const CompleteProfile = ({ route }) => {
                 iconSource={ICONS.USERNAME}
                 iconStyle={styles.iconStyle}
                 value={fullName}
-                onChangeText={text => {
-                  setFullName(text);
-                  if (nameError) {
-                    setNameError(false);
-                    setNameErrorMsg('');
-                  }
-                }}
-                onSubmitEditing={handleName}
+                onChangeText={handleNameChange}
+                onSubmitEditing={handleNameSubmit}
                 error={nameError}
                 erroMessage={nameErrorMsg}
                 rowStyles={styles.rowStyle}
                 capitalize={true}
                 returnKeyType="next"
               />
+
               <View
                 onLayout={e => {
                   emailY.current = e.nativeEvent.layout.y;
@@ -254,19 +297,14 @@ const CompleteProfile = ({ route }) => {
                   placeholder={t(i18nKeys.PLACEHOLDERS.EMAIL)}
                   iconSource={ICONS.EMAIL}
                   value={email}
-                  onChangeText={text => {
-                    setEmail(text);
-                    if (emailError) {
-                      setEmailError(false);
-                      setEmailErrorMsg('');
-                    }
-                  }}
+                  onChangeText={handleEmailChange}
                   keyboardType="email-address"
                   error={emailError}
                   erroMessage={emailErrorMsg}
                   rowStyles={styles.rowStyle}
                 />
               </View>
+
               <DropdownInput
                 containerStyles={styles.dropdownInput}
                 label={t(i18nKeys.LABELS.DISTRICT)}
@@ -275,17 +313,12 @@ const CompleteProfile = ({ route }) => {
                 iconSource={ICONS.SEARCH}
                 value={selectedDistrict}
                 data={district}
-                onChange={item => {
-                  setSelectedDistrict(item.value);
-                  if (districtError) {
-                    setDistrictError(false);
-                    setDistrictErrorMsg('');
-                  }
-                }}
+                onChange={handleDistrictChange}
                 error={districtError}
                 errorMessage={districtErrorMsg}
               />
             </View>
+
             <View style={styles.footerContainer}>
               <Button
                 title={

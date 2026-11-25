@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
@@ -87,7 +87,12 @@ const PostCard = ({
   onMorePress,
   onMediaPress,
 }) => {
+  /* ----------------------------------------------------------------
+  SCREEN STATE & DERIVED DATA
+  -------------------------------------------------------------------*/
+
   const [thumbFailed, setThumbFailed] = useState(false);
+
   const isPinnedPost = Number(item?.is_pinned) === 1;
   const isAdminPost =
     Number(item?.user_details?.is_admin) === 1 || Number(item?.post_type) === 7;
@@ -146,12 +151,39 @@ const PostCard = ({
     thumbFailed,
   ]);
 
-  //console.log('first media:', JSON.stringify(firstMedia));
-
   const isHelpfulActive = Boolean(item?.is_liked);
   const showShareAction = !isPinnedPost;
-  const helpfulLabel = formatCountLabel(t(i18nKeys.LABELS.HELPFUL)); // add item?.total_likes (if ever need to include like count)
-  const commentLabel = formatCountLabel(t(i18nKeys.LABELS.COMMENT)); // add item?.total_comments (if ever need to include comment count)
+  const helpfulLabel = formatCountLabel(t(i18nKeys.LABELS.HELPFUL));
+  const commentLabel = formatCountLabel(t(i18nKeys.LABELS.COMMENT));
+
+  /* ----------------------------------------------------------------
+  INTERACTION HANDLERS
+  -------------------------------------------------------------------*/
+
+  const handleMediaPress = useCallback(() => {
+    onMediaPress?.(item, firstMedia);
+  }, [firstMedia, item, onMediaPress]);
+
+  const handleThumbError = useCallback(e => {
+    console.log('PostCard image load error:', e.nativeEvent?.error);
+    setThumbFailed(true);
+  }, []);
+
+  const handleHelpfulPress = useCallback(() => {
+    onHelpfulPress?.(item);
+  }, [item, onHelpfulPress]);
+
+  const handleCommentPress = useCallback(() => {
+    onCommentPress?.(item);
+  }, [item, onCommentPress]);
+
+  const handleSharePress = useCallback(() => {
+    onSharePress?.(item);
+  }, [item, onSharePress]);
+
+  const handleMorePress = useCallback(() => {
+    onMorePress?.(item);
+  }, [item, onMorePress]);
 
   return (
     <View style={styles.card}>
@@ -209,7 +241,7 @@ const PostCard = ({
         {thumbnailUri ? (
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => onMediaPress?.(item, firstMedia)}
+            onPress={handleMediaPress}
             style={styles.thumbWrapper}
           >
             <FastImage
@@ -219,10 +251,7 @@ const PostCard = ({
               }}
               resizeMode={FastImage.resizeMode.cover}
               style={styles.thumbImage}
-              onError={e => {
-                console.log('PostCard image load error:', e.nativeEvent?.error);
-                setThumbFailed(true);
-              }}
+              onError={handleThumbError}
             />
             {extraMediaCount > 0 ? (
               <View style={[styles.moreMediaOverlay, StyleSheet.absoluteFill]}>
@@ -243,7 +272,7 @@ const PostCard = ({
         <TouchableOpacity
           style={styles.actionItem}
           activeOpacity={0.75}
-          onPress={() => onHelpfulPress?.(item)}
+          onPress={handleHelpfulPress}
         >
           <Image
             source={isHelpfulActive ? ICONS.HELPFUL_SELECTED : ICONS.HELPFUL}
@@ -264,7 +293,7 @@ const PostCard = ({
         <TouchableOpacity
           style={styles.actionItem}
           activeOpacity={0.75}
-          onPress={() => onCommentPress?.(item)}
+          onPress={handleCommentPress}
         >
           <Image
             source={ICONS.COMMENT_POST}
@@ -280,7 +309,7 @@ const PostCard = ({
           <TouchableOpacity
             style={styles.actionItem}
             activeOpacity={0.75}
-            onPress={() => onSharePress?.(item)}
+            onPress={handleSharePress}
           >
             <Image
               source={ICONS.SHARE}
@@ -296,7 +325,7 @@ const PostCard = ({
         <TouchableOpacity
           style={styles.actionItem}
           activeOpacity={0.75}
-          onPress={() => onMorePress?.(item)}
+          onPress={handleMorePress}
         >
           <Image
             source={ICONS.MORE}
