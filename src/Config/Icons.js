@@ -76,6 +76,8 @@ export const ICONS = {
   CLOSE_CIRCLE: require('../Assets/Icons/closeCircle.png'),
   RADIO_ON: require('../Assets/Icons/radioon.png'),
   RADIO_OFF: require('../Assets/Icons/RadioONN.png'),
+  SEND: require('../Assets/Icons/send.png'),
+  COMMENT_MEDIA: require('../Assets/Icons/mediaIcon.png'),
 };
 
 export const IMAGES = {

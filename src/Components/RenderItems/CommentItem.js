@@ -1,5 +1,12 @@
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 
@@ -13,6 +20,13 @@ const CommentItem = ({
   getAvatarSource,
   formatCommentTimestamp,
   renderReplyItem,
+  isReplyingHere = false,
+  replyMention = '',
+  replyText = '',
+  onChangeReplyText,
+  onSubmitInlineReply,
+  onPickReplyMedia,
+  isSubmittingReply = false,
 }) => {
   const authorName = item?.user_details?.full_name || 'User';
   const timeLabel = formatCommentTimestamp?.(item?.created_at);
@@ -22,6 +36,8 @@ const CommentItem = ({
     if (Array.isArray(item?.reply_comments)) return item.reply_comments;
     return [];
   }, [item?.replies, item?.reply_comments]);
+
+  const canSend = Boolean(replyText?.trim()) && !isSubmittingReply;
 
   return (
     <View style={styles.commentCard}>
@@ -70,6 +86,59 @@ const CommentItem = ({
               <Image source={ICONS.REPLY_ICON} resizeMode="cover" />
             </TouchableOpacity>
           </View>
+
+          {isReplyingHere ? (
+            <View style={styles.inlineReplyBox}>
+              <View style={styles.inlineInputRow}>
+                {replyMention ? (
+                  <Text style={styles.mentionText} numberOfLines={1}>
+                    @{replyMention}
+                  </Text>
+                ) : null}
+                <TextInput
+                  value={replyText}
+                  onChangeText={onChangeReplyText}
+                  placeholder="Type your text here..."
+                  placeholderTextColor={COLORS.TEXT_SECONDARY}
+                  style={styles.inlineTextInput}
+                  multiline
+                  autoFocus
+                  maxLength={500}
+                />
+              </View>
+
+              <View style={styles.inlineFooterRow}>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={onPickReplyMedia}
+                  hitSlop={HIT_SLOP}
+                  style={styles.mediaPickerCircle}
+                >
+                  <Image
+                    source={ICONS.COMMENT_MEDIA}
+                    resizeMode="contain"
+                    style={styles.mediaPickerIcon}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={onSubmitInlineReply}
+                  disabled={!canSend}
+                  style={[
+                    styles.sendCircleBtn,
+                    !canSend && styles.sendCircleBtnDisabled,
+                  ]}
+                >
+                  <Image
+                    source={ICONS.SEND}
+                    resizeMode="contain"
+                    style={styles.sendIcon}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
 
           {nestedReplies.length > 0 ? (
             <View style={styles.repliesContainer}>
@@ -137,9 +206,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: METRICS.ms(4),
   },
-  replyGlyph: {
-    fontSize: METRICS.ms(15),
+  inlineReplyBox: {
+    marginTop: METRICS.ms(10),
+    borderWidth: 1,
+    borderColor: COLORS.LIGHT_BLUE_50,
+    backgroundColor: COLORS.LIGHT_BLUE_10,
+    borderRadius: METRICS.ms(16),
+    paddingHorizontal: METRICS.ms(14),
+    paddingTop: METRICS.ms(12),
+    paddingBottom: METRICS.ms(10),
+  },
+  inlineInputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+  },
+  mentionText: {
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.PRIMARY,
+    marginRight: METRICS.ms(4),
+    lineHeight: METRICS.ms(18),
+  },
+  inlineTextInput: {
+    flex: 1,
+    minHeight: METRICS.s(36),
+    maxHeight: METRICS.s(90),
+    padding: 0,
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
+    lineHeight: METRICS.ms(16),
+  },
+  inlineFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: METRICS.ms(10),
+  },
+  mediaPickerCircle: {
+    width: METRICS.s(30),
+    height: METRICS.s(30),
+    borderRadius: 999,
+    backgroundColor: COLORS.WHITE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mediaPickerIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  sendCircleBtn: {
+    width: METRICS.s(30),
+    height: METRICS.s(30),
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendCircleBtnDisabled: {
+    opacity: 0.45,
+  },
+  sendIcon: {
+    width: '100%',
+    height: '100%',
   },
   repliesContainer: {
     marginTop: METRICS.ms(12),

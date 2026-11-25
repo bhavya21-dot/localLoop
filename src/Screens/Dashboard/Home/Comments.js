@@ -63,9 +63,6 @@ const formatCommentTimestamp = isoString => {
   return `${mm}/${dd}/${yyyy}`;
 };
 
-// Per-post cache (module level, survives screen unmounts). Lets a post that was
-// opened before show its comments instantly while page 1 refreshes silently.
-// It is keyed by postId, so one post's comments can never show under another.
 const commentsCache = new Map();
 
 const Comments = ({ route, navigation }) => {
@@ -91,6 +88,7 @@ const Comments = ({ route, navigation }) => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const [commentText, setCommentText] = useState('');
+  const [replyText, setReplyText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
   const [likedIds, setLikedIds] = useState({});
   const [lastLikedId, setLastLikedId] = useState(null);
@@ -99,17 +97,12 @@ const Comments = ({ route, navigation }) => {
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
   const handledAddCommentRes = useRef(addCommentRes);
 
-  // Always holds the commentRes of the latest render
   const commentResRef = useRef(commentRes);
   commentResRef.current = commentRes;
-  // The last commentRes object we have already fetched.
   const handledCommentRes = useRef(commentRes);
-  // postId whose first page has already been requested.
   const fetchedPostIdRef = useRef(null);
-  // Same idea for like responses.
   const handledLikeRes = useRef(likeCommentRes);
 
-  // Latest list.
   const commentsListRef = useRef(commentsList);
   commentsListRef.current = commentsList;
 
@@ -145,7 +138,7 @@ FETCH COMMENTS / PAGINATION
     setLikedIds(cachedLikes);
     setLastLikedId(null);
     setReplyingTo(null);
-    // Cached post: show it right away -- New post: loader.
+    setReplyText('');
     setIsLoading(cachedList.length === 0);
     setIsLoadingMore(false);
 
@@ -158,8 +151,6 @@ FETCH COMMENTS / PAGINATION
     if (fetchedPostIdRef.current === postId) return;
     fetchedPostIdRef.current = postId;
 
-    /* Whatever commentRes is in Redux right now belongs to a previous post/screen:
-    mark it as handled so the response effect never applies it to this post. */
     handledCommentRes.current = commentResRef.current;
 
     dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
@@ -270,7 +261,6 @@ LIKE A COMMENT
   );
 
   useEffect(() => {
-    // Only react to a NEW like response.
     if (!likeCommentRes || likeCommentRes === handledLikeRes.current) return;
     handledLikeRes.current = likeCommentRes;
 
@@ -290,46 +280,67 @@ REPLY & ADD A COMMENT
 ------------------------------------------------------------------- */
 
   const handleReplyPress = useCallback(commentItem => {
-    const name = commentItem?.user_details?.full_name || 'User';
-    setReplyingTo({
-      id: commentItem?.id,
-      name,
-    });
-    setCommentText(prev => {
-      const prefix = `@${name} `;
-      return prev.startsWith(prefix) ? prev : `${prefix}${prev}`;
+    const fullName = commentItem?.user_details?.full_name?.trim() || 'User';
+    const mention = fullName.split(/\s+/)[0] || 'User';
+
+    setReplyingTo(prev => {
+      if (prev && Number(prev.id) === Number(commentItem?.id)) {
+        setReplyText('');
+        return null;
+      }
+      setReplyText('');
+      return {
+        id: commentItem?.id,
+        name: fullName,
+        mention,
+      };
     });
   }, []);
 
-  const handleCancelReply = useCallback(() => {
-    setReplyingTo(null);
+  const handlePickReplyMedia = useCallback(() => {
+    // Wire your existing image picker here and append selected files to setAttachedMediaFiles
+    console.log('Pick media for reply');
   }, []);
 
-  const handleSubmitComment = useCallback(() => {
-    const trimmed = commentText.trim();
-    if (!trimmed || !postId || isSubmitting) return;
+  const handleSubmitComment = useCallback(
+    overrideText => {
+      const sourceText =
+        typeof overrideText === 'string'
+          ? overrideText
+          : replyingTo?.id != null
+          ? replyText
+          : commentText;
+      const trimmed = sourceText.trim();
+      if (!trimmed || !postId || isSubmitting) return;
 
-    const payload = {
-      post_id: postId,
-      comment: trimmed,
-      media_files: attachedMediaFiles,
-    };
+      const payload = {
+        post_id: postId,
+        comment: trimmed,
+        media_files: attachedMediaFiles,
+      };
 
-    if (replyingTo?.id != null) {
-      payload.parent_comment_id = replyingTo.id;
-    }
+      if (replyingTo?.id != null) {
+        payload.parent_comment_id = replyingTo.id;
+      }
 
-    setIsSubmitting(true);
-    Keyboard.dismiss();
-    dispatch(postCommentRequest(payload));
-  }, [
-    attachedMediaFiles,
-    commentText,
-    dispatch,
-    isSubmitting,
-    postId,
-    replyingTo,
-  ]);
+      setIsSubmitting(true);
+      Keyboard.dismiss();
+      dispatch(postCommentRequest(payload));
+    },
+    [
+      attachedMediaFiles,
+      commentText,
+      dispatch,
+      isSubmitting,
+      postId,
+      replyText,
+      replyingTo,
+    ],
+  );
+
+  const handleSubmitInlineReply = useCallback(() => {
+    handleSubmitComment(replyText);
+  }, [handleSubmitComment, replyText]);
 
   useEffect(() => {
     if (!addCommentRes || handledAddCommentRes.current === addCommentRes)
@@ -341,6 +352,7 @@ REPLY & ADD A COMMENT
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsSubmitting(false);
       setCommentText('');
+      setReplyText('');
       setReplyingTo(null);
       setAttachedMediaFiles([]);
       fetchCommentsPage(1);
@@ -400,6 +412,8 @@ NAVIGATION / RENDER ITEMS
   const renderCommentItem = useCallback(
     ({ item }) => {
       const isLiked = Boolean(likedIds[item?.id] ?? item?.is_liked);
+      const isReplyingHere =
+        replyingTo?.id != null && Number(replyingTo.id) === Number(item?.id);
 
       return (
         <CommentItem
@@ -410,15 +424,27 @@ NAVIGATION / RENDER ITEMS
           getAvatarSource={getAvatarSource}
           formatCommentTimestamp={formatCommentTimestamp}
           renderReplyItem={renderReplyItem}
+          isReplyingHere={isReplyingHere}
+          replyMention={isReplyingHere ? replyingTo?.mention : ''}
+          replyText={isReplyingHere ? replyText : ''}
+          onChangeReplyText={setReplyText}
+          onSubmitInlineReply={handleSubmitInlineReply}
+          onPickReplyMedia={handlePickReplyMedia}
+          isSubmittingReply={isReplyingHere && isSubmitting}
         />
       );
     },
     [
       likedIds,
+      replyingTo,
       handleToggleLike,
       handleReplyPress,
       getAvatarSource,
       renderReplyItem,
+      replyText,
+      handleSubmitInlineReply,
+      handlePickReplyMedia,
+      isSubmitting,
     ],
   );
 
@@ -489,20 +515,6 @@ NAVIGATION / RENDER ITEMS
             { paddingBottom: Math.max(insets.bottom, METRICS.ms(12)) },
           ]}
         >
-          {replyingTo ? (
-            <View style={styles.replyBanner}>
-              <Text style={styles.replyBannerText} numberOfLines={1}>
-                Replying to {replyingTo.name}
-              </Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={handleCancelReply}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              >
-                <Text style={styles.replyBannerCancel}>✕</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
           <View style={styles.inputPill}>
             <TextInput
               value={commentText}
@@ -521,7 +533,7 @@ NAVIGATION / RENDER ITEMS
             >
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={handleSubmitComment}
+                onPress={() => handleSubmitComment(commentText)}
                 disabled={!commentText.trim() || isSubmitting}
                 style={[
                   styles.submitButton,
@@ -589,62 +601,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: COLORS.BORDER,
   },
-  commentCard: {
-    paddingVertical: METRICS.ms(14),
-  },
-  commentMainRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: METRICS.ms(12),
-  },
-  commentAvatar: {
-    width: METRICS.s(42),
-    height: METRICS.s(42),
-    borderRadius: 999,
-    backgroundColor: COLORS.LIGHT_BLUE,
-  },
-  commentBodyCol: {
-    flex: 1,
-  },
-  commentHeaderLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: METRICS.ms(8),
-  },
-  commentAuthor: {
-    flex: 1,
-    fontSize: Typography.fontSizes.fs14,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.TEXT_DARK,
-  },
-  commentTime: {
-    fontSize: Typography.fontSizes.fs10,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_SECONDARY,
-  },
-  commentText: {
-    fontSize: Typography.fontSizes.fs12,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_DARK,
-    lineHeight: METRICS.ms(18),
-    marginTop: METRICS.ms(4),
-  },
-  commentActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: METRICS.ms(16),
-    marginTop: METRICS.ms(8),
-  },
-  commentActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: METRICS.ms(4),
-  },
-  replyGlyph: {
-    fontSize: METRICS.ms(15),
-    color: COLORS.TEXT_DARK,
-  },
   repliesContainer: {
     marginTop: METRICS.ms(12),
     gap: METRICS.ms(10),
@@ -699,27 +655,6 @@ const styles = StyleSheet.create({
   composerContainer: {
     paddingHorizontal: METRICS.ms(14),
     paddingTop: METRICS.ms(8),
-  },
-  replyBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: METRICS.ms(14),
-    paddingVertical: METRICS.ms(6),
-    marginBottom: METRICS.ms(6),
-    borderRadius: METRICS.ms(10),
-    backgroundColor: COLORS.LIGHT_BLUE,
-  },
-  replyBannerText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.fs11,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_SECONDARY,
-  },
-  replyBannerCancel: {
-    fontSize: METRICS.ms(12),
-    color: COLORS.TEXT_DARK,
-    paddingLeft: METRICS.ms(8),
   },
   inputPill: {
     maxHeight: METRICS.ms(80),
