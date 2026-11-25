@@ -62,11 +62,11 @@ export const NetworkProvider = ({ children }) => {
     setIsConnected(connected);
     setIsInternetReachable(reachable);
 
-    console.log('Network State: ', {
-      isConnected: connected,
-      isInternetReach: reachable,
-      type: state?.type,
-    });
+    // console.log('Network State: ', {
+    //   isConnected: connected,
+    //   isInternetReach: reachable,
+    //   type: state?.type,
+    // });
 
     if (!connected || !reachable) {
       setShowOfflineScreen(true);

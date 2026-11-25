@@ -53,6 +53,10 @@ const EditProfile = () => {
       ? { uri: profileUri }
       : ICONS.PROFILE_PLACEHOLDER;
 
+  /* ----------------------------------------------------------------
+PROFILE DATA
+------------------------------------------------------------------- */
+
   useEffect(() => {
     if (profileData) {
       setFullName(profileData?.full_name);
@@ -70,6 +74,9 @@ const EditProfile = () => {
     }
   }, [profileData]);
 
+  /* ----------------------------------------------------------------
+IMAGE PICKER HANDLERS
+------------------------------------------------------------------- */
   const pickerOptions = {
     width: 400,
     height: 400,
@@ -104,6 +111,10 @@ const EditProfile = () => {
         }
       });
   };
+
+  /* ----------------------------------------------------------------
+SAVE PROFILE & RESPONSE HANDLING
+------------------------------------------------------------------- */
 
   const handleSave = async () => {
     Keyboard.dismiss();
@@ -151,6 +162,10 @@ const EditProfile = () => {
     };
     handleEditProfile();
   }, [dispatch, editProfileRes]);
+
+  /* ----------------------------------------------------------------
+PHONE NUMBER CHANGE NAVIGATION
+------------------------------------------------------------------- */
 
   const handleChange = () => {
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {

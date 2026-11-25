@@ -1,4 +1,5 @@
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Modal,
@@ -6,6 +7,7 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -18,11 +20,12 @@ import {
   clearPostsRes,
   getPostRequest,
   likePostRequest,
+  reportPostRequest,
 } from '../../../Redux/Slices/HomeSlice';
-import { CONST, ICONS } from '../../../Config';
-import { navigate, ToastMessage } from '../../../Helpers';
+import { CONST, ICONS, IMAGES } from '../../../Config';
+import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
-import { MoreModal } from '../../../Components/Modals';
+import { MoreModal, ReportPostModal } from '../../../Components/Modals';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
@@ -36,11 +39,57 @@ const Dashboard = () => {
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
   const { getProfileRes } = useSelector(state => state.profile);
-  const { posts, likeRes } = useSelector(state => state.home);
+  const { posts, likeRes, reportPostRes } = useSelector(state => state.home);
 
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
+  const [reportTargetPost, setReportTargetPost] = useState(null);
+  const [isReporting, setIsReporting] = useState(false);
+  const [isNetworkError, setIsNetworkError] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  /* ----------------------------------------------------------------
+DERIVED DATA
+-------------------------------------------------------------------*/
+
+  const reportOptions = useMemo(() => {
+    const rawOptions =
+      masterData?.report_options ??
+      masterData?.reportOptions ??
+      masterData?.data?.report_options;
+    if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+      return rawOptions.map((opt, idx) => ({
+        id: opt?.id ?? opt?.report_option_id ?? idx + 1,
+        label: opt?.title ?? opt?.name ?? opt?.label ?? String(opt),
+      }));
+    }
+  }, [masterData]);
+
+  const feedItems = useMemo(() => {
+    const pinnedList = Array.isArray(postData?.pinned_posts)
+      ? postData.pinned_posts.map(item => ({ ...item, is_pinned: 1 }))
+      : [];
+    const regularList = Array.isArray(postData?.posts) ? postData.posts : [];
+    return [...pinnedList, ...regularList];
+  }, [postData]);
+
+  const districtCode = useMemo(() => {
+    const profileDistricts =
+      getProfileRes?.response?.data?.districts ||
+      getProfileRes?.response?.districts ||
+      [];
+    if (Array.isArray(profileDistricts) && profileDistricts[0]?.district_code) {
+      return profileDistricts[0].district_code;
+    }
+
+    const firstPostDistrict = feedItems[0]?.districts?.[0]?.district_code;
+    return firstPostDistrict;
+  }, [getProfileRes, feedItems]);
+
+  /* ----------------------------------------------------------------
+REDUX RESPONSE HANDLING
+-------------------------------------------------------------------*/
 
   useEffect(() => {
     dispatch(getProfileRequest());
@@ -55,11 +104,18 @@ const Dashboard = () => {
     if (status === CONST.RESPONSES.SUCCESS) {
       const payload = response?.data ?? response;
       setPostData(payload);
+      setIsNetworkError(false);
       setRefreshing(false);
+      setIsInitialLoading(false);
     } else if (status === CONST.RESPONSES.FAILED) {
+      const networkFailed = isAxiosNetworkError(posts);
+      setIsNetworkError(networkFailed);
       setRefreshing(false);
+      setIsInitialLoading(false);
       dispatch(clearPostsRes());
-      ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
+      if (!networkFailed) {
+        ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
+      }
     }
   }, [posts, dispatch, t]);
 
@@ -72,6 +128,31 @@ const Dashboard = () => {
       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
     }
   }, [likeRes, t]);
+
+  useEffect(() => {
+    if (!reportPostRes) return;
+
+    const { status, response } = reportPostRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setIsReporting(false);
+      setReportTargetPost(null);
+      ToastMessage.success(
+        response?.message || 'Post reported successfully.',
+        2500,
+      );
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setIsReporting(false);
+      ToastMessage.error(
+        response?.message || 'Failed to report post. Please try again.',
+        2500,
+      );
+    }
+  }, [reportPostRes]);
+
+  /* ----------------------------------------------------------------
+FEED AND POST ACTIONS (LIKE, COMMENT, MORE)
+-------------------------------------------------------------------*/
 
   const handleLikePress = post => {
     const wasLiked = Number(post?.is_liked) === 1;
@@ -103,11 +184,11 @@ const Dashboard = () => {
     dispatch(likePostRequest({ post_id: post.id }));
   };
 
-  const handleCommentPress = post => {
-    navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
-      id: post?.id,
-    });
-  };
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    setIsNetworkError(false);
+    dispatch(getPostRequest());
+  }, [dispatch]);
 
   const handleMorePress = useCallback(post => {
     setSelectedMorePost(post);
@@ -122,34 +203,33 @@ const Dashboard = () => {
   }, []);
 
   const handleReportFromMore = useCallback(post => {
-    //console.log('Report post:', post?.id);
+    setSelectedMorePost(null);
+    setReportTargetPost(post);
   }, []);
 
-  const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    dispatch(getPostRequest());
-  }, [dispatch]);
-
-  const feedItems = useMemo(() => {
-    const pinnedList = Array.isArray(postData?.pinned_posts)
-      ? postData.pinned_posts.map(item => ({ ...item, is_pinned: 1 }))
-      : [];
-    const regularList = Array.isArray(postData?.posts) ? postData.posts : [];
-    return [...pinnedList, ...regularList];
-  }, [postData]);
-
-  const districtCode = useMemo(() => {
-    const profileDistricts =
-      getProfileRes?.response?.data?.districts ||
-      getProfileRes?.response?.districts ||
-      [];
-    if (Array.isArray(profileDistricts) && profileDistricts[0]?.district_code) {
-      return profileDistricts[0].district_code;
+  const handleCloseReportModal = useCallback(() => {
+    if (!isReporting) {
+      setReportTargetPost(null);
     }
+  }, [isReporting]);
 
-    const firstPostDistrict = feedItems[0]?.districts?.[0]?.district_code;
-    return firstPostDistrict;
-  }, [getProfileRes, feedItems]);
+  const handleSubmitReport = useCallback(
+    payload => {
+      setIsReporting(true);
+      dispatch(reportPostRequest(payload));
+    },
+    [dispatch],
+  );
+
+  /* ----------------------------------------------------------------
+NAVIGATION HANDLING
+------------------------------------------------------------------- */
+
+  const handleCommentPress = post => {
+    navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
+      id: post?.id,
+    });
+  };
 
   const handleSearchPress = () => {
     navigate(CONST.SCREENS.DASHBOARD.SEARCH);
@@ -171,7 +251,9 @@ const Dashboard = () => {
           <Text style={styles.districtLabel}>
             {t(i18nKeys.LABELS.DISTRICT)}
           </Text>
-          <Text style={styles.districtCodeText}>{districtCode}</Text>
+          <Text style={styles.districtCodeText}>
+            {districtCode ? districtCode : '-'}
+          </Text>
         </TouchableOpacity>
         <View style={styles.brandCenter}>
           <Image
@@ -208,43 +290,74 @@ const Dashboard = () => {
         </View>
       </View>
 
-      <FlatList
-        data={feedItems}
-        keyExtractor={(item, index) => String(item?.id ?? index)}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={COLORS.PRIMARY}
-            colors={[COLORS.PRIMARY]}
-          />
-        }
-        renderItem={({ item }) => (
-          <PostCard
-            item={item}
-            mediaBaseUrl={mediaBaseUrl}
-            onHelpfulPress={handleLikePress}
-            onCommentPress={handleCommentPress}
-            onSharePress={post => console.log('Share:', post?.id)}
-            onMorePress={handleMorePress}
-            config={masterData?.config}
-          />
-        )}
-        ListEmptyComponent={
-          !refreshing ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>
-                {t(i18nKeys.TEXTS.NO_POSTS, { districtCode })}
-              </Text>
-              <Text style={styles.emptySubtitle}>
-                {t(i18nKeys.TEXTS.ADD_POST)}
-              </Text>
-            </View>
-          ) : null
-        }
-      />
+      {isInitialLoading && feedItems.length === 0 ? (
+        <View style={styles.emptyState}>
+          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+        </View>
+      ) : (
+        <FlatList
+          data={feedItems}
+          keyExtractor={(item, index) => String(item?.id ?? index)}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={COLORS.PRIMARY}
+              colors={[COLORS.PRIMARY]}
+            />
+          }
+          renderItem={({ item }) => (
+            <PostCard
+              item={item}
+              mediaBaseUrl={mediaBaseUrl}
+              onHelpfulPress={handleLikePress}
+              onCommentPress={handleCommentPress}
+              onSharePress={post => console.log('Share:', post?.id)}
+              onMorePress={handleMorePress}
+              config={masterData?.config}
+            />
+          )}
+          ListEmptyComponent={
+            !refreshing && !isInitialLoading ? (
+              isNetworkError ? (
+                <View style={styles.emptyState}>
+                  <Image
+                    source={IMAGES.NETWORK_ERROR}
+                    resizeMode="contain"
+                    style={styles.networkErrorImage}
+                  />
+                  <Text style={styles.emptyTitle}>
+                    {t(i18nKeys.TEXTS.NO_CONNECTION)}
+                  </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t(i18nKeys.TEXTS.SERVER_UNREACH)}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={handleRefresh}
+                    style={styles.retryButton}
+                  >
+                    <Text style={styles.retryButtonText}>
+                      {t(i18nKeys.BUTTONS.TRY_AGAIN)}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>
+                    {t(i18nKeys.TEXTS.NO_POSTS, { districtCode })}
+                  </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t(i18nKeys.TEXTS.ADD_POST)}
+                  </Text>
+                </View>
+              )
+            ) : null
+          }
+        />
+      )}
 
       <MoreModal
         visible={Boolean(selectedMorePost)}
@@ -252,6 +365,15 @@ const Dashboard = () => {
         onClose={handleCloseMoreModal}
         onChatPress={handleChatFromMore}
         onReportPress={handleReportFromMore}
+      />
+
+      <ReportPostModal
+        visible={Boolean(reportTargetPost)}
+        post={reportTargetPost}
+        options={reportOptions}
+        isSubmitting={isReporting}
+        onClose={handleCloseReportModal}
+        onSubmit={handleSubmitReport}
       />
     </View>
   );
@@ -293,15 +415,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(110),
     height: METRICS.s(28),
   },
-  brandWordmark: {
-    fontSize: Typography.fontSizes.fs20,
-    fontFamily: Typography.fontFamily.Primary.Bold,
-    color: COLORS.TEXT_DARK,
-    letterSpacing: -0.4,
-  },
-  brandAccent: {
-    color: COLORS.PRIMARY,
-  },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -315,9 +428,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(26),
     height: METRICS.s(26),
   },
-  fallbackIconText: {
-    fontSize: METRICS.ms(18),
-  },
   listContent: {
     flexGrow: 1,
     paddingHorizontal: METRICS.ms(20),
@@ -330,14 +440,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyTitle: {
-    fontSize: Typography.fontSizes.fs15,
+    fontSize: Typography.fontSizes.fs16,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(6),
   },
   emptySubtitle: {
-    fontSize: Typography.fontSizes.fs12,
-    fontFamily: Typography.fontFamily.Primary.Regular,
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'center',
     lineHeight: METRICS.ms(18),
@@ -347,18 +457,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: COLORS.MODAL_OVERLAY,
   },
-  sheetContainer: {
-    backgroundColor: COLORS.WHITE,
-    borderTopLeftRadius: METRICS.ms(22),
-    borderTopRightRadius: METRICS.ms(22),
-    paddingTop: METRICS.ms(14),
-    paddingHorizontal: METRICS.ms(20),
-  },
-  closeRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: METRICS.ms(4),
-  },
   closeCircle: {
     width: METRICS.s(26),
     height: METRICS.s(26),
@@ -367,44 +465,102 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeIcon: {
-    width: METRICS.s(11),
-    height: METRICS.s(11),
-    tintColor: COLORS.TEXT_DARK,
-  },
   closeFallbackText: {
     fontSize: Typography.fontSizes.fs11,
     fontFamily: Typography.fontFamily.Primary.Bold,
     color: COLORS.TEXT_DARK,
   },
-  optionRow: {
+  reportSheet: {
+    backgroundColor: COLORS.WHITE,
+    borderTopLeftRadius: METRICS.ms(22),
+    borderTopRightRadius: METRICS.ms(22),
+    paddingTop: METRICS.ms(16),
+    paddingHorizontal: METRICS.ms(20),
+  },
+  reportHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: METRICS.ms(15),
+    marginBottom: METRICS.ms(12),
   },
-  optionLeft: {
+  reportTitle: {
+    fontSize: Typography.fontSizes.fs16,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_DARK,
+  },
+  reportOptionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: METRICS.ms(14),
+    justifyContent: 'space-between',
+    paddingVertical: METRICS.ms(12),
+    paddingHorizontal: METRICS.ms(12),
+    borderRadius: METRICS.ms(10),
+    marginBottom: METRICS.ms(6),
+    backgroundColor: COLORS.LIGHT_BLUE_10,
   },
-  optionIcon: {
-    width: METRICS.s(20),
-    height: METRICS.s(20),
-    tintColor: COLORS.PRIMARY,
+  reportOptionRowActive: {
+    borderWidth: 1,
+    borderColor: COLORS.PRIMARY,
   },
-  optionLabel: {
-    fontSize: Typography.fontSizes.fs14,
+  reportOptionText: {
+    flex: 1,
+    fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
   },
-  chevronText: {
-    fontSize: METRICS.ms(20),
-    color: COLORS.TEXT_SECONDARY,
-    lineHeight: METRICS.ms(22),
+  reportOptionTextActive: {
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.PRIMARY,
   },
-  optionDivider: {
-    height: 1,
-    backgroundColor: COLORS.BORDER,
+  radioIndicator: {
+    fontSize: METRICS.ms(14),
+    color: COLORS.PRIMARY,
+    marginLeft: METRICS.ms(8),
+  },
+  reportInput: {
+    minHeight: METRICS.s(72),
+    maxHeight: METRICS.s(110),
+    borderWidth: 1,
+    borderColor: COLORS.BORDER,
+    borderRadius: METRICS.ms(12),
+    padding: METRICS.ms(12),
+    marginTop: METRICS.ms(6),
+    marginBottom: METRICS.ms(14),
+    fontSize: Typography.fontSizes.fs13,
+    fontFamily: Typography.fontFamily.Primary.Regular,
+    color: COLORS.TEXT_DARK,
+    textAlignVertical: 'top',
+  },
+  reportSubmitBtn: {
+    backgroundColor: COLORS.PRIMARY,
+    borderRadius: 999,
+    paddingVertical: METRICS.ms(13),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportSubmitBtnDisabled: {
+    opacity: 0.6,
+  },
+  reportSubmitText: {
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.WHITE,
+  },
+  networkErrorImage: {
+    width: '100%',
+    height: METRICS.s(200),
+    marginBottom: METRICS.ms(12),
+  },
+  retryButton: {
+    marginTop: METRICS.ms(14),
+    backgroundColor: COLORS.PRIMARY,
+    paddingHorizontal: METRICS.ms(20),
+    paddingVertical: METRICS.ms(10),
+    borderRadius: 999,
+  },
+  retryButtonText: {
+    fontSize: Typography.fontSizes.fs13,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.WHITE,
   },
 });

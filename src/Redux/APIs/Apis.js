@@ -428,6 +428,7 @@ export const ApiService = {
           'Error while commenting on a post: ',
           error,
           error?.response?.data,
+          error?.code,
         );
         throw error;
       });

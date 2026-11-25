@@ -63,14 +63,38 @@ const Profile = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
 
-  const handleDelete = () => {
-    setModalType('delete');
-    setModalVisible(true);
-  };
-  const handleLogout = () => {
-    setModalType('logout');
-    setModalVisible(true);
-  };
+  /* ----------------------------------------------------------------
+PROFILE FETCHING
+------------------------------------------------------------------- */
+
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(getProfileRequest());
+    }, [dispatch]),
+  );
+
+  useEffect(() => {
+    const getProfile = () => {
+      if (!getProfileRes) return;
+
+      const { status, response } = getProfileRes;
+
+      if (status === CONST.RESPONSES.SUCCESS) {
+        const data = response;
+        setProfileData(data);
+        setNotificationOn(data?.is_notifications_on === 1);
+      } else if (status === CONST.RESPONSES.FAILED) {
+        ToastMessage.error(response?.message, 3000);
+        dispatch(clearProfileState());
+        return;
+      }
+    };
+    getProfile();
+  }, [getProfileRes]);
+
+  /* ----------------------------------------------------------------
+NOTIFICATION TOGGLE & RESPONSE HANDLING
+------------------------------------------------------------------- */
 
   const handleToggling = useCallback(() => {
     if (updatingNotification) return;
@@ -109,36 +133,16 @@ const Profile = () => {
       dispatch(clearUpdateNotifyRes());
     }
   }, [dispatch, updateNotifyRes]);
-  useFocusEffect(
-    useCallback(() => {
-      dispatch(getProfileRequest());
-    }, [dispatch]),
-  );
 
-  useEffect(() => {
-    const getProfile = () => {
-      if (!getProfileRes) return;
-
-      const { status, response } = getProfileRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        const data = response;
-        setProfileData(data);
-        setNotificationOn(data?.is_notifications_on === 1);
-      } else if (status === CONST.RESPONSES.FAILED) {
-        ToastMessage.error(response?.message, 3000);
-        dispatch(clearProfileState());
-        return;
-      }
-    };
-    getProfile();
-  }, [getProfileRes]);
+  /* ----------------------------------------------------------------
+LOGOUT & DELETE ACCOUNT
+------------------------------------------------------------------- */
 
   useEffect(() => {
     const handleLogoutSuccess = async () => {
       if (!logoutRes || logoutRes.status === CONST.RESPONSES.NULL) return;
 
-      const { response, status } = logoutRes;
+      const { status } = logoutRes;
       //console.log('Logout Response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
@@ -173,6 +177,19 @@ const Profile = () => {
     };
     deleteAccountSuccess();
   }, [deleteRes, dispatch]);
+
+  /* ----------------------------------------------------------------
+MODAL VISIBILITY & PROFILE ITEMS
+------------------------------------------------------------------- */
+
+  const handleDelete = () => {
+    setModalType('delete');
+    setModalVisible(true);
+  };
+  const handleLogout = () => {
+    setModalType('logout');
+    setModalVisible(true);
+  };
 
   const actionItems = [
     {

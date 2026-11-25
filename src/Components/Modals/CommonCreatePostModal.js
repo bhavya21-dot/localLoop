@@ -17,7 +17,6 @@ import { pickFromCamera, pickFromGallery, ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import ScreenOverlay from '../Common/ScreenOverlay';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 

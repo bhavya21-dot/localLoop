@@ -54,6 +54,10 @@ const ChangePhone = ({ route }) => {
     }
   }, [route.params]);
 
+  /* ----------------------------------------------------------------
+RESPONSE HANDLING & NAVIGATION
+------------------------------------------------------------------- */
+
   useEffect(() => {
     const changePhone = () => {
       if (!changeNumRes) return;
@@ -79,6 +83,10 @@ const ChangePhone = ({ route }) => {
     };
     changePhone();
   });
+
+  /* ----------------------------------------------------------------
+COUNTRY SELECTION & VALIDATIONS
+------------------------------------------------------------------- */
 
   const handleSelectCountry = country => {
     setCountryCode(country.code);

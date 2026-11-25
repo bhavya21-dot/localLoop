@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ImageBackground,
   ActivityIndicator,
@@ -16,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
+import { CommentsSkeleton } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -26,7 +33,10 @@ import {
   postCommentRequest,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
-import ScreenOverlay from '../../../Components/Common/ScreenOverlay';
+
+/* ----------------------------------------------------------------
+FORMATTING & CACHE STORAGE
+-------------------------------------------------------------------*/
 
 const formatCommentTimestamp = isoString => {
   if (!isoString) return '';
@@ -53,6 +63,11 @@ const formatCommentTimestamp = isoString => {
   return `${mm}/${dd}/${yyyy}`;
 };
 
+// Per-post cache (module level, survives screen unmounts). Lets a post that was
+// opened before show its comments instantly while page 1 refreshes silently.
+// It is keyed by postId, so one post's comments can never show under another.
+const commentsCache = new Map();
+
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -72,7 +87,7 @@ const Comments = ({ route, navigation }) => {
   const [commentsList, setCommentsList] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const [commentText, setCommentText] = useState('');
@@ -82,39 +97,110 @@ const Comments = ({ route, navigation }) => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
+  const handledAddCommentRes = useRef(addCommentRes);
+
+  // Always holds the commentRes of the latest render
+  const commentResRef = useRef(commentRes);
+  commentResRef.current = commentRes;
+  // The last commentRes object we have already fetched.
+  const handledCommentRes = useRef(commentRes);
+  // postId whose first page has already been requested.
+  const fetchedPostIdRef = useRef(null);
+  // Same idea for like responses.
+  const handledLikeRes = useRef(likeCommentRes);
+
+  // Latest list.
+  const commentsListRef = useRef(commentsList);
+  commentsListRef.current = commentsList;
+
+  /* ----------------------------------------------------------------
+FETCH COMMENTS / PAGINATION
+------------------------------------------------------------------- */
 
   const fetchCommentsPage = useCallback(
     (pageNum = 1) => {
       if (!postId) return;
       if (pageNum === 1) {
-        setIsLoading(true);
+        if (commentsListRef.current.length === 0) setIsLoading(true);
       } else {
         setIsLoadingMore(true);
       }
 
       dispatch(getPostCommentReq({ post_id: postId, page: String(pageNum) }));
     },
-    [postId],
+    [dispatch, postId],
   );
 
-  useEffect(() => {
-    fetchCommentsPage(1);
-  }, [fetchCommentsPage]);
+  useLayoutEffect(() => {
+    const cached = postId != null ? commentsCache.get(String(postId)) : null;
+    const cachedList = cached?.list ?? [];
+    const cachedLikes = {};
+    cachedList.forEach(c => {
+      if (c?.id != null) cachedLikes[c.id] = Boolean(c?.is_liked);
+    });
+
+    setCommentsList(cachedList);
+    setCurrentPage(cached?.page ?? 1);
+    setTotalCount(cached?.total ?? 0);
+    setLikedIds(cachedLikes);
+    setLastLikedId(null);
+    setReplyingTo(null);
+    // Cached post: show it right away -- New post: loader.
+    setIsLoading(cachedList.length === 0);
+    setIsLoadingMore(false);
+
+    if (!postId) {
+      fetchedPostIdRef.current = null;
+      setIsLoading(false);
+      return;
+    }
+
+    if (fetchedPostIdRef.current === postId) return;
+    fetchedPostIdRef.current = postId;
+
+    /* Whatever commentRes is in Redux right now belongs to a previous post/screen:
+    mark it as handled so the response effect never applies it to this post. */
+    handledCommentRes.current = commentResRef.current;
+
+    dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
+  }, [dispatch, postId]);
 
   useEffect(() => {
-    if (!commentRes) return;
+    if (!commentRes || commentRes === handledCommentRes.current) return;
 
     const { status, response } = commentRes;
 
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const payload = response?.data ?? response;
-      const incomingList = payload.list ?? [];
-      const resPage = payload?.current_page ?? 1;
-      const resTotal = payload?.total_count ?? incomingList.length;
+    if (status === CONST.RESPONSES.NULL) {
+      return;
+    }
+    handledCommentRes.current = commentRes;
 
-      setCommentsList(prev =>
-        resPage === 1 ? incomingList : [...prev, ...incomingList],
-      );
+    const payload = response?.data ?? response;
+
+    if (
+      payload?.post_id != null &&
+      String(payload.post_id) !== String(postId)
+    ) {
+      return;
+    }
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const incomingList = payload?.list ?? [];
+      const resPage = Number(payload?.current_page ?? 1);
+      const resTotal = Number(payload?.total_count ?? incomingList.length);
+
+      const nextList =
+        resPage === 1
+          ? incomingList
+          : [...commentsListRef.current, ...incomingList];
+      setCommentsList(nextList);
+      if (postId != null) {
+        commentsCache.set(String(postId), {
+          list: nextList,
+          page: resPage,
+          total: resTotal,
+        });
+      }
       setCurrentPage(resPage);
       setTotalCount(resTotal);
 
@@ -134,7 +220,7 @@ const Comments = ({ route, navigation }) => {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  }, [commentRes]);
+  }, [commentRes, postId]);
 
   const handleLoadMore = useCallback(() => {
     if (
@@ -155,11 +241,16 @@ const Comments = ({ route, navigation }) => {
     totalCount,
   ]);
 
+  /* ----------------------------------------------------------------
+LIKE A COMMENT
+------------------------------------------------------------------- */
+
   const handleToggleLike = useCallback(
     commentItem => {
       const id = Number(commentItem?.id);
-      if (id == null) return;
+      if (!id) return;
 
+      setLastLikedId(id);
       setLikedIds(prev => ({
         ...prev,
         [id]: !prev[id],
@@ -175,7 +266,9 @@ const Comments = ({ route, navigation }) => {
   );
 
   useEffect(() => {
-    if (!likeCommentRes) return;
+    // Only react to a NEW like response.
+    if (!likeCommentRes || likeCommentRes === handledLikeRes.current) return;
+    handledLikeRes.current = likeCommentRes;
 
     const { status } = likeCommentRes;
 
@@ -184,8 +277,13 @@ const Comments = ({ route, navigation }) => {
         ...prev,
         [lastLikedId]: !prev[lastLikedId],
       }));
+      setLastLikedId(null);
     }
   }, [lastLikedId, likeCommentRes]);
+
+  /* ----------------------------------------------------------------
+REPLY & ADD A COMMENT
+------------------------------------------------------------------- */
 
   const handleReplyPress = useCallback(commentItem => {
     const name = commentItem?.user_details?.full_name || 'User';
@@ -230,7 +328,9 @@ const Comments = ({ route, navigation }) => {
   ]);
 
   useEffect(() => {
-    if (!addCommentRes) return;
+    if (!addCommentRes || handledAddCommentRes.current === addCommentRes)
+      return;
+    handledAddCommentRes.current = addCommentRes;
 
     const { status } = addCommentRes;
 
@@ -244,6 +344,10 @@ const Comments = ({ route, navigation }) => {
       setIsSubmitting(false);
     }
   }, [fetchCommentsPage, addCommentRes]);
+
+  /* ----------------------------------------------------------------
+NAVIGATION / RENDER ITEMS
+------------------------------------------------------------------- */
 
   const handleBackPress = useCallback(() => {
     if (navigation?.canGoBack?.()) {
@@ -310,7 +414,6 @@ const Comments = ({ route, navigation }) => {
       handleToggleLike,
       handleReplyPress,
       getAvatarSource,
-      formatCommentTimestamp,
       renderReplyItem,
     ],
   );
@@ -345,9 +448,7 @@ const Comments = ({ route, navigation }) => {
           <View style={styles.headerSideBtn} />
         </View>
         {isLoading ? (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator size="small" color={COLORS.PRIMARY} />
-          </View>
+          <CommentsSkeleton />
         ) : (
           <FlatList
             data={commentsList}
@@ -569,11 +670,6 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
     lineHeight: METRICS.ms(17),
     marginTop: METRICS.ms(2),
-  },
-  loadingBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   footerLoader: {
     paddingVertical: METRICS.ms(14),

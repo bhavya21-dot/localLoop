@@ -10,7 +10,7 @@ export {
   reset,
 } from './Navigation';
 export { default as ToastMessage, toastConfig } from './ToastMessage';
-export { default as InternetCheck } from './InternetCheck';
+export { default as InternetCheck, isAxiosNetworkError } from './InternetCheck';
 export {
   uploadImage,
   getMediaCredentials,

@@ -41,6 +41,7 @@ export const i18nKeys = {
     ADD_TEXT: 'placeholders:addText',
     SEARCH_POSTS: 'placeholders:searchPosts',
     WRITE_COMMENT: 'placeholders:writeComment',
+    REPORT_DETAILS: 'placeholders:reportDetails',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',
@@ -61,6 +62,9 @@ export const i18nKeys = {
     RETRY: 'buttonTexts:retry',
     POST: 'buttonTexts:post',
     POSTING: 'buttonTexts:posting',
+    TRY_AGAIN: 'buttonTexts:tryAgain',
+    SUBMIT_REPORT: 'buttonTexts:submitReport',
+    SUBMITTING: 'buttonTexts:submitting',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -103,6 +107,8 @@ export const i18nKeys = {
     ADD_POST: 'texts:addPost',
     NO_COMMENT: 'texts:noComment',
     ADD_COMMENT: 'texts:addComment',
+    NO_CONNECTION: 'texts:connectionIssue',
+    SERVER_UNREACH: 'texts:serverUnreachable',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

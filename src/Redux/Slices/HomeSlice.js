@@ -31,6 +31,9 @@ export const {
   likeCommentFailed,
   likeCommentReq,
   likeCommentSuccess,
+  reportPostFailed,
+  reportPostRequest,
+  reportPostSuccess,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

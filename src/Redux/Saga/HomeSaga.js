@@ -1,4 +1,4 @@
-import { all, call, put, takeEvery } from 'redux-saga/effects';
+import { all, call, put, takeEvery, takeLatest } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
   getPostCommentFailed,
@@ -16,6 +16,9 @@ import {
   postCommentFailed,
   postCommentRequest,
   postCommentSuccess,
+  reportPostFailed,
+  reportPostRequest,
+  reportPostSuccess,
   searchResultFailed,
   searchResultReq,
   searchResultSuccess,
@@ -64,12 +67,29 @@ const getPostCommentsSaga = function* getPostCommentsWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.getPostComments, payload);
     if (response && response?.data) {
-      yield put(getPostCommentSuccess(response?.data));
+      // Tag the result with the post it was requested for, so the Comments
+      // screen can ignore a response that belongs to a different post.
+      yield put(
+        getPostCommentSuccess({
+          ...response.data,
+          post_id: response.data?.post_id ?? payload?.post_id,
+        }),
+      );
     } else {
-      yield put(getPostCommentFailed(response));
+      yield put(
+        getPostCommentFailed({
+          ...(response ?? {}),
+          post_id: payload?.post_id,
+        }),
+      );
     }
   } catch (error) {
-    yield put(getPostCommentFailed({ message: error?.message }));
+    yield put(
+      getPostCommentFailed({
+        message: error?.message,
+        post_id: payload?.post_id,
+      }),
+    );
   }
 };
 
@@ -95,7 +115,20 @@ const likeCommentSaga = function* likeCommentWorkerSaga({ payload }) {
       yield put(likeCommentFailed(response));
     }
   } catch (error) {
-    yield put(postCommentFailed({ message: error?.message }));
+    yield put(likeCommentFailed({ message: error?.message }));
+  }
+};
+
+const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.reportPost, payload);
+    if (response && response?.data) {
+      yield put(reportPostSuccess(response?.data));
+    } else {
+      yield put(reportPostFailed(response));
+    }
+  } catch (error) {
+    yield put(reportPostFailed({ message: error?.message }));
   }
 };
 
@@ -104,8 +137,10 @@ export function* watchHomeSaga() {
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
     takeEvery(searchResultReq.type, getSearchResSaga),
-    takeEvery(getPostCommentReq.type, getPostCommentsSaga),
+    // takeLatest: switching posts cancels the older in-flight comments request
+    takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),
+    takeEvery(reportPostRequest.type, reportPostSaga),
   ]);
 }

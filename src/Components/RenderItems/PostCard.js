@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import FastImage from 'react-native-fast-image';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { resolveMediaUri } from '../../Helpers/S3Upload';
@@ -156,11 +157,22 @@ const PostCard = ({
     <View style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.authorLeft}>
-          <Image
-            source={avatarSource}
-            resizeMode="cover"
-            style={styles.avatar}
-          />
+          {avatarSource?.uri ? (
+            <FastImage
+              source={{
+                uri: avatarSource.uri,
+                cache: FastImage.cacheControl.immutable,
+              }}
+              resizeMode={FastImage.resizeMode.cover}
+              style={styles.avatar}
+            />
+          ) : (
+            <Image
+              source={avatarSource}
+              resizeMode="cover"
+              style={styles.avatar}
+            />
+          )}
 
           <View style={styles.authorMeta}>
             <View style={styles.nameBadgeRow}>
@@ -200,9 +212,12 @@ const PostCard = ({
             onPress={() => onMediaPress?.(item, firstMedia)}
             style={styles.thumbWrapper}
           >
-            <Image
-              source={{ uri: thumbnailUri }} // { uri: thumbnailUri }
-              resizeMode="cover"
+            <FastImage
+              source={{
+                uri: thumbnailUri,
+                cache: FastImage.cacheControl.immutable,
+              }}
+              resizeMode={FastImage.resizeMode.cover}
               style={styles.thumbImage}
               onError={e => {
                 console.log('PostCard image load error:', e.nativeEvent?.error);

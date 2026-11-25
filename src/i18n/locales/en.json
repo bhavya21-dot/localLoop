@@ -39,7 +39,8 @@
     "district": "Select your district",
     "addText": "Add text here...",
     "searchPosts": "Search posts...",
-    "writeComment": "Write a comment..."
+    "writeComment": "Write a comment...",
+    "reportDetails": "Add details or reason (optional)..."
   },
   "buttonTexts": {
     "continue": "Continue",
@@ -59,7 +60,10 @@
     "cancel": "cancel",
     "retry": "retry",
     "post": "Post a Local Loop",
-    "posting": "Posting"
+    "posting": "Posting",
+    "tryAgain": "Try Again",
+    "submitReport": "Submit Report",
+    "submitting": "Submitting..."
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -101,7 +105,9 @@
     "noPosts": "No posts in {{districtCode}} yet",
     "addPost": "Tap + below to share a question, tip, or item with neighbours.",
     "noComment": "No comments yet",
-    "addComment": "Be the first to share a thought."
+    "addComment": "Be the first to share a thought.",
+    "connectionIssue": "Connection issue",
+    "serverUnreachable": "Unable to reach the server. Check your internet connection and try again."
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

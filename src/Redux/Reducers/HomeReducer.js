@@ -102,7 +102,7 @@ ADD A COMMENT UNDER A POST
     };
   },
   postCommentFailed: (state, action) => {
-    state.commentRes = {
+    state.addCommentRes = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
@@ -123,6 +123,26 @@ LIKE A COMMENT UNDER A POST
   },
   likeCommentFailed: (state, action) => {
     state.likeCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  /* --------------------------------------------------
+REPORT A POST
+----------------------------------------------------- */
+
+  reportPostRequest: state => {
+    state.reportPostRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  reportPostSuccess: (state, action) => {
+    state.reportPostRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  reportPostFailed: (state, action) => {
+    state.reportPostRes = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };

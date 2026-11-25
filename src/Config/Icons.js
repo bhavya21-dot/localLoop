@@ -74,6 +74,8 @@ export const ICONS = {
   MODAL_CHAT: require('../Assets/Icons/chatModal.png'),
   MODAL_REPORT: require('../Assets/Icons/report.png'),
   CLOSE_CIRCLE: require('../Assets/Icons/closeCircle.png'),
+  RADIO_ON: require('../Assets/Icons/radioon.png'),
+  RADIO_OFF: require('../Assets/Icons/RadioONN.png'),
 };
 
 export const IMAGES = {
@@ -85,4 +87,5 @@ export const IMAGES = {
   SUPPORT_PLACEHOLDER: require('../Assets/Images/support.png'),
   SEARH_BG: require('../Assets/Images/searchBg.png'),
   COMMENT_BOX: require('../Assets/Images/commentBox.png'),
+  NETWORK_ERROR: require('../Assets/Images/server_unreach.png'),
 };
