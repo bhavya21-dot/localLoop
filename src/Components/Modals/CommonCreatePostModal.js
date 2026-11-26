@@ -13,12 +13,17 @@ import {
 } from 'react-native';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import ImagePickerModal from './ImagePickerModal';
-import { pickFromCamera, pickFromGallery, ToastMessage } from '../../Helpers';
+import {
+  pickFromCamera,
+  pickFromGallery,
+  ToastMessage,
+} from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const POST_TYPE = {
   free_items: {
@@ -367,6 +372,7 @@ FORM SUBMISSION
             </TouchableWithoutFeedback>
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
+        {visible && !mediaChoiceVisible ? <ModalToastHost /> : null}
       </Modal>
 
       <ImagePickerModal

@@ -451,7 +451,7 @@ NAVIGATION / RENDER ITEMS
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View
         style={[
@@ -481,6 +481,7 @@ NAVIGATION / RENDER ITEMS
           <CommentsSkeleton />
         ) : (
           <FlatList
+            style={styles.commentsList}
             data={commentsList}
             keyExtractor={(item, index) => String(item?.id ?? index)}
             renderItem={renderCommentItem}
@@ -523,7 +524,8 @@ NAVIGATION / RENDER ITEMS
               placeholderTextColor={COLORS.TEXT_SECONDARY}
               style={styles.textInput}
               multiline
-              textAlign="top"
+              scrollEnabled
+              textAlignVertical="top"
               maxLength={500}
             />
             <ImageBackground
@@ -596,6 +598,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.ms(16),
     paddingTop: METRICS.ms(6),
     paddingBottom: METRICS.ms(16),
+  },
+  commentsList: {
+    flex: 1,
   },
   rowDivider: {
     height: 1,

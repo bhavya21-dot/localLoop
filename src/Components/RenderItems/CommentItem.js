@@ -73,7 +73,7 @@ const CommentItem = ({
             >
               <Image
                 source={isLiked ? ICONS.COMMENT_LIKE : ICONS.COMMENT_UNLIKE}
-                resizeMode="cover"
+                resizeMode="contain"
               />
             </TouchableOpacity>
 
@@ -83,7 +83,7 @@ const CommentItem = ({
               hitSlop={HIT_SLOP}
               style={styles.commentActionBtn}
             >
-              <Image source={ICONS.REPLY_ICON} resizeMode="cover" />
+              <Image source={ICONS.REPLY_ICON} resizeMode="contain" />
             </TouchableOpacity>
           </View>
 
@@ -102,6 +102,8 @@ const CommentItem = ({
                   placeholderTextColor={COLORS.TEXT_SECONDARY}
                   style={styles.inlineTextInput}
                   multiline
+                  scrollEnabled
+                  textAlignVertical="top"
                   autoFocus
                   maxLength={500}
                 />

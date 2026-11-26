@@ -8,7 +8,7 @@ import Routes from './Routes';
 import Splash from './Screens/Splash';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from './Helpers';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AutoLogoutProvider, NetworkProvider } from './Components/Providers';
 import { useEffect } from 'react';
 import RNBootSplash from 'react-native-bootsplash';
@@ -16,10 +16,14 @@ import RNBootSplash from 'react-native-bootsplash';
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [isSpashOver, setIsSplashOver] = useState(false);
+  const [isNavigationReady, setIsNavigationReady] = useState(false);
+  const handleSplashFinish = useCallback(() => setIsSplashOver(true), []);
 
   useEffect(() => {
-    if (isSpashOver) RNBootSplash.hide({ fade: true });
-  }, [isSpashOver]);
+    if (isSpashOver && isNavigationReady) {
+      RNBootSplash.hide({ fade: true });
+    }
+  }, [isSpashOver, isNavigationReady]);
 
   return (
     <Provider store={store}>
@@ -31,9 +35,9 @@ function App() {
                 barStyle={isDarkMode ? 'light-content' : 'dark-content'}
               />
               {!isSpashOver ? (
-                <Splash onFinish={() => setIsSplashOver(true)} />
+                <Splash onFinish={handleSplashFinish} />
               ) : (
-                <Routes />
+                <Routes onReady={() => setIsNavigationReady(true)} />
               )}
               <Toast config={toastConfig} />
             </SafeAreaProvider>

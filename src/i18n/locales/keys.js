@@ -142,5 +142,6 @@ export const i18nKeys = {
   },
   TOAST: {
     AGREE: 'toast:agree',
+    NEW_OTP: 'toast:newOTP',
   },
 };

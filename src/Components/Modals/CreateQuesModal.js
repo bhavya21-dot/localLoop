@@ -20,6 +20,7 @@ import { pickFromCamera, pickFromGallery } from '../../Helpers';
 import ImagePickerModal from './ImagePickerModal';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import ModalToastHost from '../Common/ModalToastHost';
 
 /* ----------------------------------------------------------------
 QUESTION EXAMPLES & CONSTANTS
@@ -322,6 +323,7 @@ FORM SUBMISSION
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
 
+        {visible ? <ModalToastHost /> : null}
         <ImagePickerModal
           visible={mediaChoiceVisible}
           onClose={() => setMediaChoiceVisible(false)}

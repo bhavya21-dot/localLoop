@@ -84,7 +84,7 @@ const Splash = ({ onFinish }) => {
     if (updateDone && refreshDone && !isForceUpdate.current) {
       onFinish?.();
     }
-  }, [updateDone, refreshDone]);
+  }, [updateDone, refreshDone, onFinish]);
 
   return <View style={{ flex: 1, backgroundColor: COLORS.BACKGROUND }} />;
 };

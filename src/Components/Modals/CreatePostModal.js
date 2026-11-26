@@ -11,6 +11,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button } from '../Common';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const OPTIONS = [
   {
@@ -88,85 +89,88 @@ const CreatePostModal = ({
   }, [onContinue, selectedOption]);
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback onPress={() => {}}>
-            <View style={styles.sheetContainer}>
-              <View style={styles.headerRow}>
-                <View style={styles.headerSpacer} />
-                <Text style={styles.title}>Create Post</Text>
-                <TouchableOpacity
-                  style={styles.closeButton}
-                  activeOpacity={0.8}
-                  onPress={onClose}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
-                </TouchableOpacity>
-              </View>
+    <>
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={onClose}
+      >
+        <TouchableWithoutFeedback onPress={onClose}>
+          <View style={styles.backdrop}>
+            <TouchableWithoutFeedback onPress={() => {}}>
+              <View style={styles.sheetContainer}>
+                <View style={styles.headerRow}>
+                  <View style={styles.headerSpacer} />
+                  <Text style={styles.title}>Create Post</Text>
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    activeOpacity={0.8}
+                    onPress={onClose}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
+                  </TouchableOpacity>
+                </View>
 
-              <Text style={styles.subtitle}>Pick what you’re posting</Text>
+                <Text style={styles.subtitle}>Pick what you’re posting</Text>
 
-              <View style={styles.grid}>
-                {OPTIONS.map(item => {
-                  const isSelected = item.id === selectedId;
-                  const iconSource = isSelected
-                    ? item.selectedIcon
-                    : item.unselectedIcon;
+                <View style={styles.grid}>
+                  {OPTIONS.map(item => {
+                    const isSelected = item.id === selectedId;
+                    const iconSource = isSelected
+                      ? item.selectedIcon
+                      : item.unselectedIcon;
 
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={[
-                        styles.optionCard,
-                        isSelected
-                          ? styles.optionCardSelected
-                          : styles.optionCardUnselected,
-                      ]}
-                      activeOpacity={0.85}
-                      onPress={() => handleSelectOption(item.id)}
-                    >
-                      <Image
-                        source={iconSource}
-                        resizeMode="contain"
-                        style={styles.optionIcon}
-                      />
-                      <Text
-                        numberOfLines={1}
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
                         style={[
-                          styles.optionLabel,
+                          styles.optionCard,
                           isSelected
-                            ? styles.optionLabelSelected
-                            : styles.optionLabelUnselected,
+                            ? styles.optionCardSelected
+                            : styles.optionCardUnselected,
                         ]}
+                        activeOpacity={0.85}
+                        onPress={() => handleSelectOption(item.id)}
                       >
-                        {item.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                        <Image
+                          source={iconSource}
+                          resizeMode="contain"
+                          style={styles.optionIcon}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.optionLabel,
+                            isSelected
+                              ? styles.optionLabelSelected
+                              : styles.optionLabelUnselected,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
-              <View style={styles.footerContainer}>
-                <Button
-                  title="Continue"
-                  onPress={handleContinue}
-                  disabled={!selectedId}
-                  buttonStyle={styles.continueButton}
-                />
+                <View style={styles.footerContainer}>
+                  <Button
+                    title="Continue"
+                    onPress={handleContinue}
+                    disabled={!selectedId}
+                    buttonStyle={styles.continueButton}
+                  />
+                </View>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+        {visible ? <ModalToastHost /> : null}
+      </Modal>
+    </>
   );
 };
 

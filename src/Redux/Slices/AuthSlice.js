@@ -44,6 +44,7 @@ export const {
   otpRequest,
   otpSuccess,
   otpFailed,
+  clearResend,
   clearSession,
   setVersion,
   setToken,

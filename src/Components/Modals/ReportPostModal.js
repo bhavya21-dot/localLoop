@@ -14,6 +14,7 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const DEFAULT_REPORT_OPTIONS = [
   { id: 1, label: 'Spam or irrelevant content' },
@@ -51,91 +52,94 @@ const ReportPostModal = ({
   };
 
   return (
-    <Modal
-      visible={Boolean(visible)}
-      transparent
-      animationType="slide"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalOverlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+    <>
+      <Modal
+        visible={Boolean(visible)}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={onClose}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-        <View
-          style={[
-            styles.reportSheet,
-            { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
-          ]}
-        >
-          <View style={styles.reportHeader}>
-            <Text style={styles.reportTitle}>Report Post</Text>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={onClose}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={styles.closeCircle}
-            >
-              <Text style={styles.closeFallbackText}>✕</Text>
-            </TouchableOpacity>
-          </View>
-
-          {options.map(opt => {
-            const isSelected = Number(selectedOptionId) === Number(opt.id);
-            return (
-              <TouchableOpacity
-                key={String(opt.id)}
-                activeOpacity={0.75}
-                onPress={() => setSelectedOptionId(opt.id)}
-                style={[
-                  styles.reportOptionRow,
-                  isSelected && styles.reportOptionRowActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.reportOptionText,
-                    isSelected && styles.reportOptionTextActive,
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-                <Image
-                  source={isSelected ? ICONS.RADIO_ON : ICONS.RADIO_OFF}
-                  resizeMode="cover"
-                  style={styles.radioIndicator}
-                />
-              </TouchableOpacity>
-            );
-          })}
-
-          <TextInput
-            value={otherReport}
-            onChangeText={setOtherReport}
-            placeholder={t(i18nKeys.PLACEHOLDERS.REPORT_DETAILS)}
-            placeholderTextColor={COLORS.TEXT_SECONDARY}
-            style={styles.reportInput}
-            multiline
-            maxLength={300}
-          />
-
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleConfirm}
-            disabled={isSubmitting}
+          <View
             style={[
-              styles.reportSubmitBtn,
-              isSubmitting && styles.reportSubmitBtnDisabled,
+              styles.reportSheet,
+              { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
             ]}
           >
-            <Text style={styles.reportSubmitText}>
-              {isSubmitting
-                ? t(i18nKeys.BUTTONS.SUBMITTING)
-                : t(i18nKeys.BUTTONS.SUBMIT_REPORT)}
-            </Text>
-          </TouchableOpacity>
+            <View style={styles.reportHeader}>
+              <Text style={styles.reportTitle}>Report Post</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={onClose}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={styles.closeCircle}
+              >
+                <Text style={styles.closeFallbackText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            {options.map(opt => {
+              const isSelected = Number(selectedOptionId) === Number(opt.id);
+              return (
+                <TouchableOpacity
+                  key={String(opt.id)}
+                  activeOpacity={0.75}
+                  onPress={() => setSelectedOptionId(opt.id)}
+                  style={[
+                    styles.reportOptionRow,
+                    isSelected && styles.reportOptionRowActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.reportOptionText,
+                      isSelected && styles.reportOptionTextActive,
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                  <Image
+                    source={isSelected ? ICONS.RADIO_ON : ICONS.RADIO_OFF}
+                    resizeMode="contain"
+                    style={styles.radioIndicator}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+
+            <TextInput
+              value={otherReport}
+              onChangeText={setOtherReport}
+              placeholder={t(i18nKeys.PLACEHOLDERS.REPORT_DETAILS)}
+              placeholderTextColor={COLORS.TEXT_SECONDARY}
+              style={styles.reportInput}
+              multiline
+              maxLength={300}
+            />
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleConfirm}
+              disabled={isSubmitting}
+              style={[
+                styles.reportSubmitBtn,
+                isSubmitting && styles.reportSubmitBtnDisabled,
+              ]}
+            >
+              <Text style={styles.reportSubmitText}>
+                {isSubmitting
+                  ? t(i18nKeys.BUTTONS.SUBMITTING)
+                  : t(i18nKeys.BUTTONS.SUBMIT_REPORT)}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </Modal>
+        {visible ? <ModalToastHost /> : null}
+      </Modal>
+    </>
   );
 };
 

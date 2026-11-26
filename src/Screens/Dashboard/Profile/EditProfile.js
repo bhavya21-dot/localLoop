@@ -29,7 +29,6 @@ import {
   getProfileRequest,
 } from '../../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../../Components/Modals';
-import { resendOtpRequest } from '../../../Redux/Slices/AuthSlice';
 
 const EditProfile = () => {
   const { t } = useTranslation();
@@ -169,16 +168,10 @@ PHONE NUMBER CHANGE NAVIGATION
 
   const handleChange = () => {
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
-      phone: phoneNumber,
+      phoneNumber,
       countryCode: profileData?.country_code,
       isChange: true,
     });
-    // const formData = new FormData();
-    // formData.append('country_code', profileData?.country_code);
-    // formData.append('phone_number', phoneNumber);
-    // formData.append('step', '1');
-    // dispatch(loginRequest(formData));
-    dispatch(resendOtpRequest());
   };
 
   return (
@@ -204,11 +197,15 @@ PHONE NUMBER CHANGE NAVIGATION
 
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
-            <Image
-              source={imageSource}
-              resizeMode="cover"
-              style={styles.avatarImage}
-            />
+            <View style={styles.avatarClip}>
+              <Image
+                source={imageSource}
+                resizeMode={
+                  profileUri && profileUri !== 'null' ? 'cover' : 'contain'
+                }
+                style={styles.avatarImage}
+              />
+            </View>
             <TouchableOpacity
               style={styles.cameraBadge}
               activeOpacity={0.8}
@@ -316,12 +313,12 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: METRICS.ms(20),
+    marginVertical: METRICS.ms(19),
   },
   avatarWrapper: {
     width: METRICS.s(100),
     height: METRICS.s(100),
-    borderRadius: METRICS.s(50),
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -331,10 +328,18 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4,
   },
+  avatarClip: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 999,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarImage: {
     width: '100%',
     height: '100%',
-    borderRadius: METRICS.s(48),
+    borderRadius: 999,
   },
   cameraBadge: {
     position: 'absolute',

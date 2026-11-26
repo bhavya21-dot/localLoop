@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import React from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const DestructiveModal = ({
   visible,
@@ -20,58 +21,61 @@ const DestructiveModal = ({
   isDestructive = true,
 }) => {
   return (
-    <Modal
-      transparent={true}
-      visible={visible}
-      animationType="fade"
-      onRequestClose={onCancel}
-    >
-      <TouchableOpacity
-        style={styles.modalOverlay}
-        onPress={onCancel}
-        activeOpacity={1}
+    <>
+      <Modal
+        transparent={true}
+        visible={visible}
+        animationType="fade"
+        onRequestClose={onCancel}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.iconCircle}>
-            {icon && (
-              <Image
-                source={icon}
-                resizeMode="contain"
-                style={styles.iconImage}
-              />
-            )}
-          </View>
-          <Text style={styles.titleText}>{title}</Text>
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          onPress={onCancel}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContainer}>
+            <View style={styles.iconCircle}>
+              {icon && (
+                <Image
+                  source={icon}
+                  resizeMode="contain"
+                  style={styles.iconImage}
+                />
+              )}
+            </View>
+            <Text style={styles.titleText}>{title}</Text>
 
-          <View style={styles.buttonRow}>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={onCancel}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.cancelButtonText}>{cancelText}</Text>
-            </TouchableOpacity>
-
-            <View style={styles.verticalDivider} />
-
-            <TouchableOpacity
-              style={styles.button}
-              onPress={onAction}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.actionButtonText,
-                  isDestructive && styles.destructiveText,
-                ]}
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                style={styles.button}
+                onPress={onCancel}
+                activeOpacity={0.7}
               >
-                {actionText}
-              </Text>
-            </TouchableOpacity>
+                <Text style={styles.cancelButtonText}>{cancelText}</Text>
+              </TouchableOpacity>
+
+              <View style={styles.verticalDivider} />
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={onAction}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.actionButtonText,
+                    isDestructive && styles.destructiveText,
+                  ]}
+                >
+                  {actionText}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-      </TouchableOpacity>
-    </Modal>
+        </TouchableOpacity>
+        {visible ? <ModalToastHost /> : null}
+      </Modal>
+    </>
   );
 };
 

@@ -12,6 +12,7 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   GLOBAL,
+  isAxiosNetworkError,
   navigate,
   reduxStorage,
   replace,
@@ -84,8 +85,13 @@ PROFILE FETCHING
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
       } else if (status === CONST.RESPONSES.FAILED) {
-        ToastMessage.error(response?.message, 3000);
+        const networkFailed = isAxiosNetworkError(getProfileRes);
         dispatch(clearProfileState());
+        if (!networkFailed) {
+          ToastMessage.error(response?.message, 3000);
+        } else {
+          ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE, 5000));
+        }
         return;
       }
     };

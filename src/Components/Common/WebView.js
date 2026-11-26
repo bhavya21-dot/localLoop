@@ -5,6 +5,7 @@ import { Typography, METRICS, COLORS } from '../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import ModalToastHost from './ModalToastHost';
 
 const Webview = ({ visible, url, title, onClose }) => {
   const { t } = useTranslation();
@@ -28,6 +29,7 @@ const Webview = ({ visible, url, title, onClose }) => {
 
         <WebView source={{ uri: url }} style={styles.webview} />
       </SafeAreaView>
+      {visible ? <ModalToastHost /> : null}
     </Modal>
   );
 };

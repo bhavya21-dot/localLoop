@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
   const insets = useSafeAreaInsets();
@@ -27,76 +28,79 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
   };
 
   return (
-    <Modal
-      visible={Boolean(visible)}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+    <>
+      <Modal
+        visible={Boolean(visible)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={onClose}
+      >
+        <View style={styles.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-        <View
-          style={[
-            styles.sheetContainer,
-            { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
-          ]}
-        >
-          <View style={styles.closeRow}>
-            <ImageBackground
-              source={ICONS.CLOSE_CIRCLE}
-              resizeMode="cover"
-              style={styles.closeCircle}
-            >
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          <View
+            style={[
+              styles.sheetContainer,
+              { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
+            ]}
+          >
+            <View style={styles.closeRow}>
+              <ImageBackground
+                source={ICONS.CLOSE_CIRCLE}
+                resizeMode="cover"
+                style={styles.closeCircle}
               >
-                <Text style={styles.closeFallbackText}>✕</Text>
-              </TouchableOpacity>
-            </ImageBackground>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={onClose}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={styles.closeFallbackText}>✕</Text>
+                </TouchableOpacity>
+              </ImageBackground>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={handleChat}
+              style={styles.optionRow}
+            >
+              <View style={styles.optionLeft}>
+                <Image
+                  source={ICONS.MODAL_CHAT}
+                  resizeMode="contain"
+                  style={styles.optionIcon}
+                />
+
+                <Text style={styles.optionLabel}>Chat</Text>
+              </View>
+              <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={handleReport}
+              style={styles.optionRow}
+            >
+              <View style={styles.optionLeft}>
+                <Image
+                  source={ICONS.MODAL_REPORT}
+                  resizeMode="contain"
+                  style={styles.optionIcon}
+                />
+
+                <Text style={styles.optionLabel}>Report</Text>
+              </View>
+              <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={handleChat}
-            style={styles.optionRow}
-          >
-            <View style={styles.optionLeft}>
-              <Image
-                source={ICONS.MODAL_CHAT}
-                resizeMode="contain"
-                style={styles.optionIcon}
-              />
-
-              <Text style={styles.optionLabel}>Chat</Text>
-            </View>
-            <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={handleReport}
-            style={styles.optionRow}
-          >
-            <View style={styles.optionLeft}>
-              <Image
-                source={ICONS.MODAL_REPORT}
-                resizeMode="contain"
-                style={styles.optionIcon}
-              />
-
-              <Text style={styles.optionLabel}>Report</Text>
-            </View>
-            <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
-          </TouchableOpacity>
         </View>
-      </View>
-    </Modal>
+        {visible ? <ModalToastHost /> : null}
+      </Modal>
+    </>
   );
 };
 

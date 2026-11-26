@@ -107,6 +107,9 @@ RESEND OTP
       response: action.payload,
     };
   },
+  clearResend: state => {
+    state.resendOtpRes = null;
+  },
 
   /* --------------------------------------------------
 GET DISTRICTS

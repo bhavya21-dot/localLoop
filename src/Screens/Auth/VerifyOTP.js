@@ -23,14 +23,17 @@ import {
   navigate,
   reduxStorage,
   replace,
+  ToastMessage,
 } from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   clearOtpState,
+  clearResend,
   otpRequest,
   resendOtpRequest,
   setToken,
@@ -81,6 +84,13 @@ SCREEN STATE & CODE FIELD HOOKS
     setValue,
   });
 
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(false);
+      setErrorMsg('');
+    }, []),
+  );
+
   /* ----------------------------------------------------------------
 COUNTDOWN & REDUX RESPONSE HANDLING
 ------------------------------------------------------------------- */
@@ -128,9 +138,12 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       if (status === CONST.RESPONSES.SUCCESS) {
         setTimer(RESEND_TIMER_SECONDS);
         setIsResendActive(false);
+        ToastMessage.success(t(i18nKeys.TOAST.NEW_OTP), 3500);
+        dispatch(clearResend());
       } else if (status === CONST.RESPONSES.FAILED) {
         handleFailResponse(response);
         setErrorMsg(response?.message || '');
+        dispatch(clearResend());
       }
     };
     checkResend();

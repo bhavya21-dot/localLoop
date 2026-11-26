@@ -10,6 +10,7 @@ import {
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { useTranslation } from 'react-i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import ModalToastHost from '../Common/ModalToastHost';
 
 const ImagePickerModal = ({
   visible,
@@ -35,55 +36,58 @@ const ImagePickerModal = ({
   };
 
   return (
-    <Modal
-      transparent={true}
-      visible={visible}
-      animationType="fade"
-      onRequestClose={onClose}
-      onDismiss={runPending}
-    >
-      <TouchableOpacity
-        style={styles.overlay}
-        activeOpacity={1}
-        onPress={onClose}
+    <>
+      <Modal
+        transparent={true}
+        visible={visible}
+        animationType="fade"
+        onRequestClose={onClose}
+        onDismiss={runPending}
       >
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>
-            {t(i18nKeys.MODALS.CHOOSE_PHOTO)}
-          </Text>
-
-          <TouchableOpacity
-            style={styles.optionButton}
-            activeOpacity={0.8}
-            onPress={() => runAfterClose(onCameraPress)}
-          >
-            <Text style={styles.optionText}>
-              {t(i18nKeys.MODALS.TAKE_PHOTO)}
+        <TouchableOpacity
+          style={styles.overlay}
+          activeOpacity={1}
+          onPress={onClose}
+        >
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>
+              {t(i18nKeys.MODALS.CHOOSE_PHOTO)}
             </Text>
-          </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.optionButton}
-            activeOpacity={0.8}
-            onPress={() => runAfterClose(onGalleryPress)}
-          >
-            <Text style={styles.optionText}>
-              {t(i18nKeys.MODALS.TAKE_GALLERY)}
-            </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.optionButton}
+              activeOpacity={0.8}
+              onPress={() => runAfterClose(onCameraPress)}
+            >
+              <Text style={styles.optionText}>
+                {t(i18nKeys.MODALS.TAKE_PHOTO)}
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.optionButton, styles.cancelButton]}
-            activeOpacity={0.8}
-            onPress={onClose}
-          >
-            <Text style={[styles.optionText, styles.cancelText]}>
-              {t(i18nKeys.BUTTONS.CANCEL)}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    </Modal>
+            <TouchableOpacity
+              style={styles.optionButton}
+              activeOpacity={0.8}
+              onPress={() => runAfterClose(onGalleryPress)}
+            >
+              <Text style={styles.optionText}>
+                {t(i18nKeys.MODALS.TAKE_GALLERY)}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.optionButton, styles.cancelButton]}
+              activeOpacity={0.8}
+              onPress={onClose}
+            >
+              <Text style={[styles.optionText, styles.cancelText]}>
+                {t(i18nKeys.BUTTONS.CANCEL)}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+        {visible ? <ModalToastHost /> : null}
+      </Modal>
+    </>
   );
 };
 

@@ -140,6 +140,7 @@
     "takeGallery": "Choose From Gallery"
   },
   "toast": {
-    "agree": "Please accept the Terms and Conditions and Privacy Policy to continue."
+    "agree": "Please accept the Terms and Conditions and Privacy Policy to continue.",
+    "newOTP": "A new verification code has been sent to your mobile number."
   }
 }

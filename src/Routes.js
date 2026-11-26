@@ -1,4 +1,4 @@
-import { ImageBackground, StyleSheet } from 'react-native';
+import { ImageBackground, Platform, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -34,6 +34,7 @@ const AuthStack = ({ startAt, profileParams }) => (
   <Stack.Navigator
     screenOptions={{
       headerShown: false,
+      animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
       contentStyle: { backgroundColor: 'transparent' },
     }}
     initialRouteName={startAt}
@@ -68,7 +69,7 @@ const NavigationTheme = {
   colors: { ...DefaultTheme.colors, background: 'transparent' },
 };
 
-const Routes = () => {
+const Routes = ({ onReady }) => {
   const [authToken, setAuthToken] = useState(null);
   const [initialRoute, setInitialRoute] = useState(null);
   const dispatch = useDispatch();
@@ -99,11 +100,16 @@ const Routes = () => {
       style={styles.container}
       resizeMode="cover"
     >
-      <NavigationContainer ref={navigationRef} theme={NavigationTheme}>
+      <NavigationContainer
+        ref={navigationRef}
+        theme={NavigationTheme}
+        onReady={onReady}
+      >
         <Root.Navigator
           initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
+            animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
             contentStyle: { backgroundColor: 'transparent' },
           }}
         >

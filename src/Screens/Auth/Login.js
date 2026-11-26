@@ -20,6 +20,7 @@ import { navigate, ToastMessage, validatePhone } from '../../Helpers';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginRequest } from '../../Redux/Slices/AuthSlice';
+import ModalToastHost from '../../Components/Common/ModalToastHost';
 
 const Login = () => {
   const { t } = useTranslation();
@@ -302,6 +303,7 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
             </View>
             <WebView source={{ uri: webViewUrl }} style={styles.webview} />
           </SafeAreaView>
+          {modalVisible ? <ModalToastHost /> : null}
         </Modal>
       </SafeAreaView>
     </TouchableWithoutFeedback>
