@@ -21,6 +21,7 @@ export const CONST = {
       TERMS: 'terms',
       PRIVACY_POLICY: 'privacyPolicy',
       NOTIFICATIONS: 'notifications',
+      MY_POSTS: 'myPosts',
     },
     MAIN: 'Main',
     AUTHENTICATION: 'Auth',

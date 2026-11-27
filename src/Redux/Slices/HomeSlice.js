@@ -24,6 +24,7 @@ export const {
   getPostCommentReq,
   likePostSuccess,
   likePostFailed,
+  clearLikePostRes,
   getPostRequest,
   getPostsFailed,
   getPostSuccess,

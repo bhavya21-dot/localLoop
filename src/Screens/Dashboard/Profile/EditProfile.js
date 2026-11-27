@@ -18,7 +18,7 @@ import {
 } from '../../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../../Config';
-import { Input, Button } from '../../../Components/Common';
+import { Input, Button, TitleHeader } from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
@@ -176,24 +176,7 @@ PHONE NUMBER CHANGE NAVIGATION
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={goBack}
-            activeOpacity={0.8}
-          >
-            <Image
-              source={ICONS.BACK_BLACK}
-              resizeMode="contain"
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>
-            {t(i18nKeys.HEADERS.EDIT_PROFILE)}
-          </Text>
-          <View style={{ width: METRICS.s(24) }} />
-        </View>
-
+        <TitleHeader title={t(i18nKeys.HEADERS.EDIT_PROFILE)} />
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
             <View style={styles.avatarClip}>
@@ -289,26 +272,6 @@ const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
     paddingHorizontal: METRICS.ms(24),
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: METRICS.ms(10),
-  },
-  backButton: {
-    width: METRICS.s(20),
-    height: METRICS.s(20),
-    justifyContent: 'center',
-    marginLeft: METRICS.ms(-6),
-  },
-  backIcon: {
-    width: '100%',
-    height: '100%',
-  },
-  headerTitle: {
-    fontSize: Typography.fontSizes.fs18,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   avatarSection: {
     alignItems: 'center',

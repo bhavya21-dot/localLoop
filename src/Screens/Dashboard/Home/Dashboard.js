@@ -9,11 +9,13 @@ import {
   View,
 } from 'react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { getProfileRequest } from '../../../Redux/Slices/ProfileSlice';
 import {
+  clearLikePostRes,
   clearDeletePostRes,
   clearPostsRes,
   deletePostReq,
@@ -34,6 +36,7 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
+  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const { masterDetails } = useSelector(state => state.auth);
@@ -50,7 +53,7 @@ const Dashboard = () => {
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
-  console.log('Selected Post: ', selectedMorePost);
+  //console.log('Selected Post: ', selectedMorePost);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -100,9 +103,14 @@ DERIVED DATA
 REDUX RESPONSE HANDLING
 -------------------------------------------------------------------*/
 
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(getPostRequest());
+    }, [dispatch]),
+  );
+
   useEffect(() => {
     dispatch(getProfileRequest());
-    dispatch(getPostRequest());
   }, [dispatch]);
 
   // Fetch Posts
@@ -128,24 +136,25 @@ REDUX RESPONSE HANDLING
         ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
       }
     }
-  }, [posts, dispatch, t]);
+  }, [posts, dispatch]);
 
   // Like Post
 
   useEffect(() => {
-    if (!likeRes) return;
+    if (!isFocused || !likeRes) return;
 
     const { status } = likeRes;
 
     if (status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      dispatch(clearLikePostRes());
     }
-  }, [likeRes, t]);
+  }, [dispatch, isFocused, likeRes]);
 
   // Delete Post
 
   useEffect(() => {
-    if (!deletePostRes) return;
+    if (!isFocused || !deletePostRes) return;
 
     const { status, response } = deletePostRes;
     console.log('Response: ', response);
@@ -158,7 +167,7 @@ REDUX RESPONSE HANDLING
       ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
       dispatch(clearDeletePostRes());
     }
-  }, [deletePostRes, dispatch]);
+  }, [deletePostRes, dispatch, isFocused]);
 
   // Report Post
 

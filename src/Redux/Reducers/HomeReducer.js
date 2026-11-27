@@ -43,6 +43,9 @@ LIKE/DISLIKE POSTS
       response: action.payload,
     };
   },
+  clearLikePostRes: state => {
+    state.likeRes = null;
+  },
 
   /* --------------------------------------------------
   GET SEARCH RESULTS (HOME)

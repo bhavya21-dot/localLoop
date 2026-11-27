@@ -18,6 +18,7 @@ import {
   Terms,
   PrivacyPolicy,
   Notifications,
+  MyPosts,
 } from './Screens/Dashboard/Profile';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
@@ -109,7 +110,8 @@ const Routes = ({ onReady }) => {
           initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
-            animation: Platform.OS === 'android' ? 'slide_from_right' : 'default',
+            animation:
+              Platform.OS === 'android' ? 'slide_from_right' : 'default',
             contentStyle: { backgroundColor: 'transparent' },
           }}
         >
@@ -157,6 +159,10 @@ const Routes = ({ onReady }) => {
           <Root.Screen
             name={CONST.SCREENS.DASHBOARD.COMMENTS}
             component={Comments}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.MY_POSTS}
+            component={MyPosts}
           />
           <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>

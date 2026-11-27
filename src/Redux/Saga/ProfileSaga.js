@@ -36,7 +36,14 @@ const getProfileSaga = function* getProfileWorkerSaga() {
       yield put(getProfileFailed(response));
     }
   } catch (error) {
-    yield put(getProfileFailed({ message: error?.message }));
+    const errorData = error?.response?.data;
+    yield put(
+      getProfileFailed({
+        ...(errorData && typeof errorData === 'object' ? errorData : {}),
+        status: error?.response?.status ?? errorData?.status,
+        message: errorData?.message ?? error?.message,
+      }),
+    );
   }
 };
 

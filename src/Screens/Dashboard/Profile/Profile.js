@@ -51,7 +51,7 @@ const Profile = () => {
   // Screen States
   const [profileData, setProfileData] = useState(null);
   const [updatingNotification, setUpdatingNotification] = useState(false);
-  console.log('Profile Data: ', profileData);
+  //console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource =
@@ -84,12 +84,16 @@ PROFILE FETCHING
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
       } else if (status === CONST.RESPONSES.FAILED) {
-        const networkFailed = isAxiosNetworkError(getProfileRes);
+        const networkFailed = isAxiosNetworkError(
+          getProfileRes?.error ?? getProfileRes,
+        );
         dispatch(clearProfileState());
-        if (!networkFailed) {
+        if (Number(response?.status) === 401) {
+          return;
+        } else if (!networkFailed) {
           ToastMessage.error(response?.message, 3000);
         } else {
-          ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE, 5000));
+          ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 5000);
         }
         return;
       }
@@ -202,7 +206,7 @@ MODAL VISIBILITY & PROFILE ITEMS
       title: t(i18nKeys.LABELS.MY_POSTS),
       icon: ICONS.MY_POSTS,
       onPress: () => {
-        navigate('Placeholder');
+        navigate(CONST.SCREENS.PROFILE.MY_POSTS);
       },
     },
     {

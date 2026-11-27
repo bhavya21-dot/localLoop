@@ -13,6 +13,7 @@ import { goBack, ToastMessage } from '../../../Helpers';
 import { ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { t } from 'i18next';
+import { TitleHeader } from '../../../Components/Common';
 
 const SUPPORT_PHONE = '+11234567890';
 const SUPPORT_EMAIL = 'support@localloop.com';
@@ -49,23 +50,7 @@ const HelpAndSupport = () => {
   };
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <View style={styles.headerRow}>
-        <TouchableOpacity
-          style={styles.backButton}
-          activeOpacity={0.8}
-          onPress={goBack}
-        >
-          <Image
-            source={ICONS.BACK_BLACK}
-            resizeMode="contain"
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {t(i18nKeys.HEADERS.HELP_SUPPORT)}
-        </Text>
-        <View style={{ width: METRICS.s(16) }} />
-      </View>
+      <TitleHeader title={t(i18nKeys.HEADERS.HELP_SUPPORT)} />
 
       <View style={styles.scrollContent}>
         <View style={styles.illustrationContainer}>
@@ -140,28 +125,6 @@ const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
     paddingHorizontal: METRICS.ms(20),
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: METRICS.ms(10),
-    marginBottom: METRICS.ms(10),
-  },
-  backButton: {
-    width: METRICS.s(20),
-    height: METRICS.s(20),
-    justifyContent: 'center',
-    marginLeft: METRICS.ms(-6),
-  },
-  backIcon: {
-    width: '100%',
-    height: '100%',
-  },
-  headerTitle: {
-    fontSize: Typography.fontSizes.fs18,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.TEXT_DARK,
   },
   scrollContent: {
     alignItems: 'center',
