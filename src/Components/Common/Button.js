@@ -3,12 +3,12 @@ import {
   Text,
   View,
   TouchableOpacity,
-  ActivityIndicator,
   ImageBackground,
 } from 'react-native';
 import React from 'react';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { IMAGES } from '../../Config';
+import Loader from './Loader';
 
 const Button = ({
   title,
@@ -36,7 +36,7 @@ const Button = ({
       >
         {loading ? (
           <View style={styles.buttonRow}>
-            <ActivityIndicator size="small" color={COLORS.WHITE} />
+            <Loader color={COLORS.WHITE} />
             <Text style={styles.buttonText}>{title}</Text>
           </View>
         ) : (

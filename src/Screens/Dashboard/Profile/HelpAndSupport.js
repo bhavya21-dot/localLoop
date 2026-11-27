@@ -9,7 +9,7 @@ import {
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
-import { goBack, ToastMessage } from '../../../Helpers';
+import { ToastMessage } from '../../../Helpers';
 import { ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { t } from 'i18next';

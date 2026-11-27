@@ -6,3 +6,4 @@ export { default as DropdownInput } from './DropdownInput';
 export { default as TabBar } from './TabBar';
 export { default as CommentsSkeleton } from './CommentSkeleton';
 export { default as TitleHeader } from './TitleHeader';
+export { default as Loader } from './Loader';

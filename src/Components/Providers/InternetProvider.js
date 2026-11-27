@@ -1,10 +1,4 @@
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -18,6 +12,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { COLORS, METRICS } from '../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { Loader } from '../Common';
 
 /* ----------------------------------------------------------------
 CONTEXT & CONSTANTS
@@ -266,7 +261,7 @@ const InternetScreen = ({ onRetry }) => {
           disabled={isChecking}
         >
           {isChecking ? (
-            <ActivityIndicator color={COLORS.WHITE} size="small" />
+            <Loader color={COLORS.WHITE} />
           ) : (
             <Text style={styles.retryText}>{t(i18nKeys.BUTTONS.RETRY)}</Text>
           )}

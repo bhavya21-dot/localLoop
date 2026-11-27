@@ -27,9 +27,9 @@ import {
   deletePostReq,
 } from '../Slices/HomeSlice';
 
-const getPostSaga = function* getPostsWorkerSaga() {
+const getPostSaga = function* getPostsWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.getPosts);
+    const response = yield call(ApiService.getPosts, payload);
     if (response && response?.data) {
       yield put(getPostSuccess(response?.data));
     } else {

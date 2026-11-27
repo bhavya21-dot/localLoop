@@ -78,11 +78,11 @@ export const API = {
   VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
-  GET_MY_POSTS: '/post/getMyPosts?page=1',
+  GET_MY_POSTS: '/post/getMyPosts',
 
   // Post
   CREATE_POST: '/post/createPost',
-  GET_POSTS: '/post/getAllPosts?page=1',
+  GET_POSTS: '/post/getAllPosts',
   LIKE_DISLIKE_POSTS: '/post/likeDislikePost',
   GET_SEARCH_RESULTS: '/post/searchPost',
   GET_POST_COMMENT: '/post/getAllPostComments',
@@ -317,9 +317,10 @@ export const ApiService = {
         throw error;
       });
   },
-  getMyPosts() {
+  getMyPosts(data) {
     return apiClient
       .get(API.GET_MY_POSTS, {
+        params: data,
         headers: {
           Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,
@@ -354,9 +355,10 @@ export const ApiService = {
         throw error;
       });
   },
-  getPosts() {
+  getPosts(data) {
     return apiClient
       .get(API.GET_POSTS, {
+        params: data,
         headers: {
           Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,

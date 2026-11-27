@@ -251,7 +251,7 @@ const PostCard = ({
               }}
               resizeMode={FastImage.resizeMode.cover}
               style={styles.thumbImage}
-              //onError={handleThumbError}
+              onError={handleThumbError}
             />
             {extraMediaCount > 0 ? (
               <View style={[styles.moreMediaOverlay, StyleSheet.absoluteFill]}>

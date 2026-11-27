@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   ImageBackground,
@@ -30,6 +29,7 @@ import {
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
+import { Loader } from '../../../Components/Common';
 
 const Search = ({ navigation }) => {
   const dispatch = useDispatch();
@@ -349,7 +349,7 @@ const Search = ({ navigation }) => {
 
         {isSearching ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+            <Loader />
           </View>
         ) : (
           <FlatList
@@ -367,7 +367,7 @@ const Search = ({ navigation }) => {
             ListFooterComponent={
               isLoadingMore ? (
                 <View style={styles.footerLoader}>
-                  <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+                  <Loader />
                 </View>
               ) : null
             }

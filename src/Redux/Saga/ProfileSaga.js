@@ -136,9 +136,9 @@ const createPostSaga = function* createPostWorkerSaga({ payload }) {
   }
 };
 
-const getUserPostSaga = function* getUserPostWorkerSaga() {
+const getUserPostSaga = function* getUserPostWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.getMyPosts);
+    const response = yield call(ApiService.getMyPosts, payload);
     if (response && response?.data) {
       yield put(getUserPostSuccess(response?.data));
     } else {

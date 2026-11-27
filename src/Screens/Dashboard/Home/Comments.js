@@ -7,7 +7,6 @@ import React, {
 } from 'react';
 import {
   ImageBackground,
-  ActivityIndicator,
   FlatList,
   Image,
   Keyboard,
@@ -22,7 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { t } from 'i18next';
-import { CommentsSkeleton } from '../../../Components/Common';
+import { CommentsSkeleton, Loader } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -83,6 +82,7 @@ const Comments = ({ route, navigation }) => {
   const [commentsList, setCommentsList] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
@@ -101,6 +101,7 @@ const Comments = ({ route, navigation }) => {
   const handledCommentRes = useRef(commentRes);
   const fetchedPostIdRef = useRef(null);
   const handledLikeRes = useRef(likeCommentRes);
+  const onEndReachedCalledDuringMomentum = useRef(true);
 
   const commentsListRef = useRef(commentsList);
   commentsListRef.current = commentsList;
@@ -126,6 +127,11 @@ FETCH COMMENTS / PAGINATION
   useLayoutEffect(() => {
     const cached = postId != null ? commentsCache.get(String(postId)) : null;
     const cachedList = cached?.list ?? [];
+    const cachedTotal = cached?.total ?? 0;
+    const cachedHasMore =
+      cached?.hasMore ??
+      (cachedList.length > 0 &&
+        (cachedTotal === 0 || cachedList.length < cachedTotal));
     const cachedLikes = {};
     cachedList.forEach(c => {
       if (c?.id != null) cachedLikes[c.id] = Boolean(c?.is_liked);
@@ -133,13 +139,15 @@ FETCH COMMENTS / PAGINATION
 
     setCommentsList(cachedList);
     setCurrentPage(cached?.page ?? 1);
-    setTotalCount(cached?.total ?? 0);
+    setTotalCount(cachedTotal);
+    setHasMorePages(cachedHasMore);
     setLikedIds(cachedLikes);
     setLastLikedId(null);
     setReplyingTo(null);
     setReplyText('');
     setIsLoading(cachedList.length === 0);
     setIsLoadingMore(false);
+    onEndReachedCalledDuringMomentum.current = true;
 
     if (!postId) {
       fetchedPostIdRef.current = null;
@@ -179,24 +187,42 @@ REDUX RESPONSE HANDLING
     }
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      const incomingList = payload?.list ?? [];
-      const resPage = Number(payload?.current_page ?? 1);
-      const resTotal = Number(payload?.total_count ?? incomingList.length);
+      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
+      const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
+      const resTotal = Number(
+        payload?.total_count ?? payload?.total ?? incomingList.length,
+      );
 
-      const nextList =
-        resPage === 1
-          ? incomingList
-          : [...commentsListRef.current, ...incomingList];
+      let nextList = incomingList;
+      if (resPage > 1) {
+        const existingIds = new Set(
+          commentsListRef.current
+            .filter(item => item?.id != null)
+            .map(item => String(item.id)),
+        );
+        const uniqueNewComments = incomingList.filter(
+          item => item?.id == null || !existingIds.has(String(item.id)),
+        );
+        nextList = [...commentsListRef.current, ...uniqueNewComments];
+      }
+
+      const nextHasMore =
+        incomingList.length > 0 &&
+        (resTotal <= 0 || nextList.length < resTotal);
+
       setCommentsList(nextList);
+      setCurrentPage(resPage);
+      setTotalCount(resTotal);
+      setHasMorePages(nextHasMore);
+
       if (postId != null) {
         commentsCache.set(String(postId), {
           list: nextList,
           page: resPage,
           total: resTotal,
+          hasMore: nextHasMore,
         });
       }
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
 
       const initialLikes = {};
       incomingList.forEach(c => {
@@ -217,19 +243,24 @@ REDUX RESPONSE HANDLING
   }, [commentRes, postId]);
 
   const handleLoadMore = useCallback(() => {
+    if (onEndReachedCalledDuringMomentum.current) return;
     if (
       isLoading ||
       isLoadingMore ||
+      !hasMorePages ||
       commentsList.length === 0 ||
-      commentsList.length >= totalCount
+      (totalCount > 0 && commentsList.length >= totalCount)
     ) {
       return;
     }
+
+    onEndReachedCalledDuringMomentum.current = true;
     fetchCommentsPage(currentPage + 1);
   }, [
     commentsList.length,
     currentPage,
     fetchCommentsPage,
+    hasMorePages,
     isLoading,
     isLoadingMore,
     totalCount,
@@ -297,7 +328,6 @@ REPLY & ADD A COMMENT
   }, []);
 
   const handlePickReplyMedia = useCallback(() => {
-    // Wire your existing image picker here and append selected files to setAttachedMediaFiles
     console.log('Pick media for reply');
   }, []);
 
@@ -486,6 +516,9 @@ NAVIGATION / RENDER ITEMS
             renderItem={renderCommentItem}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            onMomentumScrollBegin={() => {
+              onEndReachedCalledDuringMomentum.current = false;
+            }}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.3}
             contentContainerStyle={styles.listContent}
@@ -493,7 +526,7 @@ NAVIGATION / RENDER ITEMS
             ListFooterComponent={
               isLoadingMore ? (
                 <View style={styles.footerLoader}>
-                  <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+                  <Loader />
                 </View>
               ) : null
             }

@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   RefreshControl,
@@ -33,6 +32,7 @@ import {
 } from '../../../Components/Modals';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
+import { Loader } from '../../../Components/Common';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
@@ -60,6 +60,11 @@ const Dashboard = () => {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
+
+  // Page Tracking
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   /* ----------------------------------------------------------------
 DERIVED DATA
@@ -105,6 +110,7 @@ REDUX RESPONSE HANDLING
 
   useFocusEffect(
     useCallback(() => {
+      setCurrentPage(1);
       dispatch(getPostRequest());
     }, [dispatch]),
   );
@@ -122,15 +128,49 @@ REDUX RESPONSE HANDLING
 
     if (status === CONST.RESPONSES.SUCCESS) {
       const payload = response?.data ?? response;
-      setPostData(payload);
+      const resPage = Number(payload?.current_page ?? 1);
+      const incomingPosts = Array.isArray(payload?.posts) ? payload.posts : [];
+      const incomingPinned = Array.isArray(payload?.pinned_posts)
+        ? payload.pinned_posts
+        : [];
+      const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
+
+      setPostData(prev => {
+        if (resPage <= 1 || !prev) {
+          return {
+            ...payload,
+            pinned_posts: incomingPinned,
+            posts: incomingPosts,
+          };
+        }
+
+        const existingIds = new Set(
+          (prev.posts ?? []).map(item => String(item?.id)),
+        );
+        const uniqueNewPosts = incomingPosts.filter(
+          item => !existingIds.has(String(item?.id)),
+        );
+
+        return {
+          ...prev,
+          ...payload,
+          pinned_posts: prev.pinned_posts ?? incomingPinned,
+          posts: [...(prev.posts ?? []), ...uniqueNewPosts],
+        };
+      });
+
+      setCurrentPage(resPage);
+      setTotalCount(resTotal);
       setIsNetworkError(false);
       setRefreshing(false);
       setIsInitialLoading(false);
+      setIsLoadingMore(false);
     } else if (status === CONST.RESPONSES.FAILED) {
       const networkFailed = isAxiosNetworkError(posts);
       setIsNetworkError(networkFailed);
       setRefreshing(false);
       setIsInitialLoading(false);
+      setIsLoadingMore(false);
       dispatch(clearPostsRes());
       if (!networkFailed) {
         ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
@@ -196,6 +236,34 @@ REDUX RESPONSE HANDLING
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 -------------------------------------------------------------------*/
 
+  const regularPostsCount = Array.isArray(postData?.posts)
+    ? postData.posts.length
+    : 0;
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      isInitialLoading ||
+      refreshing ||
+      isLoadingMore ||
+      regularPostsCount === 0 ||
+      (totalCount > 0 && regularPostsCount >= totalCount)
+    ) {
+      return;
+    }
+
+    const nextPage = currentPage + 1;
+    setIsLoadingMore(true);
+    dispatch(getPostRequest({ page: String(nextPage) }));
+  }, [
+    currentPage,
+    dispatch,
+    isInitialLoading,
+    isLoadingMore,
+    refreshing,
+    regularPostsCount,
+    totalCount,
+  ]);
+
   const handleLikePress = post => {
     const wasLiked = Number(post?.is_liked) === 1;
 
@@ -229,7 +297,8 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setIsNetworkError(false);
-    dispatch(getPostRequest());
+    setCurrentPage(1);
+    dispatch(getPostRequest({ page: '1' }));
   }, [dispatch]);
 
   const handleMorePress = useCallback(post => {
@@ -347,7 +416,7 @@ NAVIGATION HANDLING
 
       {isInitialLoading && feedItems.length === 0 ? (
         <View style={styles.emptyState}>
-          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Loader size="large" />
         </View>
       ) : (
         <FlatList
@@ -355,6 +424,8 @@ NAVIGATION HANDLING
           keyExtractor={(item, index) => String(item?.id ?? index)}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -409,6 +480,13 @@ NAVIGATION HANDLING
                   </Text>
                 </View>
               )
+            ) : null
+          }
+          ListFooterComponent={
+            isLoadingMore ? (
+              <View style={styles.footerLoader}>
+                <Loader />
+              </View>
             ) : null
           }
         />

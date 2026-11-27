@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   View,
@@ -8,12 +7,12 @@ import {
   FlatList,
   RefreshControl,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { TitleHeader } from '../../../Components/Common';
+import { Loader, TitleHeader } from '../../../Components/Common';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -31,6 +30,7 @@ import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 const MyPosts = () => {
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
+
   const { userPostRes, getProfileRes } = useSelector(state => state.profile);
   const { likeRes, deletePostRes } = useSelector(state => state.home);
   const { masterDetails } = useSelector(state => state.auth);
@@ -44,18 +44,41 @@ const MyPosts = () => {
   const [selectedMorePost, setSelectedMorePost] = useState(null);
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
+  // Page Tracking
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const onEndReachedCalledDuringMomentum = useRef(true);
+  const postsDataRef = useRef(postsData);
+  postsDataRef.current = postsData;
+
+  /* ----------------------------------------------------------------
+DERIVED DATA
+-------------------------------------------------------------------*/
+
   const districtCode =
     getProfileRes?.response?.data?.districts?.[0]?.district_code ??
     getProfileRes?.response?.districts?.[0]?.district_code ??
     postsData?.[0]?.districts?.[0]?.district_code ??
     '-';
 
+  /* ----------------------------------------------------------------
+REDUX RESPONSE HANDLING
+------------------------------------------------------------------- */
+
   useFocusEffect(
     useCallback(() => {
+      onEndReachedCalledDuringMomentum.current = true;
+      setCurrentPage(1);
       dispatch(clearDeletePostRes());
-      dispatch(getUserPostReq());
+      dispatch(getUserPostReq({ page: '1' }));
     }, [dispatch]),
   );
+
+  // Fetch User Posts
 
   useEffect(() => {
     if (!userPostRes) return;
@@ -63,22 +86,113 @@ const MyPosts = () => {
     const { status, response } = userPostRes;
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      const list = response?.list ?? response?.data?.list;
-      setPostsData(Array.isArray(list) ? list : []);
+      const payload = response?.data ?? response;
+      const incomingList = Array.isArray(payload?.list)
+        ? payload.list
+        : Array.isArray(payload?.posts)
+        ? payload.posts
+        : [];
+      const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
+      const resTotal = Number(
+        payload?.total_count ?? payload?.total ?? payload?.total_posts ?? 0,
+      );
+
+      let nextList = incomingList;
+      if (resPage > 1) {
+        const existingIds = new Set(
+          (postsDataRef.current ?? [])
+            .filter(item => item?.id != null)
+            .map(item => String(item.id)),
+        );
+        const uniqueNewPosts = incomingList.filter(
+          item => item?.id == null || !existingIds.has(String(item.id)),
+        );
+        nextList = [...(postsDataRef.current ?? []), ...uniqueNewPosts];
+      }
+
+      const nextHasMore =
+        incomingList.length > 0 &&
+        (resTotal <= 0 || nextList.length < resTotal);
+
+      setPostsData(nextList);
+      setCurrentPage(resPage);
+      setTotalCount(resTotal);
+      setHasMorePages(nextHasMore);
       setIsNetworkError(false);
       setIsInitialLoading(false);
       setRefreshing(false);
+      setIsLoadingMore(false);
     } else if (status === CONST.RESPONSES.FAILED) {
       const isUnauthorized = Number(response?.status) === 401;
       const networkFailed = isAxiosNetworkError(response);
       setIsNetworkError(networkFailed);
       setIsInitialLoading(false);
       setRefreshing(false);
+      setIsLoadingMore(false);
       if (!isUnauthorized && !networkFailed) {
         ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
       }
     }
   }, [userPostRes]);
+
+  // Like Post
+
+  useEffect(() => {
+    if (!isFocused || !likeRes) return;
+
+    if (likeRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      dispatch(clearLikePostRes());
+    }
+  }, [dispatch, isFocused, likeRes]);
+
+  // Delete Post
+
+  useEffect(() => {
+    if (!isFocused || !deletePostRes) return;
+
+    if (deletePostRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
+      dispatch(clearDeletePostRes());
+      setCurrentPage(1);
+      dispatch(getUserPostReq({ page: '1' }));
+    } else if (deletePostRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
+      dispatch(clearDeletePostRes());
+    }
+  }, [deletePostRes, dispatch, isFocused]);
+
+  /* ----------------------------------------------------------------
+FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
+------------------------------------------------------------------- */
+
+  const handleLoadMore = useCallback(() => {
+    if (onEndReachedCalledDuringMomentum.current) return;
+    if (
+      isInitialLoading ||
+      refreshing ||
+      isLoadingMore ||
+      !hasMorePages ||
+      postsData.length === 0 ||
+      (totalCount > 0 && postsData.length >= totalCount)
+    ) {
+      return;
+    }
+
+    const nextPage = currentPage + 1;
+    onEndReachedCalledDuringMomentum.current = true;
+    setIsLoadingMore(true);
+    dispatch(getUserPostReq({ page: String(nextPage) }));
+  }, [
+    currentPage,
+    dispatch,
+    hasMorePages,
+    isInitialLoading,
+    isLoadingMore,
+    postsData.length,
+    refreshing,
+    totalCount,
+  ]);
 
   const handleLikePress = useCallback(
     post => {
@@ -106,42 +220,20 @@ const MyPosts = () => {
     [dispatch],
   );
 
-  useEffect(() => {
-    if (!isFocused || !likeRes) return;
-
-    if (likeRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      dispatch(clearLikePostRes());
-    }
-  }, [dispatch, isFocused, likeRes]);
-
-  useEffect(() => {
-    if (!isFocused || !deletePostRes) return;
-
-    if (deletePostRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
-      dispatch(clearDeletePostRes());
-      dispatch(getUserPostReq());
-    } else if (deletePostRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
-      dispatch(clearDeletePostRes());
-    }
-  }, [deletePostRes, dispatch, isFocused]);
-
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setIsNetworkError(false);
-    dispatch(getUserPostReq());
+    setCurrentPage(1);
+    onEndReachedCalledDuringMomentum.current = true;
+    dispatch(getUserPostReq({ page: '1' }));
   }, [dispatch]);
-
-  const handleCommentPress = useCallback(post => {
-    navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
-      id: post?.id,
-    });
-  }, []);
 
   const handleMorePress = useCallback(post => {
     setSelectedMorePost(post);
+  }, []);
+
+  const handleCloseMoreModal = useCallback(() => {
+    setSelectedMorePost(null);
   }, []);
 
   const handleDeleteFromMore = useCallback(post => {
@@ -150,15 +242,24 @@ const MyPosts = () => {
     setSelectedMorePost(null);
   }, []);
 
-  const handleDeletePost = useCallback(id => {
-    if (id == null) return;
-    dispatch(deletePostReq({ post_id: id }));
-    setDeleteModalVisible(false);
-    setDeleteTargetPost(null);
-  }, [dispatch]);
+  const handleDeletePost = useCallback(
+    id => {
+      if (id == null) return;
+      dispatch(deletePostReq({ post_id: id }));
+      setDeleteModalVisible(false);
+      setDeleteTargetPost(null);
+    },
+    [dispatch],
+  );
 
-  const handleClose = useCallback(() => {
-    setSelectedMorePost(null);
+  /* ----------------------------------------------------------------
+NAVIGATION HANDLING
+------------------------------------------------------------------- */
+
+  const handleCommentPress = useCallback(post => {
+    navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
+      id: post?.id,
+    });
   }, []);
 
   return (
@@ -168,7 +269,7 @@ const MyPosts = () => {
       </View>
       {isInitialLoading && postsData.length === 0 ? (
         <View style={styles.emptyState}>
-          <ActivityIndicator size="large" color={COLORS.PRIMARY} />
+          <Loader size="large" />
         </View>
       ) : (
         <FlatList
@@ -177,6 +278,11 @@ const MyPosts = () => {
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           keyExtractor={(item, index) => String(item.id ?? index)}
+          onMomentumScrollBegin={() => {
+            onEndReachedCalledDuringMomentum.current = false;
+          }}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -196,6 +302,13 @@ const MyPosts = () => {
               onMorePress={handleMorePress}
             />
           )}
+          ListFooterComponent={
+            isLoadingMore ? (
+              <View style={styles.footerLoader}>
+                <Loader />
+              </View>
+            ) : null
+          }
           ListEmptyComponent={
             !refreshing ? (
               isNetworkError ? (
@@ -234,7 +347,7 @@ const MyPosts = () => {
       )}
       <MoreModal
         visible={Boolean(selectedMorePost)}
-        onClose={handleClose}
+        onClose={handleCloseMoreModal}
         isUser
         post={selectedMorePost}
         onDeletePress={handleDeleteFromMore}
@@ -267,7 +380,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: METRICS.ms(20),
     paddingTop: METRICS.ms(12),
-    paddingBottom: METRICS.s(150),
+    paddingBottom: METRICS.s(80),
+  },
+  footerLoader: {
+    paddingVertical: METRICS.ms(14),
+    alignItems: 'center',
   },
   emptyState: {
     flex: 1,
