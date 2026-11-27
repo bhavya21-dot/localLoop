@@ -12,14 +12,12 @@ import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import { goBack, ToastMessage } from '../../../Helpers';
 import { ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 
 const SUPPORT_PHONE = '+11234567890';
 const SUPPORT_EMAIL = 'support@localloop.com';
 
 const HelpAndSupport = () => {
-  const { t } = useTranslation();
-
   const canOpenLink = async (url, msg) => {
     try {
       const supported = await Linking.canOpenURL(url);

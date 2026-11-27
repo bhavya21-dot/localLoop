@@ -23,11 +23,10 @@ import { CONST, ICONS, IMAGES } from '../../../Config';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
 import { MoreModal, ReportPostModal } from '../../../Components/Modals';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
 const Dashboard = () => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 

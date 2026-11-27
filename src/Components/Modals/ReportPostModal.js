@@ -70,7 +70,9 @@ const ReportPostModal = ({
             ]}
           >
             <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>Report Post</Text>
+              <Text style={styles.reportTitle}>
+                {t(i18nKeys.HEADERS.REPORT_POST)}
+              </Text>
               <TouchableOpacity
                 activeOpacity={0.75}
                 onPress={onClose}

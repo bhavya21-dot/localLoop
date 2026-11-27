@@ -28,6 +28,7 @@ export const {
   changeNumberFailed,
   editProfileSuccess,
   editProfileRequest,
+  clearCreatePostRes,
   clearProfileState,
   createPostSuccess,
   createPostRequest,

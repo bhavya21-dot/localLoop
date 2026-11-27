@@ -12,6 +12,7 @@ export const i18nKeys = {
     CREATE_POST: 'headers:createPost',
     SEARCH: 'headers:search',
     COMMENTS: 'headers:comments',
+    REPORT_POST: 'headers:reportPost',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -32,6 +33,7 @@ export const i18nKeys = {
     COMMENT: 'labels:comment',
     SHARE: 'labels:share',
     MORE: 'labels:more',
+    REPORT: 'labels:report',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
@@ -143,5 +145,6 @@ export const i18nKeys = {
   TOAST: {
     AGREE: 'toast:agree',
     NEW_OTP: 'toast:newOTP',
+    POST_UPLOADED: 'toast:postUploaded',
   },
 };

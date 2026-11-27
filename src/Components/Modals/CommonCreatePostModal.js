@@ -13,15 +13,11 @@ import {
 } from 'react-native';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import ImagePickerModal from './ImagePickerModal';
-import {
-  pickFromCamera,
-  pickFromGallery,
-  ToastMessage,
-} from '../../Helpers';
+import { pickFromCamera, pickFromGallery, ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
 
@@ -78,8 +74,6 @@ const CommonCreatePostModal = ({
   submitError = '',
   onTextChange,
 }) => {
-  const { t } = useTranslation();
-
   /* ----------------------------------------------------------------
 SCREEN STATE & DERIVED DATA
 ------------------------------------------------------------------- */

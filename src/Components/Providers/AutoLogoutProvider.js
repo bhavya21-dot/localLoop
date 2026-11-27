@@ -7,14 +7,13 @@ import { userAutoLogout } from '../../Redux/Slices/CommonSlice';
 import { GLOBAL, reduxStorage } from '../../Helpers';
 import { replace } from '../../Helpers';
 import { CONST } from '../../Config';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
 
 const AutoLogoutContext = createContext({});
 
 const AutoLogoutProvider = ({ children }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const Common = useSelector(state => state.common);
 

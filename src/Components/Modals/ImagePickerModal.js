@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
 
@@ -18,7 +18,6 @@ const ImagePickerModal = ({
   onCameraPress,
   onGalleryPress,
 }) => {
-  const { t } = useTranslation();
   const pendingAction = useRef(null);
 
   const runPending = () => {

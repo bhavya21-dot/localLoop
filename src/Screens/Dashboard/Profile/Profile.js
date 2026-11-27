@@ -18,7 +18,7 @@ import {
   replace,
   ToastMessage,
 } from '../../../Helpers';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { DestructiveModal } from '../../../Components/Modals';
 import { useDispatch, useSelector } from 'react-redux';
@@ -47,7 +47,6 @@ const Profile = () => {
 
   const masterData = masterDetails?.response;
   //console.log('Master Data: ', masterData);
-  const { t } = useTranslation();
 
   // Screen States
   const [profileData, setProfileData] = useState(null);

@@ -12,7 +12,7 @@ import {
 import { isNewerVersion, ToastMessage } from '../Helpers';
 import { version as currentVersion } from '../../package.json';
 import { i18nKeys } from '../i18n/locales/keys';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 
 const STORE_URL = Platform.select({
   ios: 'https://apps.apple.com/app/idYOUR_APP_ID',
@@ -20,7 +20,6 @@ const STORE_URL = Platform.select({
 });
 
 const Splash = ({ onFinish }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const { refreshRes, updateRes, masterDetails } = useSelector(
     state => state.auth,

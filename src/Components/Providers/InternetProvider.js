@@ -16,7 +16,7 @@ import React, {
 } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { COLORS, METRICS } from '../../Config/AppStyling';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
 /* ----------------------------------------------------------------
@@ -244,7 +244,6 @@ OFFLINE SCREEN & HOOK
 ------------------------------------------------------------------- */
 
 const InternetScreen = ({ onRetry }) => {
-  const { t } = useTranslation();
   const { isChecking, statusMessage } = useNetwork();
 
   return (

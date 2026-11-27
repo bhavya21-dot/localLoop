@@ -1,4 +1,5 @@
 import CryptoJS from 'crypto-js';
+import { config as configureBlobUpload } from 'react-native-blob-util';
 
 /* ----------------------------------------------------------------
 CREDENTIAL DECRYPTION & CACHING
@@ -105,14 +106,42 @@ export const buildPresignedUrl = ({
   return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 };
 
+const MIME_BY_EXT = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  m4v: 'video/x-m4v',
+  mov: 'video/quicktime',
+  '3gp': 'video/3gpp',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  avi: 'video/x-msvideo',
+};
+
 const guessType = (path, mime) => {
-  if (mime) return mime;
+  // Only trust a real "type/subtype" value (some pickers send just "video"
+  // or "image" in `type`).
+  if (typeof mime === 'string' && mime.includes('/')) return mime;
   const cleanPath = path.split(/[?#]/, 1)[0];
   const ext = cleanPath.split('.').pop()?.toLowerCase();
-  if (ext === 'png') return 'image/png';
-  if (ext === 'webp') return 'image/webp';
-  if (ext === 'heic') return 'image/heic';
-  return 'image/jpeg';
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
+};
+
+// react-native-blob-util wants a plain filesystem path, not a file:// URI,
+// and picker paths can be percent-encoded.
+const toFsPath = uri => {
+  let p = String(uri).split(/[?#]/, 1)[0];
+  if (/^file:\/\//i.test(p)) p = p.replace(/^file:\/\//i, '');
+  try {
+    p = decodeURI(p);
+  } catch (e) {
+    // keep as is
+  }
+  return p;
 };
 
 /* ----------------------------------------------------------------
@@ -121,7 +150,7 @@ S3 UPLOAD & MEDIA URI RESOLUTION
 
 export const uploadImage = async ({ image, folder, config, media }) => {
   const imagePath = image?.path || image?.uri;
-  const fileName = imagePath?.split(/[\\/]/).pop();
+  const fileName = imagePath?.split(/[?#]/, 1)[0]?.split(/[\\/]/).pop();
   const folderPath = String(media?.[folder] ?? folder ?? '').replace(
     /^\/+|\/+$/g,
     '',
@@ -129,6 +158,15 @@ export const uploadImage = async ({ image, folder, config, media }) => {
 
   if (!imagePath || !fileName) {
     throw new Error('Image path is required for S3 upload');
+  }
+  if (!/^(file:\/\/|\/)/i.test(imagePath)) {
+    // ph://, content://, assets-library:// etc. cannot be streamed as a file.
+    throw new Error(
+      `Unsupported media path (${imagePath.slice(
+        0,
+        20,
+      )}...). Need a local file path.`,
+    );
   }
   if (!folderPath) {
     throw new Error('S3 folder is required for image upload');
@@ -148,17 +186,44 @@ export const uploadImage = async ({ image, folder, config, media }) => {
     secretAccessKey,
   });
 
-  const blob = await (await fetch(imagePath)).blob();
-  const response = await fetch(putUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': guessType(imagePath, image?.mime) },
-    body: blob,
-  });
+  const contentType = guessType(imagePath, image?.mime || image?.type);
+  const fsPath = toFsPath(imagePath);
 
-  if (!response.ok) {
-    throw new Error(
-      `S3 upload failed (${response.status}): ${await response.text()}`,
+  const sendOnce = url =>
+    configureBlobUpload({ timeout: 10 * 60 * 1000 }).fetch(
+      'PUT',
+      url,
+      { 'Content-Type': contentType },
+      { file: fsPath },
     );
+
+  let response;
+  try {
+    response = await sendOnce(putUrl);
+  } catch (firstError) {
+    // "Broken pipe" / connection reset: the connection dropped mid-upload.
+    // Retry once with a freshly signed URL before giving up.
+    console.log('S3 upload network error, retrying:', {
+      key,
+      contentType,
+      fsPath,
+      message: firstError?.message,
+    });
+    const retryUrl = buildPresignedUrl({
+      bucket: media.bucket_name,
+      region: media.bucket_region,
+      key,
+      accessKeyId,
+      secretAccessKey,
+    });
+    response = await sendOnce(retryUrl);
+  }
+
+  const status = response?.info?.().status ?? response?.respInfo?.status;
+  if (status < 200 || status >= 300) {
+    const body = await response.text();
+    console.log('S3 upload failed', { key, contentType, fsPath, status, body });
+    throw new Error(`S3 upload failed (${status}): ${body}`);
   }
 
   return fileName;

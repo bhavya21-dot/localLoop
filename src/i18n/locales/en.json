@@ -11,7 +11,8 @@
     "helpAndSupport": "Help And Support",
     "createPost": "Create Post",
     "search": "Search",
-    "comments": "Comments"
+    "comments": "Comments",
+    "reportPost": "Report Post"
   },
   "labels": {
     "email": "Email ID",
@@ -30,7 +31,8 @@
     "helpful": "Helpful",
     "comment": "Comment",
     "share": "Share",
-    "more": "More"
+    "more": "More",
+    "report": "Report"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
@@ -141,6 +143,7 @@
   },
   "toast": {
     "agree": "Please accept the Terms and Conditions and Privacy Policy to continue.",
-    "newOTP": "A new verification code has been sent to your mobile number."
+    "newOTP": "A new verification code has been sent to your mobile number.",
+    "postUploaded": "Your post has been uploaded. Refresh the page if it doesn't appear right away."
   }
 }

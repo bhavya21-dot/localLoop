@@ -10,6 +10,7 @@ import {
   TextInput,
   ScrollView,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ToastMessage } from '../../Helpers';
@@ -18,7 +19,7 @@ import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { pickFromCamera, pickFromGallery } from '../../Helpers';
 import ImagePickerModal from './ImagePickerModal';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
 
@@ -42,9 +43,8 @@ const CreateQuesModal = ({
   onSubmit,
   submitError = '',
   onTextChange,
+  loading = false,
 }) => {
-  const { t } = useTranslation();
-
   /* ----------------------------------------------------------------
 SCREEN STATE
 ------------------------------------------------------------------- */
@@ -147,6 +147,7 @@ FORM SUBMISSION
   );
 
   const handlePost = useCallback(() => {
+    if (loading) return;
     const trimmed = questionText.trim();
     if (!trimmed) {
       setQuestionError('Please enter your question first.');
@@ -159,7 +160,7 @@ FORM SUBMISSION
       media: mediaList,
       areaLabel,
     });
-  }, [areaLabel, mediaList, onSubmit, questionText]);
+  }, [areaLabel, loading, mediaList, onSubmit, questionText]);
 
   return (
     <>
@@ -313,9 +314,14 @@ FORM SUBMISSION
 
                 <View style={styles.footerContainer}>
                   <Button
-                    title={t(i18nKeys.BUTTONS.POST)}
+                    title={
+                      loading
+                        ? t(i18nKeys.BUTTONS.POSTING)
+                        : t(i18nKeys.BUTTONS.POST)
+                    }
                     onPress={handlePost}
                     buttonStyle={styles.submitButton}
+                    loading={loading}
                   />
                 </View>
               </View>
@@ -548,6 +554,13 @@ const styles = StyleSheet.create({
   footerContainer: {
     alignItems: 'center',
     marginBottom: METRICS.s(10),
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderRadius: METRICS.ms(22),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitButton: {
     borderRadius: METRICS.ms(14),

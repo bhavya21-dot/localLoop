@@ -4,12 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { goBack } from '../../../Helpers';
 import { ICONS } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
 const Terms = () => {
-  const { t } = useTranslation();
-
   return (
     <SafeAreaView style={styles.safeContainer}>
       <View style={styles.headerRow}>

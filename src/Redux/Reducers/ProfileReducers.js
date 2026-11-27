@@ -158,6 +158,9 @@ CREATE POST
       response: action.payload,
     };
   },
+  clearCreatePostRes: state => {
+    state.createPostRes = null;
+  },
 };
 
 export const ProfileReducer = { ...profileReducer };

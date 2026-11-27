@@ -19,7 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../../Config';
 import { Input, Button } from '../../../Components/Common';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useDispatch, useSelector } from 'react-redux';
@@ -31,7 +31,6 @@ import {
 import { ImagePickerModal } from '../../../Components/Modals';
 
 const EditProfile = () => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
   const profileData = getProfileRes?.response;

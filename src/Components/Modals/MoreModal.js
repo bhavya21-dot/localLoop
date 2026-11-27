@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import ModalToastHost from '../Common/ModalToastHost';
+import { t } from 'i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
   const insets = useSafeAreaInsets();
@@ -73,7 +75,7 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
                   style={styles.optionIcon}
                 />
 
-                <Text style={styles.optionLabel}>Chat</Text>
+                <Text style={styles.optionLabel}>{t(i18nKeys.TABS.CHAT)}</Text>
               </View>
               <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
             </TouchableOpacity>
@@ -92,7 +94,9 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
                   style={styles.optionIcon}
                 />
 
-                <Text style={styles.optionLabel}>Report</Text>
+                <Text style={styles.optionLabel}>
+                  {t(i18nKeys.LABELS.REPORT)}
+                </Text>
               </View>
               <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
             </TouchableOpacity>

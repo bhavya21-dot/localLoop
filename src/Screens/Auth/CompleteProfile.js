@@ -22,7 +22,7 @@ import {
 } from '../../Helpers';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { Button, DropdownInput, Header, Input } from '../../Components/Common';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -32,7 +32,6 @@ import {
 } from '../../Redux/Slices/AuthSlice';
 
 const CompleteProfile = ({ route }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
 
   const {

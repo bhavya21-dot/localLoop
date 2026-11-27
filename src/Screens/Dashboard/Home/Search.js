@@ -28,11 +28,10 @@ import {
   resolveMediaUri,
   formatTimeLabel,
 } from '../../../Helpers';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
 const Search = ({ navigation }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 

@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import {
   CodeField,
   Cursor,
@@ -59,7 +59,6 @@ const formatTime = seconds => {
 };
 
 const VerifyOTP = ({ route }) => {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
 
   const { phoneNumber, countryCode, rememberMe, changeNumber, isChange } =

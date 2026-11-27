@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { CommentsSkeleton } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
@@ -68,7 +68,6 @@ const commentsCache = new Map();
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
 
   const { masterDetails } = useSelector(state => state.auth);
   const { commentRes, addCommentRes, likeCommentRes } = useSelector(

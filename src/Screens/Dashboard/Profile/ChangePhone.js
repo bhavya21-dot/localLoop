@@ -18,7 +18,7 @@ import {
 } from '../../../Helpers';
 import { CONST, ICONS } from '../../../Config';
 import { Button, Header, Input } from '../../../Components/Common';
-import { useTranslation } from 'react-i18next';
+import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -30,7 +30,6 @@ const ChangePhone = ({ route }) => {
   const { phone } = route.params;
   const dispatch = useDispatch();
   const { changeNumRes } = useSelector(state => state.profile);
-  const { t } = useTranslation();
 
   // Screen States
   const [loading, setLoading] = useState(false);
