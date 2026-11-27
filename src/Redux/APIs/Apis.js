@@ -4,6 +4,7 @@ import axios from 'axios';
 import { GLOBAL } from '../../Helpers/Global';
 import { store } from '../store';
 import { userAutoLogout } from '../Slices/CommonSlice';
+import { error } from '../../Helpers/ToastMessage';
 
 const BASE_URL = VARIABLE.BASE_URL;
 const IS_TESTDATA = VARIABLE.IS_TESTDATA;
@@ -77,6 +78,7 @@ export const API = {
   VERIFY_CHANGE_NUMBER: '/user/verifyChangePhoneNumber',
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
+  GET_MY_POSTS: '/post/getMyPosts?page=1',
 
   // Post
   CREATE_POST: '/post/createPost',
@@ -87,10 +89,13 @@ export const API = {
   ADD_COMMENT: '/post/addPostComment',
   LIKE_COMMENT: '/post/likeDislikePostComment',
   REPORT_POST: '/post/reportPost',
+  DELTE_POST: '/post/deletePost',
 };
 
 export const ApiService = {
-  /* --- Auth & Master --- */
+  /* =============================================================
+  Auth & Master 
+  ================================================================ */
   refreshToken() {
     return apiClient
       .get(API.REFRESH_TOKEN)
@@ -191,7 +196,9 @@ export const ApiService = {
       });
   },
 
-  /* --- Profile --- */
+  /* =================================================== 
+  Profile 
+  ====================================================== */
   getProfile() {
     return apiClient
       .get(API.GET_PROFILE, {
@@ -310,8 +317,29 @@ export const ApiService = {
         throw error;
       });
   },
+  getMyPosts() {
+    return apiClient
+      .get(API.GET_MY_POSTS, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error when fetching user posts: ',
+          error,
+          error?.response,
+          error?.message,
+        );
+        throw error;
+      });
+  },
 
-  /* --- Dashboard --- */
+  /* ======================================================
+  DASHBOARD  
+  ========================================================= */
   createPost(params) {
     return apiClient
       .post(API.CREATE_POST, params, {
@@ -424,6 +452,25 @@ export const ApiService = {
           'Error while commenting on a post: ',
           error,
           error?.response?.data,
+        );
+        throw error;
+      });
+  },
+  deletePost(params) {
+    return apiClient
+      .post(API.DELTE_POST, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while deleting post: ',
+          error,
+          error?.response?.data,
+          error?.code,
         );
         throw error;
       });

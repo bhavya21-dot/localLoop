@@ -22,6 +22,9 @@ import {
   createPostFailed,
   getProfileFailed,
   changeNumberReq,
+  getUserPostSuccess,
+  getUserPostFailed,
+  getUserPostReq,
 } from '../Slices/ProfileSlice';
 
 const getProfileSaga = function* getProfileWorkerSaga() {
@@ -126,6 +129,26 @@ const createPostSaga = function* createPostWorkerSaga({ payload }) {
   }
 };
 
+const getUserPostSaga = function* getUserPostWorkerSaga() {
+  try {
+    const response = yield call(ApiService.getMyPosts);
+    if (response && response?.data) {
+      yield put(getUserPostSuccess(response?.data));
+    } else {
+      yield put(getUserPostFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      getUserPostFailed(
+        error?.response?.data ?? {
+          status: error?.response?.status,
+          message: error?.message,
+        },
+      ),
+    );
+  }
+};
+
 export function* watchProfileSaga() {
   yield all([
     takeEvery(getProfileRequest.type, getProfileSaga),
@@ -135,5 +158,6 @@ export function* watchProfileSaga() {
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
     takeEvery(createPostRequest.type, createPostSaga),
+    takeEvery(getUserPostReq.type, getUserPostSaga),
   ]);
 }

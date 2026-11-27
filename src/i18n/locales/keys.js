@@ -111,6 +111,8 @@ export const i18nKeys = {
     ADD_COMMENT: 'texts:addComment',
     NO_CONNECTION: 'texts:connectionIssue',
     SERVER_UNREACH: 'texts:serverUnreachable',
+    DELETE_POST_CONFIRM: 'texts:deletePostConfirm',
+    CREATE_POST: 'texts:createPost',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
@@ -132,6 +134,7 @@ export const i18nKeys = {
     LIKE_FAILED: 'error:likeFailed',
     IMAGE_FAILED: 'error:imageUploadFailed',
     NO_NOTIFICATION: 'error:noNotification',
+    POST_DELETE: 'error:postDeleteFail',
   },
   MODALS: {
     DELETE: 'modal:delete',
@@ -146,5 +149,6 @@ export const i18nKeys = {
     AGREE: 'toast:agree',
     NEW_OTP: 'toast:newOTP',
     POST_UPLOADED: 'toast:postUploaded',
+    POST_DELETED: 'toast:postDeleted',
   },
 };

@@ -22,6 +22,9 @@ import {
   likeCommentReq,
   likePostRequest,
   searchResultReq,
+  deletePostSuccess,
+  deletePostFailed,
+  deletePostReq,
 } from '../Slices/HomeSlice';
 
 const getPostSaga = function* getPostsWorkerSaga() {
@@ -119,6 +122,19 @@ const likeCommentSaga = function* likeCommentWorkerSaga({ payload }) {
   }
 };
 
+const deletePostSaga = function* deletePostWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.deletePost, payload);
+    if (response && response?.status === 200) {
+      yield put(deletePostSuccess(response));
+    } else {
+      yield put(deletePostFailed(response));
+    }
+  } catch (error) {
+    yield put(deletePostFailed({ message: error?.message }));
+  }
+};
+
 const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.reportPost, payload);
@@ -141,6 +157,7 @@ export function* watchHomeSaga() {
     takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),
+    takeEvery(deletePostReq.type, deletePostSaga),
     takeEvery(reportPostRequest.type, reportPostSaga),
   ]);
 }

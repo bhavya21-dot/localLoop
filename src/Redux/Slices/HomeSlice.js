@@ -34,6 +34,10 @@ export const {
   clearSearchRes,
   clearPostsRes,
   searchResultReq,
+  deletePostFailed,
+  deletePostReq,
+  deletePostSuccess,
+  clearDeletePostRes,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

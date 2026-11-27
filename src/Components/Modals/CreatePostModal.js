@@ -12,6 +12,8 @@ import { ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { Button } from '../Common';
 import ModalToastHost from '../Common/ModalToastHost';
+import { t } from 'i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const OPTIONS = [
   {
@@ -103,7 +105,9 @@ const CreatePostModal = ({
               <View style={styles.sheetContainer}>
                 <View style={styles.headerRow}>
                   <View style={styles.headerSpacer} />
-                  <Text style={styles.title}>Create Post</Text>
+                  <Text style={styles.title}>
+                    {t(i18nKeys.HEADERS.CREATE_POST)}
+                  </Text>
                   <TouchableOpacity
                     style={styles.closeButton}
                     activeOpacity={0.8}
@@ -114,7 +118,9 @@ const CreatePostModal = ({
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.subtitle}>Pick what you’re posting</Text>
+                <Text style={styles.subtitle}>
+                  {t(i18nKeys.TEXTS.CREATE_POST)}
+                </Text>
 
                 <View style={styles.grid}>
                   {OPTIONS.map(item => {
@@ -158,7 +164,7 @@ const CreatePostModal = ({
 
                 <View style={styles.footerContainer}>
                   <Button
-                    title="Continue"
+                    title={t(i18nKeys.BUTTONS.CONTINUE)}
                     onPress={handleContinue}
                     disabled={!selectedId}
                     buttonStyle={styles.continueButton}

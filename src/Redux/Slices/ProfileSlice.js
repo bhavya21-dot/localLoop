@@ -42,6 +42,9 @@ export const {
   clearChangeNum,
   clearEditState,
   changeNumberReq,
+  getUserPostFailed,
+  getUserPostReq,
+  getUserPostSuccess,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;

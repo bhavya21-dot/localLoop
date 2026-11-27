@@ -16,7 +16,15 @@ import ModalToastHost from '../Common/ModalToastHost';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
-const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
+const MoreModal = ({
+  visible,
+  post,
+  onClose,
+  onChatPress,
+  onReportPress,
+  onDeletePress,
+  isUser,
+}) => {
   const insets = useSafeAreaInsets();
 
   const handleChat = () => {
@@ -27,6 +35,11 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
   const handleReport = () => {
     onClose?.();
     onReportPress?.(post);
+  };
+
+  const handleDelete = () => {
+    onClose?.();
+    onDeletePress?.(post);
   };
 
   return (
@@ -48,58 +61,82 @@ const MoreModal = ({ visible, post, onClose, onChatPress, onReportPress }) => {
             ]}
           >
             <View style={styles.closeRow}>
-              <ImageBackground
-                source={ICONS.CLOSE_CIRCLE}
-                resizeMode="cover"
-                style={styles.closeCircle}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={onClose}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={onClose}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.closeFallbackText}>✕</Text>
-                </TouchableOpacity>
-              </ImageBackground>
+                <Image source={ICONS.REPORT_CLOSE} resizeMode="contain" />
+              </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={handleChat}
-              style={styles.optionRow}
-            >
-              <View style={styles.optionLeft}>
-                <Image
-                  source={ICONS.MODAL_CHAT}
-                  resizeMode="contain"
-                  style={styles.optionIcon}
-                />
-
-                <Text style={styles.optionLabel}>{t(i18nKeys.TABS.CHAT)}</Text>
+            {isUser ? (
+              <View style={styles.deleteView}>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={handleDelete}
+                  style={styles.optionRow}
+                >
+                  <View style={styles.optionLeft}>
+                    <Image
+                      source={ICONS.DELETE_POST}
+                      resizeMode="contain"
+                      style={styles.optionIcon}
+                    />
+                    <Text style={[styles.optionLabel, { color: COLORS.RED }]}>
+                      {t(i18nKeys.BUTTONS.DELETE)}
+                    </Text>
+                  </View>
+                  <Image
+                    source={ICONS.RIGHT_ARROW}
+                    resizeMode="cover"
+                    style={styles.rightArrow}
+                  />
+                </TouchableOpacity>
               </View>
-              <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
-            </TouchableOpacity>
+            ) : (
+              <>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={handleChat}
+                  style={styles.optionRow}
+                >
+                  <View style={styles.optionLeft}>
+                    <Image
+                      source={ICONS.MODAL_CHAT}
+                      resizeMode="contain"
+                      style={styles.optionIcon}
+                    />
 
-            <View style={styles.divider} />
+                    <Text style={styles.optionLabel}>
+                      {t(i18nKeys.TABS.CHAT)}
+                    </Text>
+                  </View>
+                  <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={handleReport}
-              style={styles.optionRow}
-            >
-              <View style={styles.optionLeft}>
-                <Image
-                  source={ICONS.MODAL_REPORT}
-                  resizeMode="contain"
-                  style={styles.optionIcon}
-                />
+                <View style={styles.divider} />
 
-                <Text style={styles.optionLabel}>
-                  {t(i18nKeys.LABELS.REPORT)}
-                </Text>
-              </View>
-              <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
-            </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={handleReport}
+                  style={styles.optionRow}
+                >
+                  <View style={styles.optionLeft}>
+                    <Image
+                      source={ICONS.MODAL_REPORT}
+                      resizeMode="contain"
+                      style={styles.optionIcon}
+                    />
+
+                    <Text style={styles.optionLabel}>
+                      {t(i18nKeys.LABELS.REPORT)}
+                    </Text>
+                  </View>
+                  <Image source={ICONS.RIGHT_ARROW} resizeMode="cover" />
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
         {visible ? <ModalToastHost /> : null}
@@ -160,15 +197,22 @@ const styles = StyleSheet.create({
   optionIcon: {
     width: METRICS.s(20),
     height: METRICS.s(20),
-    tintColor: COLORS.PRIMARY,
   },
   optionLabel: {
     fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
+    textTransform: 'capitalize',
   },
   divider: {
     height: 1,
     backgroundColor: COLORS.BORDER,
+  },
+  deleteView: {
+    marginBottom: METRICS.ms(20),
+    marginTop: METRICS.ms(-10),
+  },
+  rightArrow: {
+    marginTop: 0,
   },
 });

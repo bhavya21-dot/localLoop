@@ -246,7 +246,10 @@ POST MODAL FLOW & SUBMISSION
                   <Image
                     source={iconSource}
                     resizeMode="contain"
-                    style={styles.tabIcon}
+                    style={[
+                      styles.tabIcon,
+                      route.name === 'Chat' && styles.selectedChatIcon,
+                    ]}
                   />
                 )}
                 <Text
@@ -323,12 +326,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: METRICS.ms(4),
+    //paddingVertical: METRICS.ms(4),
   },
   tabIcon: {
     width: METRICS.s(20),
     height: METRICS.s(20),
-    marginBottom: METRICS.ms(2),
+  },
+  selectedChatIcon: {
+    width: METRICS.s(24),
+    height: METRICS.s(24),
   },
   tabLabel: {
     fontSize: Typography.fontSizes.fs10,

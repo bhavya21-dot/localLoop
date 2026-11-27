@@ -161,6 +161,29 @@ CREATE POST
   clearCreatePostRes: state => {
     state.createPostRes = null;
   },
+
+  /* --------------------------------------------------
+FETCH USER's POSTS
+----------------------------------------------------- */
+
+  getUserPostReq: state => {
+    state.userPostRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getUserPostSuccess: (state, action) => {
+    state.userPostRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getUserPostFailed: (state, action) => {
+    state.userPostRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearUserPostRes: state => {
+    state.userPostRes = null;
+  },
 };
 
 export const ProfileReducer = { ...profileReducer };

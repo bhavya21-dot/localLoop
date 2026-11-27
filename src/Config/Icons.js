@@ -73,11 +73,13 @@ export const ICONS = {
   RIGHT_ARROW: require('../Assets/Icons/rightArrow.png'),
   MODAL_CHAT: require('../Assets/Icons/chatModal.png'),
   MODAL_REPORT: require('../Assets/Icons/report.png'),
-  CLOSE_CIRCLE: require('../Assets/Icons/closeCircle.png'),
   RADIO_ON: require('../Assets/Icons/radioon.png'),
   RADIO_OFF: require('../Assets/Icons/RadioONN.png'),
   SEND: require('../Assets/Icons/send.png'),
   COMMENT_MEDIA: require('../Assets/Icons/mediaIcon.png'),
+  DELETE_POST: require('../Assets/Icons/deletePost.png'),
+  DELETE_POST_MODAL: require('../Assets/Icons/deletePostModal.png'),
+  REPORT_CLOSE: require('../Assets/Icons/reportModal.png'),
 };
 
 export const IMAGES = {

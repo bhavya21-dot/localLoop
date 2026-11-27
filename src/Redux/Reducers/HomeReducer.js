@@ -128,6 +128,29 @@ LIKE A COMMENT UNDER A POST
   },
 
   /* --------------------------------------------------
+DELETE A POST
+----------------------------------------------------- */
+
+  deletePostReq: state => {
+    state.deletePostRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  deletePostSuccess: (state, action) => {
+    state.deletePostRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  deletePostFailed: (state, action) => {
+    state.deletePostRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearDeletePostRes: state => {
+    state.deletePostRes = null;
+  },
+
+  /* --------------------------------------------------
 REPORT A POST
 ----------------------------------------------------- */
 

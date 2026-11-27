@@ -51,7 +51,7 @@ const Profile = () => {
   // Screen States
   const [profileData, setProfileData] = useState(null);
   const [updatingNotification, setUpdatingNotification] = useState(false);
-  //console.log('Profile Data: ', profileData);
+  console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource =

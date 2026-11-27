@@ -10,7 +10,6 @@ import {
   TextInput,
   ScrollView,
   Image,
-  ActivityIndicator,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ToastMessage } from '../../Helpers';
@@ -554,13 +553,6 @@ const styles = StyleSheet.create({
   footerContainer: {
     alignItems: 'center',
     marginBottom: METRICS.s(10),
-  },
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderRadius: METRICS.ms(22),
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   submitButton: {
     borderRadius: METRICS.ms(14),

@@ -14,7 +14,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { getProfileRequest } from '../../../Redux/Slices/ProfileSlice';
 import {
+  clearDeletePostRes,
   clearPostsRes,
+  deletePostReq,
   getPostRequest,
   likePostRequest,
   reportPostRequest,
@@ -22,7 +24,11 @@ import {
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
-import { MoreModal, ReportPostModal } from '../../../Components/Modals';
+import {
+  DestructiveModal,
+  MoreModal,
+  ReportPostModal,
+} from '../../../Components/Modals';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 
@@ -35,15 +41,22 @@ const Dashboard = () => {
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
   const { getProfileRes } = useSelector(state => state.profile);
-  const { posts, likeRes, reportPostRes } = useSelector(state => state.home);
+  const { posts, likeRes, deletePostRes, reportPostRes } = useSelector(
+    state => state.home,
+  );
+  const currentUserId = getProfileRes?.response?.id;
+  //console.log('User ID: ', currentUserId);
 
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
+  console.log('Selected Post: ', selectedMorePost);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleteTargetPost, setDeleteTargetPost] = useState(null);
 
   /* ----------------------------------------------------------------
 DERIVED DATA
@@ -92,6 +105,8 @@ REDUX RESPONSE HANDLING
     dispatch(getPostRequest());
   }, [dispatch]);
 
+  // Fetch Posts
+
   useEffect(() => {
     if (!posts) return;
 
@@ -115,6 +130,8 @@ REDUX RESPONSE HANDLING
     }
   }, [posts, dispatch, t]);
 
+  // Like Post
+
   useEffect(() => {
     if (!likeRes) return;
 
@@ -124,6 +141,26 @@ REDUX RESPONSE HANDLING
       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
     }
   }, [likeRes, t]);
+
+  // Delete Post
+
+  useEffect(() => {
+    if (!deletePostRes) return;
+
+    const { status, response } = deletePostRes;
+    console.log('Response: ', response);
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
+      dispatch(clearDeletePostRes());
+      dispatch(getPostRequest());
+    } else if (status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
+      dispatch(clearDeletePostRes());
+    }
+  }, [deletePostRes, dispatch]);
+
+  // Report Post
 
   useEffect(() => {
     if (!reportPostRes) return;
@@ -147,7 +184,7 @@ REDUX RESPONSE HANDLING
   }, [reportPostRes]);
 
   /* ----------------------------------------------------------------
-FEED AND POST ACTIONS (LIKE, COMMENT, MORE)
+FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 -------------------------------------------------------------------*/
 
   const handleLikePress = post => {
@@ -202,6 +239,19 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE)
     setSelectedMorePost(null);
     setReportTargetPost(post);
   }, []);
+
+  const handleDeleteFromMore = () => {
+    setDeleteTargetPost(selectedMorePost);
+    setDeleteModalVisible(true);
+    setSelectedMorePost(null);
+  };
+
+  const handleDeletePost = id => {
+    if (!id) return;
+    dispatch(deletePostReq({ post_id: id }));
+    setDeleteModalVisible(false);
+    setDeleteTargetPost(null);
+  };
 
   const handleCloseReportModal = useCallback(() => {
     if (!isReporting) {
@@ -358,9 +408,15 @@ NAVIGATION HANDLING
       <MoreModal
         visible={Boolean(selectedMorePost)}
         post={selectedMorePost}
+        isUser={
+          currentUserId != null &&
+          selectedMorePost?.user_id != null &&
+          String(currentUserId) === String(selectedMorePost.user_id)
+        }
         onClose={handleCloseMoreModal}
         onChatPress={handleChatFromMore}
         onReportPress={handleReportFromMore}
+        onDeletePress={handleDeleteFromMore}
       />
 
       <ReportPostModal
@@ -370,6 +426,15 @@ NAVIGATION HANDLING
         isSubmitting={isReporting}
         onClose={handleCloseReportModal}
         onSubmit={handleSubmitReport}
+      />
+
+      <DestructiveModal
+        visible={deleteModalVisible}
+        icon={ICONS.DELETE_POST_MODAL}
+        title={t(i18nKeys.TEXTS.DELETE_POST_CONFIRM)}
+        onCancel={() => setDeleteModalVisible(false)}
+        onAction={() => handleDeletePost(deleteTargetPost?.id)}
+        actionText={t(i18nKeys.BUTTONS.DELETE)}
       />
     </View>
   );
