@@ -153,7 +153,9 @@ const PostCard = ({
 
   const isHelpfulActive = Boolean(item?.is_liked);
   const showShareAction = !isPinnedPost;
-  const helpfulLabel = formatCountLabel(t(i18nKeys.LABELS.HELPFUL));
+  const helpfulLabel = formatCountLabel(
+    t(i18nKeys.LABELS.HELPFUL, item.total_likes),
+  );
   const commentLabel = formatCountLabel(t(i18nKeys.LABELS.COMMENT));
 
   /* ----------------------------------------------------------------
@@ -271,7 +273,7 @@ const PostCard = ({
       <View style={styles.actionsRow}>
         <TouchableOpacity
           style={styles.actionItem}
-          activeOpacity={0.75}
+          activeOpacity={1}
           onPress={handleHelpfulPress}
         >
           <Image

@@ -187,6 +187,7 @@ FORM SUBMISSION
                     activeOpacity={0.8}
                     onPress={handleCloseModal}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    disabled={loading}
                   >
                     <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                   </TouchableOpacity>
@@ -244,6 +245,7 @@ FORM SUBMISSION
                         styles.questionInput,
                         (questionError || submitError) && styles.inputError,
                       ]}
+                      editable={!loading}
                     />
                     {questionError || submitError ? (
                       <Text style={styles.inputErrorText}>
@@ -276,6 +278,7 @@ FORM SUBMISSION
                             activeOpacity={0.85}
                             onPress={() => handleRemoveMedia(index)}
                             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                            disabled={loading}
                           >
                             <Image
                               source={ICONS.REMOVE_MODAL}
@@ -291,6 +294,7 @@ FORM SUBMISSION
                           style={styles.addMediaBox}
                           activeOpacity={0.8}
                           onPress={handleOpenMediaChoice}
+                          disabled={loading}
                         >
                           {ICONS.IMAGE_SELECTION_MODAL ? (
                             <Image

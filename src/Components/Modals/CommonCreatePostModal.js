@@ -291,6 +291,7 @@ FORM SUBMISSION
                             activeOpacity={0.85}
                             onPress={() => handleRemoveMedia(index)}
                             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                            disabled={loading}
                           >
                             <Image
                               source={ICONS.REMOVE_MODAL}
@@ -306,6 +307,7 @@ FORM SUBMISSION
                           style={styles.addMediaBox}
                           activeOpacity={0.8}
                           onPress={handleOpenMediaChoice}
+                          disabled={loading}
                         >
                           {ICONS.IMAGE_SELECTION_MODAL ? (
                             <Image
@@ -340,6 +342,7 @@ FORM SUBMISSION
                         styles.descriptionInput,
                         (descriptionError || submitError) && styles.inputError,
                       ]}
+                      editable={!loading}
                     />
 
                     {descriptionError || submitError ? (

@@ -7,7 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
@@ -37,6 +43,27 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
+const LIKE_SYNC_DEBOUNCE_MS = 400;
+
+const isLikedFlag = value => Number(value) === 1;
+
+const setItemLiked = (item, liked) => {
+  if (isLikedFlag(item?.is_liked) === liked) return item;
+  return {
+    ...item,
+    is_liked: liked ? 1 : 0,
+    total_likes: Math.max(0, Number(item?.total_likes || 0) + (liked ? 1 : -1)),
+  };
+};
+
+const applyPendingLikes = (list, entries) => {
+  if (!Array.isArray(list) || Object.keys(entries).length === 0) return list;
+  return list.map(item => {
+    const entry = entries[item?.id];
+    return entry ? setItemLiked(item, entry.desiredLiked) : item;
+  });
+};
+
 const Dashboard = () => {
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
@@ -46,17 +73,15 @@ const Dashboard = () => {
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
-  const { getProfileRes } = useSelector(state => state.profile);
+  const { getProfileRes, createPostRes } = useSelector(state => state.profile);
   const { posts, likeRes, deletePostRes, reportPostRes } = useSelector(
     state => state.home,
   );
   const currentUserId = getProfileRes?.response?.id;
-  //console.log('User ID: ', currentUserId);
 
   const [postData, setPostData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
-  //console.log('Selected Post: ', selectedMorePost);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -68,6 +93,16 @@ const Dashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const listRef = useRef(null);
+  const deletingPostIdRef = useRef(null);
+  const handledCreateRes = useRef(createPostRes);
+  const postDataRef = useRef(null);
+  postDataRef.current = postData;
+
+  const likeSyncRef = useRef({});
+  const likeQueueRef = useRef([]);
+  const inflightLikeRef = useRef(null);
 
   /* ----------------------------------------------------------------
 DERIVED DATA
@@ -84,6 +119,7 @@ DERIVED DATA
         label: opt?.title ?? opt?.name ?? opt?.label ?? String(opt),
       }));
     }
+    return [];
   }, [masterData]);
 
   const feedItems = useMemo(() => {
@@ -106,6 +142,18 @@ DERIVED DATA
     const firstPostDistrict = feedItems[0]?.districts?.[0]?.district_code;
     return firstPostDistrict;
   }, [getProfileRes, feedItems]);
+
+  /* ----------------------------------------------------------------
+CLEANUP
+-------------------------------------------------------------------*/
+
+  useEffect(() => {
+    return () => {
+      Object.values(likeSyncRef.current).forEach(entry => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+    };
+  }, []);
 
   /* ----------------------------------------------------------------
 REDUX RESPONSE HANDLING
@@ -133,10 +181,15 @@ REDUX RESPONSE HANDLING
     if (status === CONST.RESPONSES.SUCCESS) {
       const payload = response?.data ?? response;
       const resPage = Number(payload?.current_page ?? 1);
-      const incomingPosts = Array.isArray(payload?.posts) ? payload.posts : [];
-      const incomingPinned = Array.isArray(payload?.pinned_posts)
-        ? payload.pinned_posts
-        : [];
+      const pendingLikes = likeSyncRef.current;
+      const incomingPosts = applyPendingLikes(
+        Array.isArray(payload?.posts) ? payload.posts : [],
+        pendingLikes,
+      );
+      const incomingPinned = applyPendingLikes(
+        Array.isArray(payload?.pinned_posts) ? payload.pinned_posts : [],
+        pendingLikes,
+      );
       const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
 
       setPostData(prev => {
@@ -184,16 +237,167 @@ REDUX RESPONSE HANDLING
 
   // Like Post
 
+  const setPostLiked = useCallback((postId, liked) => {
+    setPostData(current => {
+      if (!current) return current;
+      const update = list =>
+        Array.isArray(list)
+          ? list.map(item =>
+              item.id === postId ? setItemLiked(item, liked) : item,
+            )
+          : list;
+      return {
+        ...current,
+        posts: update(current.posts),
+        pinned_posts: update(current.pinned_posts),
+      };
+    });
+  }, []);
+
+  const pumpLikeQueue = useCallback(() => {
+    if (inflightLikeRef.current) return;
+
+    while (likeQueueRef.current.length > 0) {
+      const postId = likeQueueRef.current.shift();
+      const entry = likeSyncRef.current[postId];
+      if (!entry) continue;
+
+      if (entry.desiredLiked === entry.serverLiked) {
+        if (!entry.timer) delete likeSyncRef.current[postId];
+        continue;
+      }
+
+      inflightLikeRef.current = { postId, sentLiked: entry.desiredLiked };
+      dispatch(likePostRequest({ post_id: postId }));
+      return;
+    }
+  }, [dispatch]);
+
+  const flushLike = useCallback(
+    postId => {
+      const entry = likeSyncRef.current[postId];
+      if (!entry) return;
+      entry.timer = null;
+
+      if (inflightLikeRef.current?.postId === postId) return;
+
+      if (!likeQueueRef.current.includes(postId)) {
+        likeQueueRef.current.push(postId);
+      }
+      pumpLikeQueue();
+    },
+    [pumpLikeQueue],
+  );
+
   useEffect(() => {
-    if (!isFocused || !likeRes) return;
+    if (!likeRes) return;
 
     const { status } = likeRes;
-
-    if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      dispatch(clearLikePostRes());
+    if (
+      status !== CONST.RESPONSES.SUCCESS &&
+      status !== CONST.RESPONSES.FAILED
+    ) {
+      return;
     }
-  }, [dispatch, isFocused, likeRes]);
+
+    const active = inflightLikeRef.current;
+    inflightLikeRef.current = null;
+    dispatch(clearLikePostRes());
+
+    const entry = active ? likeSyncRef.current[active.postId] : null;
+    if (active && entry) {
+      if (status === CONST.RESPONSES.SUCCESS) {
+        entry.serverLiked = active.sentLiked;
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !likeQueueRef.current.includes(active.postId)
+        ) {
+          likeQueueRef.current.push(active.postId);
+        }
+      } else {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setPostLiked(active.postId, entry.serverLiked);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      }
+
+      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+        delete likeSyncRef.current[active.postId];
+      }
+    }
+
+    pumpLikeQueue();
+  }, [dispatch, likeRes, pumpLikeQueue, setPostLiked]);
+
+  const removePostLocally = useCallback(postId => {
+    const entry = likeSyncRef.current[postId];
+    if (entry?.timer) clearTimeout(entry.timer);
+    delete likeSyncRef.current[postId];
+    likeQueueRef.current = likeQueueRef.current.filter(id => id !== postId);
+
+    const wasRegular = Boolean(
+      postDataRef.current?.posts?.some(item => item.id === postId),
+    );
+
+    setPostData(current => {
+      if (!current) return current;
+      const without = list =>
+        Array.isArray(list) ? list.filter(item => item.id !== postId) : list;
+      return {
+        ...current,
+        posts: without(current.posts),
+        pinned_posts: without(current.pinned_posts),
+      };
+    });
+    if (wasRegular) setTotalCount(count => Math.max(0, count - 1));
+  }, []);
+
+  useEffect(() => {
+    if (!createPostRes || createPostRes === handledCreateRes.current) return;
+    if (createPostRes.status !== CONST.RESPONSES.SUCCESS) return;
+    handledCreateRes.current = createPostRes;
+
+    const body = createPostRes.response;
+    const created = body?.data ?? body;
+
+    if (created?.id == null) {
+      dispatch(getPostRequest());
+      return;
+    }
+
+    const alreadyThere = postDataRef.current?.posts?.some(
+      item => String(item?.id) === String(created.id),
+    );
+    if (alreadyThere) return;
+
+    const profile = getProfileRes?.response?.data ?? getProfileRes?.response;
+    const newPost = {
+      is_liked: 0,
+      total_likes: 0,
+      total_comments: 0,
+      is_pinned: 0,
+      is_active: 1,
+      ...created,
+      created_at: created.created_at ?? new Date().toISOString(),
+      user_details: created.user_details ?? {
+        id: profile?.id,
+        full_name: profile?.full_name,
+        profile_image: profile?.profile_image,
+      },
+    };
+
+    setPostData(prev => {
+      const base = prev ?? { pinned_posts: [], posts: [] };
+      return {
+        ...base,
+        posts: [newPost, ...(Array.isArray(base.posts) ? base.posts : [])],
+      };
+    });
+    setTotalCount(count => count + 1);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [createPostRes, dispatch, getProfileRes]);
 
   // Delete Post
 
@@ -204,14 +408,16 @@ REDUX RESPONSE HANDLING
     console.log('Response: ', response);
 
     if (status === CONST.RESPONSES.SUCCESS) {
+      const deletedId = deletingPostIdRef.current;
+      deletingPostIdRef.current = null;
+      if (deletedId != null) removePostLocally(deletedId);
       ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
       dispatch(clearDeletePostRes());
-      dispatch(getPostRequest());
     } else if (status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
       dispatch(clearDeletePostRes());
     }
-  }, [deletePostRes, dispatch, isFocused]);
+  }, [deletePostRes, dispatch, isFocused, removePostLocally]);
 
   // Report Post
 
@@ -268,35 +474,26 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     totalCount,
   ]);
 
-  const handleLikePress = post => {
-    const wasLiked = Number(post?.is_liked) === 1;
+  const handleLikePress = useCallback(
+    post => {
+      if (!post?.id) return;
+      const postId = post.id;
 
-    setPostData(current => {
-      if (!current) return current;
+      let entry = likeSyncRef.current[postId];
+      if (!entry) {
+        const current = isLikedFlag(post.is_liked);
+        entry = { serverLiked: current, desiredLiked: current, timer: null };
+        likeSyncRef.current[postId] = entry;
+      }
 
-      const updateList = list =>
-        list?.map(item =>
-          item.id === post.id
-            ? {
-                ...item,
-                is_liked: wasLiked ? 0 : 1,
-                total_likes: Math.max(
-                  0,
-                  Number(item.total_likes || 0) + (wasLiked ? -1 : 1),
-                ),
-              }
-            : item,
-        );
+      entry.desiredLiked = !entry.desiredLiked;
+      setPostLiked(postId, entry.desiredLiked);
 
-      return {
-        ...current,
-        posts: updateList(current.posts),
-        pinned_posts: updateList(current.pinned_posts),
-      };
-    });
-
-    dispatch(likePostRequest({ post_id: post.id }));
-  };
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = setTimeout(() => flushLike(postId), LIKE_SYNC_DEBOUNCE_MS);
+    },
+    [flushLike, setPostLiked],
+  );
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -330,6 +527,7 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 
   const handleDeletePost = id => {
     if (!id) return;
+    deletingPostIdRef.current = id;
     dispatch(deletePostReq({ post_id: id }));
     setDeleteModalVisible(false);
     setDeleteTargetPost(null);
@@ -424,6 +622,7 @@ NAVIGATION HANDLING
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={feedItems}
           keyExtractor={(item, index) => String(item?.id ?? index)}
           showsVerticalScrollIndicator={false}
@@ -604,99 +803,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: METRICS.ms(18),
   },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: COLORS.MODAL_OVERLAY,
-  },
-  closeCircle: {
-    width: METRICS.s(26),
-    height: METRICS.s(26),
-    borderRadius: 999,
-    backgroundColor: COLORS.BORDER,
+  footerLoader: {
+    paddingVertical: METRICS.ms(16),
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  closeFallbackText: {
-    fontSize: Typography.fontSizes.fs11,
-    fontFamily: Typography.fontFamily.Primary.Bold,
-    color: COLORS.TEXT_DARK,
-  },
-  reportSheet: {
-    backgroundColor: COLORS.WHITE,
-    borderTopLeftRadius: METRICS.ms(22),
-    borderTopRightRadius: METRICS.ms(22),
-    paddingTop: METRICS.ms(16),
-    paddingHorizontal: METRICS.ms(20),
-  },
-  reportHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: METRICS.ms(12),
-  },
-  reportTitle: {
-    fontSize: Typography.fontSizes.fs16,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.TEXT_DARK,
-  },
-  reportOptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: METRICS.ms(12),
-    paddingHorizontal: METRICS.ms(12),
-    borderRadius: METRICS.ms(10),
-    marginBottom: METRICS.ms(6),
-    backgroundColor: COLORS.LIGHT_BLUE_10,
-  },
-  reportOptionRowActive: {
-    borderWidth: 1,
-    borderColor: COLORS.PRIMARY,
-  },
-  reportOptionText: {
-    flex: 1,
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_DARK,
-  },
-  reportOptionTextActive: {
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.PRIMARY,
-  },
-  radioIndicator: {
-    fontSize: METRICS.ms(14),
-    color: COLORS.PRIMARY,
-    marginLeft: METRICS.ms(8),
-  },
-  reportInput: {
-    minHeight: METRICS.s(72),
-    maxHeight: METRICS.s(110),
-    borderWidth: 1,
-    borderColor: COLORS.BORDER,
-    borderRadius: METRICS.ms(12),
-    padding: METRICS.ms(12),
-    marginTop: METRICS.ms(6),
-    marginBottom: METRICS.ms(14),
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.Regular,
-    color: COLORS.TEXT_DARK,
-    textAlignVertical: 'top',
-  },
-  reportSubmitBtn: {
-    backgroundColor: COLORS.PRIMARY,
-    borderRadius: 999,
-    paddingVertical: METRICS.ms(13),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reportSubmitBtnDisabled: {
-    opacity: 0.6,
-  },
-  reportSubmitText: {
-    fontSize: Typography.fontSizes.fs14,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.WHITE,
   },
   networkErrorImage: {
     width: '100%',

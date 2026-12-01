@@ -22,7 +22,6 @@ import {
 } from '../../Redux/Slices/ProfileSlice';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
-import { getPostRequest } from '../../Redux/Slices/HomeSlice';
 
 const TAB_ICONS = {
   Home: {
@@ -99,7 +98,6 @@ REDUX RESPONSE HANDLING
       setQuesModalVisible(false);
       ToastMessage.success(t(i18nKeys.TOAST.POST_UPLOADED), 5000);
       dispatch(clearCreatePostRes());
-      dispatch(getPostRequest());
     } else if (status === CONST.RESPONSES.FAILED) {
       const response = createPostRes.response;
       const validationMessages = Array.isArray(response?.error)
