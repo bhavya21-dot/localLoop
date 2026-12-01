@@ -353,7 +353,7 @@ REPLY & ADD A COMMENT
       }
 
       setIsSubmitting(true);
-      Keyboard.dismiss();
+      //Keyboard.dismiss();
       dispatch(postCommentRequest(payload));
     },
     [
@@ -555,7 +555,7 @@ NAVIGATION / RENDER ITEMS
               placeholder={t(i18nKeys.PLACEHOLDERS.WRITE_COMMENT)}
               placeholderTextColor={COLORS.TEXT_SECONDARY}
               style={styles.textInput}
-              multiline
+              multiline={true}
               scrollEnabled
               textAlignVertical="top"
               maxLength={500}
@@ -563,26 +563,31 @@ NAVIGATION / RENDER ITEMS
             <ImageBackground
               source={IMAGES.COMMENT_BOX}
               resizeMode="cover"
-              style={[!commentText.trim() && styles.submitButtonDisabled]}
+              style={[
+                styles.submitButtonBg,
+                !commentText.trim() && styles.submitButtonDisabled,
+              ]}
             >
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => handleSubmitComment(commentText)}
                 disabled={!commentText.trim() || isSubmitting}
-                style={[
-                  styles.submitButton,
-                  !commentText.trim() && styles.submitButtonDisabled,
-                ]}
+                style={styles.submitButton}
               >
-                <Image
-                  source={ICONS.COMMENT}
-                  resizeMode="contain"
-                  style={styles.submitIcon}
-                />
-
-                <Text style={styles.submitButtonText}>
-                  {t(i18nKeys.LABELS.COMMENT)}
-                </Text>
+                {isSubmitting ? (
+                  <Loader color={COLORS.WHITE} size="small" />
+                ) : (
+                  <>
+                    <Image
+                      source={ICONS.COMMENT}
+                      resizeMode="contain"
+                      style={styles.submitIcon}
+                    />
+                    <Text style={styles.submitButtonText} numberOfLines={1}>
+                      {t(i18nKeys.LABELS.COMMENT)}
+                    </Text>
+                  </>
+                )}
               </TouchableOpacity>
             </ImageBackground>
           </View>
@@ -700,8 +705,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.LIGHT_BLUE_10,
     borderRadius: METRICS.ms(16),
     paddingLeft: METRICS.ms(16),
-    paddingRight: METRICS.ms(4),
-    paddingVertical: METRICS.ms(4),
+    paddingRight: METRICS.ms(2),
+    paddingVertical: METRICS.ms(2),
     gap: METRICS.ms(8),
   },
   textInput: {
@@ -712,13 +717,21 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
   },
+  submitButtonBg: {
+    minWidth: METRICS.s(100),
+    height: METRICS.s(45),
+    borderRadius: METRICS.ms(16),
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   submitButton: {
+    flex: 1,
+    //width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: METRICS.ms(10),
-    paddingVertical: METRICS.ms(14),
-    borderRadius: 999,
+    paddingHorizontal: METRICS.ms(12),
     gap: METRICS.ms(6),
   },
   submitButtonDisabled: {

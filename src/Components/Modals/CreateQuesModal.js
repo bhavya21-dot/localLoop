@@ -3,7 +3,8 @@ import {
   Text,
   View,
   Modal,
-  KeyboardAvoidingView,
+  Keyboard,
+  LayoutAnimation,
   TouchableOpacity,
   TouchableWithoutFeedback,
   Platform,
@@ -11,7 +12,7 @@ import {
   ScrollView,
   Image,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
@@ -52,6 +53,61 @@ SCREEN STATE
   const [questionError, setQuestionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  const scrollRef = useRef(null);
+  const infoBoxY = useRef(0);
+  const inputY = useRef(0);
+  const inputFocusedRef = useRef(false);
+
+  /* ----------------------------------------------------------------
+KEYBOARD HANDLING
+------------------------------------------------------------------- */
+
+  const scrollInputIntoView = useCallback(() => {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, infoBoxY.current + inputY.current - METRICS.ms(16)),
+      animated: true,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return undefined;
+    }
+
+    const isIOS = Platform.OS === 'ios';
+    const showSub = Keyboard.addListener(
+      isIOS ? 'keyboardWillShow' : 'keyboardDidShow',
+      e => {
+        if (isIOS)
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setKeyboardHeight(e?.endCoordinates?.height ?? 0);
+      },
+    );
+    const hideSub = Keyboard.addListener(
+      isIOS ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        if (isIOS)
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setKeyboardHeight(0);
+      },
+    );
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (keyboardHeight > 0 && inputFocusedRef.current) {
+      const id = setTimeout(scrollInputIntoView, 60);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [keyboardHeight, scrollInputIntoView]);
 
   const resetForm = useCallback(() => {
     setQuestionText('');
@@ -109,25 +165,6 @@ MEDIA SELECTION & REMOVAL
     }, 150);
   }, [mediaList.length]);
 
-  const handleAddMedia = useCallback(async () => {
-    if (mediaList.length >= MAX_MEDIA_COUNT) {
-      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
-      return;
-    }
-
-    if (typeof onPickMedia === 'function') {
-      const picked = await onPickMedia({
-        remainingSlots: MAX_MEDIA_COUNT - mediaList.length,
-        currentCount: mediaList.length,
-      });
-
-      if (!picked) return;
-      const items = Array.isArray(picked) ? picked : [picked];
-      const available = MAX_MEDIA_COUNT - mediaList.length;
-      setMediaList(prev => [...prev, ...items.slice(0, available)]);
-    }
-  }, [mediaList.length, onPickMedia, t]);
-
   const handleRemoveMedia = useCallback(indexToRemove => {
     setMediaList(prev => prev.filter((_, idx) => idx !== indexToRemove));
   }, []);
@@ -171,10 +208,7 @@ FORM SUBMISSION
         onRequestClose={handleCloseModal}
       >
         <TouchableWithoutFeedback onPress={handleCloseModal}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.backdrop}
-          >
+          <View style={[styles.backdrop, { paddingBottom: keyboardHeight }]}>
             <TouchableWithoutFeedback onPress={() => {}}>
               <View style={styles.modalCard}>
                 <View style={styles.headerRow}>
@@ -198,6 +232,7 @@ FORM SUBMISSION
                 </Text>
 
                 <ScrollView
+                  ref={scrollRef}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                   contentContainerStyle={styles.scrollContent}
@@ -217,7 +252,12 @@ FORM SUBMISSION
                     </View>
                   </View>
 
-                  <View style={styles.infoBox}>
+                  <View
+                    style={styles.infoBox}
+                    onLayout={e => {
+                      infoBoxY.current = e.nativeEvent.layout.y;
+                    }}
+                  >
                     <Text style={styles.infoLead} numberOfLines={1}>
                       Ask money saving questions to your neighbour...
                     </Text>
@@ -246,6 +286,19 @@ FORM SUBMISSION
                         (questionError || submitError) && styles.inputError,
                       ]}
                       editable={!loading}
+                      onLayout={e => {
+                        inputY.current = e.nativeEvent.layout.y;
+                      }}
+                      onFocus={() => {
+                        inputFocusedRef.current = true;
+                        setTimeout(scrollInputIntoView, 120);
+                      }}
+                      onBlur={() => {
+                        inputFocusedRef.current = false;
+                      }}
+                      onContentSizeChange={() => {
+                        if (inputFocusedRef.current) scrollInputIntoView();
+                      }}
                     />
                     {questionError || submitError ? (
                       <Text style={styles.inputErrorText}>
@@ -329,7 +382,7 @@ FORM SUBMISSION
                 </View>
               </View>
             </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
+          </View>
         </TouchableWithoutFeedback>
 
         {visible ? <ModalToastHost /> : null}
@@ -469,7 +522,7 @@ const styles = StyleSheet.create({
   },
   questionInput: {
     minHeight: METRICS.s(60),
-    maxHeight: METRICS.s(110),
+    maxHeight: METRICS.s(80),
     borderWidth: 1,
     borderColor: COLORS.BORDER,
     borderRadius: METRICS.ms(12),

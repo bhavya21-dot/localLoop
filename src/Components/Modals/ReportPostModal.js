@@ -118,7 +118,7 @@ const ReportPostModal = ({
               placeholder={t(i18nKeys.PLACEHOLDERS.REPORT_DETAILS)}
               placeholderTextColor={COLORS.TEXT_SECONDARY}
               style={styles.reportInput}
-              multiline
+              multiline={true}
               maxLength={300}
             />
 

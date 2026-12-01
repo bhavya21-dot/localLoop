@@ -278,7 +278,11 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
               loading={loading}
               onPress={handleContinue}
             />
-            <TouchableOpacity style={styles.guestButton} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.guestButton}
+              activeOpacity={0.8}
+              onPress={() => navigate('Placeholder')}
+            >
               <Text style={styles.guestButtonText}>
                 {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}
               </Text>

@@ -101,7 +101,7 @@ const CommentItem = ({
                   placeholder="Type your text here..."
                   placeholderTextColor={COLORS.TEXT_SECONDARY}
                   style={styles.inlineTextInput}
-                  multiline
+                  multiline={true}
                   scrollEnabled
                   textAlignVertical="top"
                   autoFocus

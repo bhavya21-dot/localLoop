@@ -1,5 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   ImageBackground,
@@ -31,6 +38,9 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
+const SEARCH_DEBOUNCE_MS = 100;
+const MIN_SEARCH_LENGTH = 1;
+
 const Search = ({ navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -54,6 +64,9 @@ const Search = ({ navigation }) => {
   const [totalCount, setTotalCount] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const debounceRef = useRef(null);
+  const activeQueryRef = useRef('');
 
   const initialItems = useMemo(() => {
     const payload = posts?.response?.data ?? posts?.response;
@@ -82,6 +95,7 @@ const Search = ({ navigation }) => {
       const trimmed = String(queryText ?? '').trim();
 
       if (!trimmed) {
+        activeQueryRef.current = '';
         setActiveQuery('');
         setHasSearched(false);
         setSearchResults([]);
@@ -92,6 +106,7 @@ const Search = ({ navigation }) => {
         return;
       }
 
+      activeQueryRef.current = trimmed;
       setActiveQuery(trimmed);
       setHasSearched(true);
 
@@ -114,6 +129,10 @@ const Search = ({ navigation }) => {
   const handleSearch = useCallback(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) return;
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
     Keyboard.dismiss();
     executeSearch(trimmed, 1);
   }, [executeSearch, searchQuery]);
@@ -141,8 +160,12 @@ const Search = ({ navigation }) => {
     totalCount,
   ]);
 
-  const handleClearSearch = useCallback(() => {
-    setSearchQuery('');
+  const resetResults = useCallback(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    activeQueryRef.current = '';
     setActiveQuery('');
     setHasSearched(false);
     setSearchResults([]);
@@ -150,6 +173,41 @@ const Search = ({ navigation }) => {
     setTotalCount(0);
     setIsSearching(false);
     setIsLoadingMore(false);
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery('');
+    resetResults();
+  }, [resetResults]);
+
+  const handleChangeText = useCallback(
+    text => {
+      setSearchQuery(text);
+
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+
+      const trimmed = text.trim();
+      if (trimmed.length < MIN_SEARCH_LENGTH) {
+        resetResults();
+        return;
+      }
+
+      debounceRef.current = setTimeout(() => {
+        debounceRef.current = null;
+        if (trimmed === activeQueryRef.current) return;
+        executeSearch(trimmed, 1);
+      }, SEARCH_DEBOUNCE_MS);
+    },
+    [executeSearch, resetResults],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, []);
 
   /* ----------------------------------------------------------------
@@ -160,6 +218,18 @@ const Search = ({ navigation }) => {
     if (!searchRes) return;
 
     const { status, response } = searchRes;
+
+    // Ignore answers to a query that is no longer the current one
+    // (the saga tags every result with the search_text it was asked for).
+    const answeredQuery = (response?.data ?? response)?.search_text;
+    if (
+      (status === CONST.RESPONSES.SUCCESS ||
+        status === CONST.RESPONSES.FAILED) &&
+      answeredQuery != null &&
+      answeredQuery !== activeQueryRef.current
+    ) {
+      return;
+    }
 
     if (status === CONST.RESPONSES.SUCCESS) {
       const payload = response?.data ?? response;
@@ -317,12 +387,7 @@ const Search = ({ navigation }) => {
 
                 <TextInput
                   value={searchQuery}
-                  onChangeText={text => {
-                    setSearchQuery(text);
-                    if (text.trim() === '' && hasSearched) {
-                      handleClearSearch();
-                    }
-                  }}
+                  onChangeText={handleChangeText}
                   placeholder={t(i18nKeys.PLACEHOLDERS.SEARCH_POSTS)}
                   placeholderTextColor={COLORS.TEXT_SECONDARY}
                   style={styles.searchInput}
@@ -331,6 +396,10 @@ const Search = ({ navigation }) => {
                   autoCorrect={false}
                   onSubmitEditing={handleSearch}
                 />
+
+                {isSearching ? (
+                  <ActivityIndicator size="small" color={COLORS.PRIMARY} />
+                ) : null}
 
                 {searchQuery.length > 0 ? (
                   <TouchableOpacity
@@ -347,7 +416,7 @@ const Search = ({ navigation }) => {
           </View>
         </View>
 
-        {isSearching ? (
+        {isSearching && searchResults.length === 0 ? (
           <View style={styles.loadingBox}>
             <Loader />
           </View>

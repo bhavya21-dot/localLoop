@@ -57,12 +57,27 @@ const getSearchResSaga = function* getSearchResWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.getSearchResults, payload);
     if (response && response?.data) {
-      yield put(searchResultSuccess(response?.data));
+      yield put(
+        searchResultSuccess({
+          ...response?.data,
+          search_text: payload?.search_text,
+        }),
+      );
     } else {
-      yield put(searchResultFailed(response));
+      yield put(
+        searchResultFailed({
+          ...(response ?? {}),
+          search_text: payload?.search_text,
+        }),
+      );
     }
   } catch (error) {
-    yield put(searchResultFailed({ message: error?.message }));
+    yield put(
+      searchResultFailed({
+        message: error?.message,
+        search_text: payload?.search_text,
+      }),
+    );
   }
 };
 
@@ -70,8 +85,6 @@ const getPostCommentsSaga = function* getPostCommentsWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.getPostComments, payload);
     if (response && response?.data) {
-      // Tag the result with the post it was requested for, so the Comments
-      // screen can ignore a response that belongs to a different post.
       yield put(
         getPostCommentSuccess({
           ...response.data,
@@ -152,8 +165,8 @@ export function* watchHomeSaga() {
   yield all([
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
-    takeEvery(searchResultReq.type, getSearchResSaga),
-    // takeLatest: switching posts cancels the older in-flight comments request
+    takeLatest(searchResultReq.type, getSearchResSaga),
+    // Switching posts cancels the older in-flight comments request
     takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),

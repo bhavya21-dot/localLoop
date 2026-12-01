@@ -9,9 +9,10 @@ import {
   ScrollView,
   Image,
   Platform,
-  KeyboardAvoidingView,
+  Keyboard,
+  LayoutAnimation,
 } from 'react-native';
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import ImagePickerModal from './ImagePickerModal';
 import { pickFromCamera, pickFromGallery, ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
@@ -82,6 +83,12 @@ SCREEN STATE & DERIVED DATA
   const [descriptionError, setDescriptionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  const scrollRef = useRef(null);
+  const infoBoxY = useRef(0);
+  const inputY = useRef(0);
+  const inputFocusedRef = useRef(false);
 
   const activeConfig = useMemo(() => {
     const base = POST_TYPE[postTypeKey] || POST_TYPE.free_items;
@@ -93,6 +100,55 @@ SCREEN STATE & DERIVED DATA
       emptyError: base.emptyError,
     };
   }, [postTypeKey, postTypeId, badgeLabel, leadText, badgeIcon]);
+
+  /* ----------------------------------------------------------------
+KEYBOARD HANDLING
+------------------------------------------------------------------- */
+
+  const scrollInputIntoView = useCallback(() => {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, infoBoxY.current + inputY.current - METRICS.ms(16)),
+      animated: true,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return undefined;
+    }
+
+    const isIOS = Platform.OS === 'ios';
+    const showSub = Keyboard.addListener(
+      isIOS ? 'keyboardWillShow' : 'keyboardDidShow',
+      e => {
+        if (isIOS)
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setKeyboardHeight(e?.endCoordinates?.height ?? 0);
+      },
+    );
+    const hideSub = Keyboard.addListener(
+      isIOS ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        if (isIOS)
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setKeyboardHeight(0);
+      },
+    );
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (keyboardHeight > 0 && inputFocusedRef.current) {
+      const id = setTimeout(scrollInputIntoView, 60);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [keyboardHeight, scrollInputIntoView]);
 
   /* ----------------------------------------------------------------
 FORM RESET
@@ -218,16 +274,13 @@ FORM SUBMISSION
     <>
       <Modal
         visible={visible && !mediaChoiceVisible}
-        transparent
+        transparent={true}
         animationType="fade"
-        statusBarTranslucent
+        statusBarTranslucent={true}
         onRequestClose={handleCloseModal}
       >
         <TouchableWithoutFeedback onPress={handleCloseModal}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.backdrop}
-          >
+          <View style={[styles.backdrop, { paddingBottom: keyboardHeight }]}>
             <TouchableWithoutFeedback onPress={() => {}}>
               <View style={styles.modalCard}>
                 <View style={styles.headerRow}>
@@ -250,6 +303,7 @@ FORM SUBMISSION
                 </Text>
 
                 <ScrollView
+                  ref={scrollRef}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                   contentContainerStyle={styles.scrollContent}
@@ -269,7 +323,12 @@ FORM SUBMISSION
                     </View>
                   </View>
 
-                  <View style={styles.infoBox}>
+                  <View
+                    style={styles.infoBox}
+                    onLayout={event => {
+                      infoBoxY.current = event.nativeEvent.layout.y;
+                    }}
+                  >
                     <Text style={styles.infoLead}>{activeConfig.leadText}</Text>
                     <Text style={styles.sectionLabel}>
                       {t(i18nKeys.TEXTS.ADD_MEDIA)}
@@ -336,13 +395,26 @@ FORM SUBMISSION
                       onChangeText={handleDescriptionChange}
                       placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
                       placeholderTextColor={COLORS.TEXT_MUTED}
-                      multiline
+                      multiline={true}
                       textAlignVertical="top"
                       style={[
                         styles.descriptionInput,
                         (descriptionError || submitError) && styles.inputError,
                       ]}
                       editable={!loading}
+                      onLayout={event => {
+                        inputY.current = event.nativeEvent.layout.y;
+                      }}
+                      onFocus={() => {
+                        inputFocusedRef.current = true;
+                        setTimeout(scrollInputIntoView, 120);
+                      }}
+                      onBlur={() => {
+                        inputFocusedRef.current = false;
+                      }}
+                      onContentSizeChange={() => {
+                        if (inputFocusedRef.current) scrollInputIntoView();
+                      }}
                     />
 
                     {descriptionError || submitError ? (
@@ -367,7 +439,7 @@ FORM SUBMISSION
                 </View>
               </View>
             </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
+          </View>
         </TouchableWithoutFeedback>
         {visible && !mediaChoiceVisible ? <ModalToastHost /> : null}
       </Modal>
@@ -512,12 +584,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeBadgeText: {
-    color: COLORS.WHITE,
-    fontSize: METRICS.ms(10),
-    fontWeight: '700',
-    lineHeight: METRICS.ms(12),
-  },
   addMediaBox: {
     width: METRICS.s(54),
     height: METRICS.s(54),
@@ -554,8 +620,8 @@ const styles = StyleSheet.create({
     marginBottom: METRICS.ms(8),
   },
   descriptionInput: {
-    minHeight: METRICS.s(160),
-    maxHeight: METRICS.s(170),
+    minHeight: METRICS.s(100),
+    maxHeight: METRICS.s(120),
     borderWidth: 1,
     borderColor: COLORS.BORDER,
     borderRadius: METRICS.ms(12),
