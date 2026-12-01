@@ -56,6 +56,7 @@ export const ICONS = {
   REMOVE_MODAL: require('../Assets/Icons/removeimg.png'),
   HEADER_LOGO: require('../Assets/Icons/headerlogo.png'),
   NOTIFY: require('../Assets/Icons/noti.png'),
+  NOTIFY_WO_DOT: require('../Assets/Icons/notificationwithoutdot.png'),
   COMMENT: require('../Assets/Icons/commentPost.png'),
   COMMMENT_SELECTED: require('../Assets/Icons/commentfilled.png'),
   HELPFUL: require('../Assets/Icons/helpful.png'),

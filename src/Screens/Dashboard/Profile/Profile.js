@@ -1,3 +1,4 @@
+import { version as appVersion } from '../../../../package.json';
 import {
   Image,
   ImageBackground,
@@ -17,6 +18,7 @@ import {
   reduxStorage,
   replace,
   ToastMessage,
+  APP,
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -34,16 +36,16 @@ import {
   clearDeleteAccRes,
   clearLogoutRes,
 } from '../../../Redux/Slices/AuthSlice';
-import { useFocusEffect } from '@react-navigation/native';
 
 const Profile = () => {
   const dispatch = useDispatch();
   const { getProfileRes, updateNotifyRes } = useSelector(
     state => state.profile,
   );
-  const { logoutRes, deleteRes, appVersion, masterDetails } = useSelector(
+  const { logoutRes, deleteRes, masterDetails } = useSelector(
     state => state.auth,
   );
+  //console.log('App Version: ', appVersion);
 
   const masterData = masterDetails?.response;
   //console.log('Master Data: ', masterData);
@@ -67,11 +69,19 @@ const Profile = () => {
 PROFILE FETCHING
 ------------------------------------------------------------------- */
 
-  useFocusEffect(
-    useCallback(() => {
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     if (!getProfileRes?.response) {
+  //       dispatch(getProfileRequest());
+  //     }
+  //   }, [dispatch]),
+  // );
+
+  useEffect(() => {
+    if (!getProfileRes?.response) {
       dispatch(getProfileRequest());
-    }, [dispatch]),
-  );
+    }
+  }, [dispatch]);
 
   useEffect(() => {
     const getProfile = () => {
@@ -333,7 +343,9 @@ MODAL VISIBILITY & PROFILE ITEMS
             </View>
             <Text style={styles.versionText}>
               {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-              <Text style={styles.versionNumber}>{appVersion}</Text>
+              <Text style={styles.versionNumber}>
+                {APP.readableVersion || '0.1.0'}
+              </Text>
             </Text>
           </View>
         </SafeAreaView>
@@ -397,6 +409,7 @@ const styles = StyleSheet.create({
   },
   editButton: {
     position: 'absolute',
+    top: -5,
     right: 5,
     width: METRICS.s(50),
     height: METRICS.s(50),

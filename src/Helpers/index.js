@@ -1,5 +1,5 @@
 export { validatePhone, validateEmail } from './phoneValidation';
-export { GLOBAL, isNewerVersion } from './Global';
+export { GLOBAL } from './Global';
 export { storage, reduxStorage } from './Storage';
 export {
   goBack,
@@ -25,3 +25,4 @@ export {
   preparePostMediaFiles,
 } from './createPayload';
 export { formatTimeLabel } from './TimeDateFormat';
+export { isNewerVersion, APP } from './VersionCheck';

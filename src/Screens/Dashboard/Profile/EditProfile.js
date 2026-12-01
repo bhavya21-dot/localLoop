@@ -7,7 +7,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import {
   goBack,
@@ -26,7 +26,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   clearEditState,
   editProfileRequest,
-  getProfileRequest,
 } from '../../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../../Components/Modals';
 
@@ -45,11 +44,18 @@ const EditProfile = () => {
   const [profileUri, setProfileUrl] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
+  const isSubmiting = useRef(null);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageSource =
     profileUri && profileUri !== 'null'
       ? { uri: profileUri }
       : ICONS.PROFILE_PLACEHOLDER;
+
+  // Track changes in form
+  const initialFullName = (profileData?.full_name ?? '').trim();
+  const nameChanged = fullName.trim() !== initialFullName;
+  const profileChanged = Boolean(selectedImage?.path);
+  const changed = nameChanged || profileChanged;
 
   /* ----------------------------------------------------------------
 PROFILE DATA
@@ -70,7 +76,7 @@ PROFILE DATA
         setProfileUrl(null);
       }
     }
-  }, [profileData]);
+  }, [profileData, IMAGE_URL]);
 
   /* ----------------------------------------------------------------
 IMAGE PICKER HANDLERS
@@ -85,6 +91,7 @@ IMAGE PICKER HANDLERS
   };
 
   const handleOpenCamera = () => {
+    if (loading) return;
     ImageCropPicker.openCamera(pickerOptions)
       .then(image => {
         setSelectedImage(image);
@@ -98,6 +105,7 @@ IMAGE PICKER HANDLERS
   };
 
   const handleOpenGallery = () => {
+    if (loading) return;
     ImageCropPicker.openPicker(pickerOptions)
       .then(image => {
         setSelectedImage(image);
@@ -115,6 +123,7 @@ SAVE PROFILE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
   const handleSave = async () => {
+    if (loading || !changed) return;
     Keyboard.dismiss();
     setLoading(true);
     try {
@@ -132,11 +141,13 @@ SAVE PROFILE & RESPONSE HANDLING
         formData.append('profile_image', fileName);
       }
       dispatch(editProfileRequest(formData));
+      isSubmiting.current = true;
     } catch (e) {
       setLoading(false);
       ToastMessage.error(t(i18nKeys.ERROR.IMAGE_FAILED), 2000);
     }
   };
+
   useEffect(() => {
     const handleEditProfile = () => {
       if (!editProfileRes) return;
@@ -145,13 +156,14 @@ SAVE PROFILE & RESPONSE HANDLING
       console.log('Edit Profile: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
+        isSubmiting.current = false;
         setLoading(false);
-        dispatch(getProfileRequest());
         dispatch(clearEditState());
         replace(CONST.SCREENS.MAIN, {
           screen: CONST.SCREENS.DASHBOARD.PROFILE,
         });
       } else if (status === CONST.RESPONSES.FAILED) {
+        isSubmiting.current = false;
         setLoading(false);
         ToastMessage.error(response?.message, 3500);
         dispatch(clearEditState());
@@ -166,6 +178,7 @@ PHONE NUMBER CHANGE NAVIGATION
 ------------------------------------------------------------------- */
 
   const handleChange = () => {
+    if (loading) return;
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
       phoneNumber,
       countryCode: profileData?.country_code,
@@ -195,6 +208,7 @@ PHONE NUMBER CHANGE NAVIGATION
                 Keyboard.dismiss();
                 setVisible(true);
               }}
+              disabled={loading}
             >
               <Image
                 source={ICONS.CAMERA}
@@ -214,12 +228,13 @@ PHONE NUMBER CHANGE NAVIGATION
             rowStyles={styles.inputRow}
             labelStyles={styles.labelStyles}
             wrapperStyles={styles.wrapperStyles}
+            editable={!loading}
           />
           <Input
             label={t(i18nKeys.LABELS.DISTRICT)}
             value={district}
             onChangeText={setDistrict}
-            rowStyles={styles.inputRow}
+            rowStyles={[styles.inputRow, { opacity: 0.5 }]}
             editable={false}
             labelStyles={styles.labelStyles}
             wrapperStyles={styles.wrapperStyles}
@@ -237,6 +252,7 @@ PHONE NUMBER CHANGE NAVIGATION
               style={styles.changeButton}
               activeOpacity={0.8}
               onPress={handleChange}
+              disabled={loading}
             >
               <Text style={styles.changeButtonText}>
                 {t(i18nKeys.BUTTONS.CHANGE)}
@@ -251,12 +267,13 @@ PHONE NUMBER CHANGE NAVIGATION
               loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
             }
             loading={loading}
+            disabled={loading || !changed}
             onPress={handleSave}
           />
         </View>
 
         <ImagePickerModal
-          visible={visible}
+          visible={visible && !loading}
           onClose={() => setVisible(false)}
           onCameraPress={handleOpenCamera}
           onGalleryPress={handleOpenGallery}
@@ -305,8 +322,8 @@ const styles = StyleSheet.create({
   },
   cameraBadge: {
     position: 'absolute',
-    bottom: -16,
-    right: -12,
+    bottom: -5,
+    right: -8,
     width: METRICS.s(40),
     height: METRICS.s(40),
     borderRadius: 999,
@@ -322,7 +339,7 @@ const styles = StyleSheet.create({
     marginTop: METRICS.ms(10),
   },
   inputRow: {
-    marginBottom: METRICS.s(10),
+    marginBottom: METRICS.s(6),
   },
   phoneInputWrapper: {
     position: 'relative',
@@ -351,9 +368,11 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
   },
   wrapperStyles: {
-    flex: 1,
+    flex: 0,
+    alignSelf: 'flex-start',
+    width: '100%',
     height: METRICS.s(24),
-    marginLeft: -METRICS.ms(10),
-    paddingLeft: METRICS.ms(10),
+    marginLeft: 0,
+    paddingLeft: 0,
   },
 });

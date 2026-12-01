@@ -46,6 +46,22 @@ EDIT PROFILE
       response: action.payload,
     };
   },
+  updateProfile: (state, action) => {
+    const updates = action.payload || {};
+    if (!state.getProfileRes?.response) return;
+
+    if (state.getProfileRes?.response?.data) {
+      state.getProfileRes.response.data = {
+        ...state.getProfileRes.response.data,
+        ...updates,
+      };
+    } else {
+      state.getProfileRes.response = {
+        ...state.getProfileRes.response,
+        ...updates,
+      };
+    }
+  },
   clearEditState: state => {
     state.editProfileRes = null;
   },

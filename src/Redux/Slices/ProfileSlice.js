@@ -45,6 +45,7 @@ export const {
   getUserPostFailed,
   getUserPostReq,
   getUserPostSuccess,
+  updateProfile,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;

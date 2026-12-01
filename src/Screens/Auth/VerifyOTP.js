@@ -40,6 +40,7 @@ import {
 } from '../../Redux/Slices/AuthSlice';
 import {
   clearVerifyState,
+  updateProfile,
   verifyChangeNumberReq,
 } from '../../Redux/Slices/ProfileSlice';
 
@@ -108,12 +109,22 @@ COUNTDOWN & REDUX RESPONSE HANDLING
 
   useEffect(() => {
     const verifyChangedNumber = () => {
-      if (!verifyChangeNumRes) return;
+      if (
+        !verifyChangeNumRes ||
+        verifyChangeNumRes.status === CONST.RESPONSES.NULL
+      )
+        return;
 
       const { status, response } = verifyChangeNumRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
         setLoading(false);
+        dispatch(
+          updateProfile({
+            phone_number: phoneNumber,
+            ...(countryCode ? { country_code: countryCode } : {}),
+          }),
+        );
         dispatch(clearVerifyState());
         replace(CONST.SCREENS.MAIN, {
           screen: CONST.SCREENS.DASHBOARD.PROFILE,
@@ -126,7 +137,7 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       }
     };
     verifyChangedNumber();
-  }, [verifyChangeNumRes, dispatch]);
+  }, [verifyChangeNumRes, dispatch, phoneNumber, countryCode]);
 
   useEffect(() => {
     const checkResend = () => {
@@ -153,6 +164,7 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       if (!otpRes || !loading) return;
 
       const { response, status } = otpRes;
+      //console.log('Verify OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         if (isChange) {
@@ -245,14 +257,14 @@ OTP INPUT, VERIFY & RESEND HANDLERS
       <SafeAreaView style={styles.safeView}>
         <View style={styles.container}>
           <TouchableOpacity
-            style={styles.backButton}
+            style={isChange ? styles.backChange : styles.backButton}
             onPress={goBack}
             activeOpacity={0.8}
           >
             <Image
-              source={ICONS.BACK_BLUE}
+              source={isChange ? ICONS.BACK_BLACK : ICONS.BACK_BLUE}
               resizeMode="cover"
-              style={styles.backArrowCircle}
+              style={isChange ? styles.backIcon : styles.backArrowCircle}
             />
           </TouchableOpacity>
 
@@ -345,11 +357,22 @@ const styles = StyleSheet.create({
   backButton: {
     marginBottom: METRICS.ms(30),
   },
+  backChange: {
+    width: METRICS.s(20),
+    height: METRICS.s(20),
+    justifyContent: 'center',
+    marginLeft: METRICS.ms(-6),
+    marginBottom: METRICS.ms(30),
+    marginTop: METRICS.ms(10),
+  },
+  backIcon: {
+    width: '100%',
+    height: '100%',
+  },
   backArrowCircle: {
     width: METRICS.s(40),
     height: METRICS.s(40),
     borderRadius: METRICS.s(20),
-    backgroundColor: COLORS.PRIMARY,
     alignItems: 'center',
     justifyContent: 'center',
   },

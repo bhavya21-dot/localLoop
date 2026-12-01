@@ -12,7 +12,10 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { getProfileRequest } from '../../../Redux/Slices/ProfileSlice';
+import {
+  getNotificationReq,
+  getProfileRequest,
+} from '../../../Redux/Slices/ProfileSlice';
 import {
   clearLikePostRes,
   clearDeletePostRes,
@@ -117,6 +120,7 @@ REDUX RESPONSE HANDLING
 
   useEffect(() => {
     dispatch(getProfileRequest());
+    dispatch(getNotificationReq());
   }, [dispatch]);
 
   // Fetch Posts

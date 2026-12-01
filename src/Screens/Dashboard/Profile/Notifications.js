@@ -5,24 +5,33 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { ICONS } from '../../../Config';
 import { TitleHeader } from '../../../Components/Common';
+import { useSelector } from 'react-redux';
+import { useState } from 'react';
 
 const Notifications = () => {
+  const { notificationRes } = useSelector(state => state.profile);
+
+  const [notificationData, setNotificationData] = useState([]);
   return (
     <SafeAreaView style={styles.safeContainer}>
       <TitleHeader title={t(i18nKeys.LABELS.NOTIFICATIONS)} />
       <View style={styles.scrollContent}>
-        <View style={styles.illustrationContainer}>
-          <Image
-            source={ICONS.NOTIFICATION_PLACEHOLDER}
-            resizeMode="contain"
-            style={styles.illustrationImage}
-          />
-        </View>
-        <View style={styles.textContainer}>
-          <Text style={styles.greetingTitle}>
-            {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
-          </Text>
-        </View>
+        {notificationData.length < 1 ? (
+          <>
+            <View style={styles.illustrationContainer}>
+              <Image
+                source={ICONS.NOTIFICATION_PLACEHOLDER}
+                resizeMode="contain"
+                style={styles.illustrationImage}
+              />
+            </View>
+            <View style={styles.textContainer}>
+              <Text style={styles.greetingTitle}>
+                {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
+              </Text>
+            </View>
+          </>
+        ) : null}
       </View>
     </SafeAreaView>
   );

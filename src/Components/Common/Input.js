@@ -98,37 +98,33 @@ const Input = ({
           </View>
         )}
 
-        <View
-          style={[
-            styles.textInputWrapper,
-            wrapperStyles,
-            error && styles.errorInput,
-          ]}
-        >
-          <TextInput
-            ref={ref ? ref : null}
-            onFocus={onFocus}
-            onSubmitEditing={onSubmitEditing}
-            style={styles.input}
-            value={value}
-            onChangeText={handleTextChange}
-            placeholder={placeholder}
-            placeholderTextColor={COLORS.TEXT_LIGHT}
-            secureTextEntry={secureTextEntry}
-            keyboardType={isPhone ? 'phone-pad' : keyboardType}
-            autoCapitalize={capitalize ? 'words' : autocapitalize}
-            autoCorrect={autoCorrect}
-            editable={editable}
-            returnKeyType={returnKeyType}
-          />
-
-          {iconSource && (
-            <Image
-              source={iconSource}
-              style={[styles.defaultIconStyle, iconStyle]}
-              resizeMode="cover"
+        <View style={[styles.textInputWrapper, wrapperStyles]}>
+          <View style={[styles.inputUnderlineBox, error && styles.errorInput]}>
+            <TextInput
+              ref={ref ? ref : null}
+              onFocus={onFocus}
+              onSubmitEditing={onSubmitEditing}
+              style={styles.input}
+              value={value}
+              onChangeText={handleTextChange}
+              placeholder={placeholder}
+              placeholderTextColor={COLORS.TEXT_LIGHT}
+              secureTextEntry={secureTextEntry}
+              keyboardType={isPhone ? 'phone-pad' : keyboardType}
+              autoCapitalize={capitalize ? 'words' : autocapitalize}
+              autoCorrect={autoCorrect}
+              editable={editable}
+              returnKeyType={returnKeyType}
             />
-          )}
+
+            {iconSource && (
+              <Image
+                source={iconSource}
+                style={[styles.defaultIconStyle, iconStyle]}
+                resizeMode="cover"
+              />
+            )}
+          </View>
         </View>
       </View>
 
@@ -172,10 +168,17 @@ const styles = StyleSheet.create({
     flex: 0.9,
     flexDirection: 'row',
     alignItems: 'center',
+    height: METRICS.ms(42),
+  },
+  inputUnderlineBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: '100%',
+    marginLeft: METRICS.ms(10),
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
     paddingBottom: METRICS.ms(8),
-    height: METRICS.ms(42),
   },
   input: {
     flex: 1,
@@ -183,9 +186,10 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     paddingVertical: 0,
+    paddingLeft: 0,
+    marginLeft: 0,
     borderBottomWidth: 0,
     height: '100%',
-    marginLeft: METRICS.ms(10),
   },
   defaultIconStyle: {
     width: METRICS.s(18),
