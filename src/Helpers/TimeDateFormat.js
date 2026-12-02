@@ -8,6 +8,13 @@ export const formatTimeLabel = isoString => {
   return `${hours}:${minutes}`;
 };
 
+export const formatVideoTime = duration => {
+  const safeSec = Math.max(0, Math.floor(Number(duration) || 0));
+  const mins = Math.floor(safeSec / 60);
+  const secs = safeSec % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+};
+
 export const formatRelativeTime = isoString => {
   if (!isoString) return 'Just now';
   const createdTime = new Date(isoString).getTime();

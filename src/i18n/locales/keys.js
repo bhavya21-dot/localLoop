@@ -136,6 +136,10 @@ export const i18nKeys = {
     IMAGE_FAILED: 'error:imageUploadFailed',
     NO_NOTIFICATION: 'error:noNotification',
     POST_DELETE: 'error:postDeleteFail',
+    NO_VIDEO: 'error:noVideo',
+    NO_IMAGE: 'error:noImage',
+    LOAD_VIDEO: 'error:loadVideo',
+    LOAD_IMAGE: 'error:loadImage',
   },
   MODALS: {
     DELETE: 'modal:delete',

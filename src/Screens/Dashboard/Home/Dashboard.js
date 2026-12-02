@@ -36,6 +36,7 @@ import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
 import {
   DestructiveModal,
+  MediaPreviewModal,
   MoreModal,
   ReportPostModal,
 } from '../../../Components/Modals';
@@ -88,6 +89,11 @@ const Dashboard = () => {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
+  const [mediaPreview, setMediaPreview] = useState({
+    visible: false,
+    items: [],
+    initialIndex: 0,
+  });
 
   // Page Tracking
   const [currentPage, setCurrentPage] = useState(1);
@@ -495,6 +501,29 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     [flushLike, setPostLiked],
   );
 
+  const handleMediaPress = useCallback((post, mediaItem) => {
+    const medias = Array.isArray(post?.post_medias) ? post.post_medias : [];
+    if (medias.length === 0) return;
+
+    const foundIndex = mediaItem
+      ? medias.findIndex(
+          m =>
+            (m?.id != null && m.id === mediaItem.id) ||
+            (m?.media != null && m.media === mediaItem.media),
+        )
+      : 0;
+
+    setMediaPreview({
+      visible: true,
+      items: medias,
+      initialIndex: foundIndex >= 0 ? foundIndex : 0,
+    });
+  }, []);
+
+  const handleCloseMediaPreview = useCallback(() => {
+    setMediaPreview(prev => ({ ...prev, visible: false }));
+  }, []);
+
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setIsNetworkError(false);
@@ -646,6 +675,7 @@ NAVIGATION HANDLING
               onSharePress={post => console.log('Share:', post?.id)}
               onMorePress={handleMorePress}
               config={masterData?.config}
+              onMediaPress={handleMediaPress}
             />
           )}
           ListEmptyComponent={
@@ -725,6 +755,15 @@ NAVIGATION HANDLING
         onCancel={() => setDeleteModalVisible(false)}
         onAction={() => handleDeletePost(deleteTargetPost?.id)}
         actionText={t(i18nKeys.BUTTONS.DELETE)}
+      />
+
+      <MediaPreviewModal
+        visible={mediaPreview.visible}
+        items={mediaPreview.items}
+        initialIndex={mediaPreview.initialIndex}
+        mediaBaseUrl={mediaBaseUrl}
+        config={masterData?.config}
+        onClose={handleCloseMediaPreview}
       />
     </View>
   );

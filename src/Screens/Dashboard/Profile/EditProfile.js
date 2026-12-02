@@ -180,7 +180,7 @@ PHONE NUMBER CHANGE NAVIGATION
   const handleChange = () => {
     if (loading) return;
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
-      phoneNumber,
+      phoneNumber: profileData?.phone_number,
       countryCode: profileData?.country_code,
       isChange: true,
     });

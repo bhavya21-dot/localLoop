@@ -5,3 +5,4 @@ export { default as CreateQuesModal } from './CreateQuesModal';
 export { default as CommonCreatePostModal } from './CommonCreatePostModal';
 export { default as MoreModal } from './MoreModal';
 export { default as ReportPostModal } from './ReportPostModal';
+export { default as MediaPreviewModal } from './MediaPreviewModal';
