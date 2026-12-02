@@ -32,7 +32,8 @@
     "comment": "Comment",
     "share": "Share",
     "more": "More",
-    "report": "Report"
+    "report": "Report",
+    "less": "Less"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",

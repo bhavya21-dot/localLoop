@@ -24,5 +24,5 @@ export {
   POST_TYPES,
   preparePostMediaFiles,
 } from './createPayload';
-export { formatTimeLabel } from './TimeDateFormat';
+export { formatTimeLabel, formatRelativeTime } from './TimeDateFormat';
 export { isNewerVersion, APP } from './VersionCheck';

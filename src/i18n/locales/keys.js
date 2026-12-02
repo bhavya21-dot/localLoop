@@ -34,6 +34,7 @@ export const i18nKeys = {
     SHARE: 'labels:share',
     MORE: 'labels:more',
     REPORT: 'labels:report',
+    LESS: 'labels:less',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',

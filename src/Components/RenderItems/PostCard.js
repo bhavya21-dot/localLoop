@@ -1,9 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
-import { resolveMediaUri } from '../../Helpers/S3Upload';
+import { resolveMediaUri, formatRelativeTime } from '../../Helpers';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
 
@@ -45,37 +51,14 @@ const BADGE_STYLES = {
   },
 };
 
-const formatRelativeTime = isoString => {
-  if (!isoString) return 'Just now';
-  const createdTime = new Date(isoString).getTime();
-  if (Number.isNaN(createdTime)) return 'Just now';
-
-  const diffSeconds = Math.max(
-    0,
-    Math.floor((Date.now() - createdTime) / 1000),
-  );
-  if (diffSeconds < 60) return 'Just now';
-
-  const diffMins = Math.floor(diffSeconds / 60);
-  if (diffMins < 60)
-    return `${diffMins} ${diffMins === 1 ? 'min' : 'mins'} ago`;
-
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24)
-    return `${diffHours} ${diffHours === 1 ? 'hr' : 'hrs'} ago`;
-
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30)
-    return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
-
-  const diffMonths = Math.floor(diffDays / 30);
-  return `${diffMonths} ${diffMonths === 1 ? 'mo' : 'mos'} ago`;
-};
-
 const formatCountLabel = (baseLabel, count) => {
   const num = Number(count) || 0;
   return num > 0 ? `${baseLabel} (${num})` : baseLabel;
 };
+
+const MAX_BODY_LINES = 3;
+// Room kept free on line 3 for "…  More" (in average characters).
+const SUFFIX_CHARS = 9;
 
 const PostCard = ({
   item,
@@ -92,6 +75,51 @@ const PostCard = ({
   -------------------------------------------------------------------*/
 
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const [collapsedText, setCollapsedText] = useState(null);
+  const bodyWidthRef = useRef(0);
+
+  const rawText = item?.post_text || '';
+  const needsMeasuring = rawText.length > 45 || rawText.includes('\n');
+  const showMore = needsMeasuring && collapsedText != null;
+
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [item?.id]);
+
+  const handleMeasureLayout = useCallback(e => {
+    const lines = e.nativeEvent?.lines ?? [];
+    if (lines.length <= MAX_BODY_LINES) {
+      setCollapsedText(null);
+      return;
+    }
+
+    const kept = lines.slice(0, MAX_BODY_LINES);
+    const last = kept[MAX_BODY_LINES - 1];
+    const lastText = last.text.replace(/\s+$/, '');
+    const fullWidth =
+      bodyWidthRef.current || Math.max(...lines.map(line => line.width));
+
+    const avgChar = lastText.length > 0 ? last.width / lastText.length : 0;
+    const room = fullWidth - last.width;
+    const needed = avgChar * SUFFIX_CHARS;
+    const cut =
+      avgChar > 0 && room < needed ? Math.ceil((needed - room) / avgChar) : 0;
+
+    const head = kept
+      .slice(0, -1)
+      .map(line => line.text)
+      .join('');
+    const tail = lastText
+      .slice(0, Math.max(0, lastText.length - cut))
+      .replace(/\s+$/, '');
+    setCollapsedText(`${head}${tail}…`);
+  }, []);
+
+  const handleToggleExpand = useCallback(() => {
+    setIsExpanded(prev => !prev);
+  }, []);
 
   const isPinnedPost = Number(item?.is_pinned) === 1;
   const isAdminPost =
@@ -264,8 +292,42 @@ const PostCard = ({
         ) : null}
       </View>
 
-      {item?.post_text ? (
-        <Text style={styles.bodyText}>{item.post_text}</Text>
+      {rawText ? (
+        <View
+          style={styles.bodyContainer}
+          onLayout={e => {
+            bodyWidthRef.current = e.nativeEvent.layout.width;
+          }}
+        >
+          {needsMeasuring ? (
+            <View
+              pointerEvents="none"
+              style={styles.measureWrap}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Text style={styles.bodyText} onTextLayout={handleMeasureLayout}>
+                {rawText}
+              </Text>
+            </View>
+          ) : null}
+
+          <Text
+            style={styles.bodyText}
+            numberOfLines={isExpanded ? undefined : MAX_BODY_LINES}
+            onPress={showMore && !isExpanded ? handleToggleExpand : undefined}
+            suppressHighlighting
+          >
+            {showMore && !isExpanded ? collapsedText : rawText}
+            {showMore ? (
+              <Text style={styles.readMoreText} onPress={handleToggleExpand}>
+                {isExpanded
+                  ? ` ${t(i18nKeys.LABELS.LESS)}`
+                  : ` ${t(i18nKeys.LABELS.MORE)}`}
+              </Text>
+            ) : null}
+          </Text>
+        </View>
       ) : null}
 
       <View style={styles.divider} />
@@ -436,7 +498,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
     lineHeight: METRICS.ms(18),
-    marginTop: METRICS.ms(10),
   },
   divider: {
     height: 1,
@@ -468,5 +529,24 @@ const styles = StyleSheet.create({
   },
   activeActionTint: {
     color: COLORS.PRIMARY,
+  },
+  bodyContainer: {
+    marginTop: METRICS.ms(10),
+  },
+  readMoreBtn: {
+    alignSelf: 'flex-start',
+    marginTop: METRICS.ms(4),
+  },
+  readMoreText: {
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.PRIMARY,
+  },
+  measureWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 10,
+    opacity: 0,
   },
 });

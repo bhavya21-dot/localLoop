@@ -14,7 +14,6 @@ import { useEffect } from 'react';
 import RNBootSplash from 'react-native-bootsplash';
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
   const [isSpashOver, setIsSplashOver] = useState(false);
   const [isNavigationReady, setIsNavigationReady] = useState(false);
   const handleSplashFinish = useCallback(() => setIsSplashOver(true), []);
@@ -31,9 +30,7 @@ function App() {
         <AutoLogoutProvider>
           <PersistGate persistor={persistor}>
             <SafeAreaProvider>
-              <StatusBar
-                barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-              />
+              <StatusBar barStyle={'dark-content'} />
               {!isSpashOver ? (
                 <Splash onFinish={handleSplashFinish} />
               ) : (
