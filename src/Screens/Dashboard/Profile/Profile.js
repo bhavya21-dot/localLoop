@@ -70,11 +70,11 @@ const Profile = () => {
 PROFILE FETCHING
 ------------------------------------------------------------------- */
 
-  // useFocusEffect(
-  //   useCallback(() => {
-  //     dispatch(getProfileRequest());
-  //   }, [dispatch]),
-  // );
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(getProfileRequest());
+    }, [dispatch]),
+  );
 
   useEffect(() => {
     const getProfile = () => {

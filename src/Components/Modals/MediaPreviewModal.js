@@ -204,7 +204,10 @@ const VideoSlide = React.memo(
           />
 
           {isCurrentSlide && isBuffering && !isPaused ? (
-            <View style={styles.centerOverlay} pointerEvents="none">
+            <View
+              style={[styles.centerOverlay, ...StyleSheet.absoluteFill]}
+              pointerEvents="none"
+            >
               <ActivityIndicator size="large" color={COLORS.WHITE} />
             </View>
           ) : isCurrentSlide && isPaused ? (
@@ -593,7 +596,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   centerOverlay: {
-    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -631,7 +633,7 @@ const styles = StyleSheet.create({
     bottom: METRICS.ms(32),
     padding: METRICS.ms(12),
     borderRadius: METRICS.ms(14),
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: COLORS.BLACK_10,
     gap: METRICS.ms(10),
   },
   scrubberRow: {
@@ -655,7 +657,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: METRICS.s(4),
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    backgroundColor: COLORS.WHITE_40,
     overflow: 'hidden',
   },
   scrubberFill: {
@@ -682,7 +684,7 @@ const styles = StyleSheet.create({
     width: METRICS.s(38),
     height: METRICS.s(38),
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: COLORS.WHITE_33,
     alignItems: 'center',
     justifyContent: 'center',
   },

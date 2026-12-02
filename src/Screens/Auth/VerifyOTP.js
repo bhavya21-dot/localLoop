@@ -135,7 +135,7 @@ COUNTDOWN & REDUX RESPONSE HANDLING
           }),
         );
         dispatch(clearVerifyState());
-        replace(CONST.SCREENS.MAIN, {
+        navigate(CONST.SCREENS.MAIN, {
           screen: CONST.SCREENS.DASHBOARD.PROFILE,
         });
       } else if (status === CONST.RESPONSES.FAILED) {
@@ -172,13 +172,15 @@ COUNTDOWN & REDUX RESPONSE HANDLING
 
   useEffect(() => {
     const checkOtp = async () => {
-      if (!otpRes || !loading) return;
+      if (!otpRes || !loading || changeNumber) return;
 
       const { response, status } = otpRes;
       //console.log('Verify OTP: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         if (isChange) {
+          setLoading(false);
+          dispatch(clearOtpState());
           navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
             phone: phoneNumber,
           });

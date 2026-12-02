@@ -12,7 +12,6 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import {
   goBack,
   navigate,
-  replace,
   ToastMessage,
   uploadImage,
 } from '../../../Helpers';
@@ -176,10 +175,9 @@ SAVE PROFILE & RESPONSE HANDLING
         profileSnapshot.current = null;
         setLoading(false);
         dispatch(clearEditState());
-        // replace(CONST.SCREENS.MAIN, {
-        //   screen: CONST.SCREENS.DASHBOARD.PROFILE,
-        // });
-        goBack();
+        navigate(CONST.SCREENS.MAIN, {
+          screen: CONST.SCREENS.DASHBOARD.PROFILE,
+        });
       } else if (status === CONST.RESPONSES.FAILED) {
         isSubmiting.current = false;
         if (profileSnapshot.current) {
