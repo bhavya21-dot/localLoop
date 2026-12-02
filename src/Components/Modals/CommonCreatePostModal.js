@@ -302,27 +302,26 @@ FORM SUBMISSION
                   {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
                 </Text>
 
+                <View style={styles.badgeWrapper}>
+                  <View style={styles.typeBadge}>
+                    {activeConfig.icon ? (
+                      <Image
+                        source={activeConfig.icon}
+                        resizeMode="contain"
+                        style={styles.badgeIcon}
+                      />
+                    ) : null}
+                    <Text style={styles.badgeLabel}>{activeConfig.label}</Text>
+                  </View>
+                </View>
+
                 <ScrollView
                   ref={scrollRef}
+                  style={styles.formScrollView}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                   contentContainerStyle={styles.scrollContent}
                 >
-                  <View style={styles.badgeWrapper}>
-                    <View style={styles.typeBadge}>
-                      {activeConfig.icon ? (
-                        <Image
-                          source={activeConfig.icon}
-                          resizeMode="contain"
-                          style={styles.badgeIcon}
-                        />
-                      ) : null}
-                      <Text style={styles.badgeLabel}>
-                        {activeConfig.label}
-                      </Text>
-                    </View>
-                  </View>
-
                   <View
                     style={styles.infoBox}
                     onLayout={event => {
@@ -513,6 +512,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: METRICS.ms(10),
+  },
+  formScrollView: {
+    flex: 1,
   },
   badgeWrapper: {
     alignItems: 'center',

@@ -58,6 +58,9 @@ SCREEN STATE
   const scrollRef = useRef(null);
   const infoBoxY = useRef(0);
   const inputY = useRef(0);
+  const inputHeight = useRef(0);
+  const scrollHeight = useRef(0);
+  const scrollOffset = useRef(0);
   const inputFocusedRef = useRef(false);
 
   /* ----------------------------------------------------------------
@@ -65,8 +68,14 @@ KEYBOARD HANDLING
 ------------------------------------------------------------------- */
 
   const scrollInputIntoView = useCallback(() => {
+    const inputBottom = infoBoxY.current + inputY.current + inputHeight.current;
+    const visibleBottom =
+      scrollOffset.current + scrollHeight.current - METRICS.ms(16);
+
+    if (inputBottom <= visibleBottom) return;
+
     scrollRef.current?.scrollTo({
-      y: Math.max(0, infoBoxY.current + inputY.current - METRICS.ms(16)),
+      y: Math.max(0, inputBottom - scrollHeight.current + METRICS.ms(16)),
       animated: true,
     });
   }, []);
@@ -231,34 +240,44 @@ FORM SUBMISSION
                   {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
                 </Text>
 
+                <View style={styles.badgeWrapper}>
+                  <View style={styles.questionBadge}>
+                    {ICONS.QUESTION_SELECTED ? (
+                      <Image
+                        source={ICONS.QUESTION_SELECTED}
+                        resizeMode="contain"
+                        style={styles.badgeIcon}
+                      />
+                    ) : (
+                      <Text style={styles.badgeFallbackIcon}>?</Text>
+                    )}
+                    <Text style={styles.badgeLabel}>Question</Text>
+                  </View>
+                </View>
+
                 <ScrollView
                   ref={scrollRef}
+                  style={styles.formScrollView}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  //keyboardDismissMode="on-drag"
+                  nestedScrollEnabled
                   contentContainerStyle={styles.scrollContent}
+                  onLayout={e => {
+                    scrollHeight.current = e.nativeEvent.layout.height;
+                  }}
+                  onScroll={e => {
+                    scrollOffset.current = e.nativeEvent.contentOffset.y;
+                  }}
+                  scrollEventThrottle={16}
                 >
-                  <View style={styles.badgeWrapper}>
-                    <View style={styles.questionBadge}>
-                      {ICONS.QUESTION_SELECTED ? (
-                        <Image
-                          source={ICONS.QUESTION_SELECTED}
-                          resizeMode="contain"
-                          style={styles.badgeIcon}
-                        />
-                      ) : (
-                        <Text style={styles.badgeFallbackIcon}>?</Text>
-                      )}
-                      <Text style={styles.badgeLabel}>Question</Text>
-                    </View>
-                  </View>
-
                   <View
                     style={styles.infoBox}
                     onLayout={e => {
                       infoBoxY.current = e.nativeEvent.layout.y;
                     }}
                   >
-                    <Text style={styles.infoLead} numberOfLines={1}>
+                    <Text style={styles.infoLead}>
                       Ask money saving questions to your neighbour...
                     </Text>
 
@@ -288,6 +307,7 @@ FORM SUBMISSION
                       editable={!loading}
                       onLayout={e => {
                         inputY.current = e.nativeEvent.layout.y;
+                        inputHeight.current = e.nativeEvent.layout.height;
                       }}
                       onFocus={() => {
                         inputFocusedRef.current = true;
@@ -295,9 +315,6 @@ FORM SUBMISSION
                       }}
                       onBlur={() => {
                         inputFocusedRef.current = false;
-                      }}
-                      onContentSizeChange={() => {
-                        if (inputFocusedRef.current) scrollInputIntoView();
                       }}
                     />
                     {questionError || submitError ? (
@@ -457,6 +474,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: METRICS.ms(12),
   },
+  formScrollView: {
+    flex: 1,
+  },
   badgeWrapper: {
     alignItems: 'center',
     zIndex: 2,
@@ -522,7 +542,7 @@ const styles = StyleSheet.create({
   },
   questionInput: {
     minHeight: METRICS.s(60),
-    maxHeight: METRICS.s(80),
+    maxHeight: METRICS.s(70),
     borderWidth: 1,
     borderColor: COLORS.BORDER,
     borderRadius: METRICS.ms(12),

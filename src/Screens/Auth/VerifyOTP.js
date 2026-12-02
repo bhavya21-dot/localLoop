@@ -7,7 +7,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from 'i18next';
 import {
   CodeField,
@@ -79,6 +79,7 @@ SCREEN STATE & CODE FIELD HOOKS
   const [errorMsg, setErrorMsg] = useState('');
 
   const ref = useBlurOnFulfill({ value, cellCount: OTP_CELL_COUNT });
+  const hasRequestedChangeOtp = useRef(false);
   const [props, getCellOnLayoutHandler] = useClearByFocusCell({
     value,
     setValue,
@@ -94,6 +95,14 @@ SCREEN STATE & CODE FIELD HOOKS
   /* ----------------------------------------------------------------
 COUNTDOWN & REDUX RESPONSE HANDLING
 ------------------------------------------------------------------- */
+
+  useEffect(() => {
+    if (!isChange || hasRequestedChangeOtp.current) return;
+
+    hasRequestedChangeOtp.current = true;
+    dispatch(clearResend());
+    dispatch(resendOtpRequest());
+  }, [dispatch, isChange]);
 
   useEffect(() => {
     let interval = null;
@@ -148,7 +157,9 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       if (status === CONST.RESPONSES.SUCCESS) {
         setTimer(RESEND_TIMER_SECONDS);
         setIsResendActive(false);
-        ToastMessage.success(t(i18nKeys.TOAST.NEW_OTP), 3500);
+        if (!isChange) {
+          ToastMessage.success(t(i18nKeys.TOAST.NEW_OTP), 3500);
+        }
         dispatch(clearResend());
       } else if (status === CONST.RESPONSES.FAILED) {
         handleFailResponse(response);
@@ -157,7 +168,7 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       }
     };
     checkResend();
-  }, [resendOtpRes]);
+  }, [dispatch, isChange, resendOtpRes]);
 
   useEffect(() => {
     const checkOtp = async () => {
