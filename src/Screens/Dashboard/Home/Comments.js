@@ -25,7 +25,12 @@ import { CommentsSkeleton, Loader } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { resolveMediaUri, goBack, navigate } from '../../../Helpers';
+import {
+  resolveMediaUri,
+  goBack,
+  navigate,
+  ToastMessage,
+} from '../../../Helpers';
 import {
   getPostCommentReq,
   likeCommentReq,
@@ -63,6 +68,35 @@ const formatCommentTimestamp = isoString => {
 };
 
 const commentsCache = new Map();
+const LIKE_SYNC_DEBOUNCE_MS = 400;
+
+const isLikedFlag = value => value === true || Number(value) === 1;
+
+const setCommentLikedState = (comment, liked) => {
+  const wasLiked = isLikedFlag(comment?.is_liked);
+  if (wasLiked === liked) return comment;
+
+  const updated = { ...comment, is_liked: liked ? 1 : 0 };
+  if (comment?.total_likes != null) {
+    updated.total_likes = Math.max(
+      0,
+      Number(comment.total_likes || 0) + (liked ? 1 : -1),
+    );
+  }
+  return updated;
+};
+
+const applyPendingCommentLikes = (comments, entries) => {
+  if (!Array.isArray(comments) || Object.keys(entries).length === 0) {
+    return comments;
+  }
+  return comments.map(comment => {
+    const entry = entries[comment?.id];
+    return entry
+      ? setCommentLikedState(comment, entry.desiredLiked)
+      : comment;
+  });
+};
 
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
@@ -89,8 +123,6 @@ const Comments = ({ route, navigation }) => {
   const [commentText, setCommentText] = useState('');
   const [replyText, setReplyText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
-  const [likedIds, setLikedIds] = useState({});
-  const [lastLikedId, setLastLikedId] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
@@ -102,6 +134,9 @@ const Comments = ({ route, navigation }) => {
   const fetchedPostIdRef = useRef(null);
   const handledLikeRes = useRef(likeCommentRes);
   const onEndReachedCalledDuringMomentum = useRef(true);
+  const commentLikeSyncRef = useRef({});
+  const commentLikeQueueRef = useRef([]);
+  const inflightCommentLikeRef = useRef(null);
 
   const commentsListRef = useRef(commentsList);
   commentsListRef.current = commentsList;
@@ -132,17 +167,11 @@ FETCH COMMENTS / PAGINATION
       cached?.hasMore ??
       (cachedList.length > 0 &&
         (cachedTotal === 0 || cachedList.length < cachedTotal));
-    const cachedLikes = {};
-    cachedList.forEach(c => {
-      if (c?.id != null) cachedLikes[c.id] = Boolean(c?.is_liked);
-    });
 
     setCommentsList(cachedList);
     setCurrentPage(cached?.page ?? 1);
     setTotalCount(cachedTotal);
     setHasMorePages(cachedHasMore);
-    setLikedIds(cachedLikes);
-    setLastLikedId(null);
     setReplyingTo(null);
     setReplyText('');
     setIsLoading(cachedList.length === 0);
@@ -193,14 +222,18 @@ REDUX RESPONSE HANDLING
         payload?.total_count ?? payload?.total ?? incomingList.length,
       );
 
-      let nextList = incomingList;
+      const listWithPendingLikes = applyPendingCommentLikes(
+        incomingList,
+        commentLikeSyncRef.current,
+      );
+      let nextList = listWithPendingLikes;
       if (resPage > 1) {
         const existingIds = new Set(
           commentsListRef.current
             .filter(item => item?.id != null)
             .map(item => String(item.id)),
         );
-        const uniqueNewComments = incomingList.filter(
+        const uniqueNewComments = listWithPendingLikes.filter(
           item => item?.id == null || !existingIds.has(String(item.id)),
         );
         nextList = [...commentsListRef.current, ...uniqueNewComments];
@@ -223,16 +256,6 @@ REDUX RESPONSE HANDLING
           hasMore: nextHasMore,
         });
       }
-
-      const initialLikes = {};
-      incomingList.forEach(c => {
-        if (c?.id != null) {
-          initialLikes[c.id] = Boolean(c?.is_liked);
-        }
-      });
-      setLikedIds(prev =>
-        resPage === 1 ? initialLikes : { ...prev, ...initialLikes },
-      );
 
       setIsLoading(false);
       setIsLoadingMore(false);
@@ -270,24 +293,88 @@ REDUX RESPONSE HANDLING
 LIKE A COMMENT
 ------------------------------------------------------------------- */
 
+  const setCommentLiked = useCallback(
+    (commentId, liked) => {
+      const nextList = commentsListRef.current.map(comment =>
+        String(comment?.id) === String(commentId)
+          ? setCommentLikedState(comment, liked)
+          : comment,
+      );
+      commentsListRef.current = nextList;
+      setCommentsList(nextList);
+
+      const cached = commentsCache.get(String(postId));
+      if (cached) {
+        commentsCache.set(String(postId), { ...cached, list: nextList });
+      }
+    },
+    [postId],
+  );
+
+  const pumpCommentLikeQueue = useCallback(() => {
+    if (inflightCommentLikeRef.current) return;
+
+    while (commentLikeQueueRef.current.length > 0) {
+      const commentId = commentLikeQueueRef.current.shift();
+      const entry = commentLikeSyncRef.current[commentId];
+      if (!entry) continue;
+
+      if (entry.desiredLiked === entry.serverLiked) {
+        if (!entry.timer) delete commentLikeSyncRef.current[commentId];
+        continue;
+      }
+
+      inflightCommentLikeRef.current = {
+        commentId,
+        sentLiked: entry.desiredLiked,
+      };
+      dispatch(likeCommentReq({ comment_id: commentId }));
+      return;
+    }
+  }, [dispatch]);
+
+  const flushCommentLike = useCallback(
+    commentId => {
+      const entry = commentLikeSyncRef.current[commentId];
+      if (!entry) return;
+      entry.timer = null;
+
+      if (inflightCommentLikeRef.current?.commentId === commentId) return;
+
+      if (!commentLikeQueueRef.current.includes(commentId)) {
+        commentLikeQueueRef.current.push(commentId);
+      }
+      pumpCommentLikeQueue();
+    },
+    [pumpCommentLikeQueue],
+  );
+
   const handleToggleLike = useCallback(
     commentItem => {
       const id = Number(commentItem?.id);
       if (!id) return;
 
-      setLastLikedId(id);
-      setLikedIds(prev => ({
-        ...prev,
-        [id]: !prev[id],
-      }));
+      let entry = commentLikeSyncRef.current[id];
+      if (!entry) {
+        const current = isLikedFlag(commentItem?.is_liked);
+        entry = {
+          serverLiked: current,
+          desiredLiked: current,
+          timer: null,
+        };
+        commentLikeSyncRef.current[id] = entry;
+      }
 
-      dispatch(
-        likeCommentReq({
-          comment_id: id,
-        }),
+      entry.desiredLiked = !entry.desiredLiked;
+      setCommentLiked(id, entry.desiredLiked);
+
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = setTimeout(
+        () => flushCommentLike(id),
+        LIKE_SYNC_DEBOUNCE_MS,
       );
     },
-    [dispatch],
+    [flushCommentLike, setCommentLiked],
   );
 
   useEffect(() => {
@@ -295,15 +382,53 @@ LIKE A COMMENT
     handledLikeRes.current = likeCommentRes;
 
     const { status } = likeCommentRes;
-
-    if (status === CONST.RESPONSES.FAILED && lastLikedId != null) {
-      setLikedIds(prev => ({
-        ...prev,
-        [lastLikedId]: !prev[lastLikedId],
-      }));
-      setLastLikedId(null);
+    if (
+      status !== CONST.RESPONSES.SUCCESS &&
+      status !== CONST.RESPONSES.FAILED
+    ) {
+      return;
     }
-  }, [lastLikedId, likeCommentRes]);
+
+    const active = inflightCommentLikeRef.current;
+    inflightCommentLikeRef.current = null;
+    const entry = active
+      ? commentLikeSyncRef.current[active.commentId]
+      : null;
+
+    if (active && entry) {
+      if (status === CONST.RESPONSES.SUCCESS) {
+        entry.serverLiked = active.sentLiked;
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !commentLikeQueueRef.current.includes(active.commentId)
+        ) {
+          commentLikeQueueRef.current.push(active.commentId);
+        }
+      } else {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setCommentLiked(active.commentId, entry.serverLiked);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      }
+
+      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+        delete commentLikeSyncRef.current[active.commentId];
+      }
+    }
+
+    pumpCommentLikeQueue();
+  }, [likeCommentRes, pumpCommentLikeQueue, setCommentLiked]);
+
+  useEffect(
+    () => () => {
+      Object.values(commentLikeSyncRef.current).forEach(entry => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+    },
+    [],
+  );
 
   /* ----------------------------------------------------------------
 REPLY & ADD A COMMENT
@@ -440,7 +565,7 @@ NAVIGATION / RENDER ITEMS
 
   const renderCommentItem = useCallback(
     ({ item }) => {
-      const isLiked = Boolean(likedIds[item?.id] ?? item?.is_liked);
+      const isLiked = isLikedFlag(item?.is_liked);
       const isReplyingHere =
         replyingTo?.id != null && Number(replyingTo.id) === Number(item?.id);
 
@@ -464,7 +589,6 @@ NAVIGATION / RENDER ITEMS
       );
     },
     [
-      likedIds,
       replyingTo,
       handleToggleLike,
       handleReplyPress,

@@ -26,13 +26,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   clearEditState,
   editProfileRequest,
+  updateProfile,
 } from '../../../Redux/Slices/ProfileSlice';
 import { ImagePickerModal } from '../../../Components/Modals';
 
 const EditProfile = () => {
   const dispatch = useDispatch();
   const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
-  const profileData = getProfileRes?.response;
+  const profileData = getProfileRes?.response?.data ?? getProfileRes?.response;
   const { masterDetails } = useSelector(state => state.auth);
   const masterData = masterDetails?.response;
 
@@ -45,6 +46,7 @@ const EditProfile = () => {
   const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
   const isSubmiting = useRef(null);
+  const profileSnapshot = useRef(null);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageSource =
     profileUri && profileUri !== 'null'
@@ -66,17 +68,19 @@ PROFILE DATA
       setFullName(profileData?.full_name);
       setDistrict(profileData?.districts?.[0]?.district || null);
       setPhoneNumber(profileData?.phone_number);
-      if (profileData?.profile_image && profileData.profile_image !== 'null') {
-        const imageName = profileData.profile_image;
-        const imageUrl = /^https?:\/\//i.test(imageName)
-          ? imageName
-          : `${IMAGE_URL}profile-image/${imageName.replace(/^\/+/, '')}`;
-        setProfileUrl(imageUrl);
-      } else {
-        setProfileUrl(null);
+      if (!selectedImage?.path) {
+        if (profileData?.profile_image && profileData.profile_image !== 'null') {
+          const imageName = profileData.profile_image;
+          const imageUrl = /^https?:\/\//i.test(imageName)
+            ? imageName
+            : `${IMAGE_URL}profile-image/${imageName.replace(/^\/+/, '')}`;
+          setProfileUrl(imageUrl);
+        } else {
+          setProfileUrl(null);
+        }
       }
     }
-  }, [profileData, IMAGE_URL]);
+  }, [profileData, IMAGE_URL, selectedImage]);
 
   /* ----------------------------------------------------------------
 IMAGE PICKER HANDLERS
@@ -126,9 +130,16 @@ SAVE PROFILE & RESPONSE HANDLING
     if (loading || !changed) return;
     Keyboard.dismiss();
     setLoading(true);
+    profileSnapshot.current = {
+      full_name: profileData?.full_name,
+      profile_image: profileData?.profile_image,
+    };
+    const updatedFullName = fullName.trim();
+    dispatch(updateProfile({ full_name: updatedFullName }));
+
     try {
       const formData = new FormData();
-      formData.append('full_name', fullName);
+      formData.append('full_name', updatedFullName);
       formData.append('email', profileData?.email_id);
 
       if (selectedImage?.path) {
@@ -139,10 +150,15 @@ SAVE PROFILE & RESPONSE HANDLING
           media: masterData?.mediaBaseUrl,
         });
         formData.append('profile_image', fileName);
+        dispatch(updateProfile({ profile_image: fileName }));
       }
       dispatch(editProfileRequest(formData));
       isSubmiting.current = true;
     } catch (e) {
+      if (profileSnapshot.current) {
+        dispatch(updateProfile(profileSnapshot.current));
+        profileSnapshot.current = null;
+      }
       setLoading(false);
       ToastMessage.error(t(i18nKeys.ERROR.IMAGE_FAILED), 2000);
     }
@@ -153,17 +169,23 @@ SAVE PROFILE & RESPONSE HANDLING
       if (!editProfileRes) return;
 
       const { status, response } = editProfileRes;
-      console.log('Edit Profile: ', response);
+      //console.log('Edit Profile: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         isSubmiting.current = false;
+        profileSnapshot.current = null;
         setLoading(false);
         dispatch(clearEditState());
-        replace(CONST.SCREENS.MAIN, {
-          screen: CONST.SCREENS.DASHBOARD.PROFILE,
-        });
+        // replace(CONST.SCREENS.MAIN, {
+        //   screen: CONST.SCREENS.DASHBOARD.PROFILE,
+        // });
+        goBack();
       } else if (status === CONST.RESPONSES.FAILED) {
         isSubmiting.current = false;
+        if (profileSnapshot.current) {
+          dispatch(updateProfile(profileSnapshot.current));
+          profileSnapshot.current = null;
+        }
         setLoading(false);
         ToastMessage.error(response?.message, 3500);
         dispatch(clearEditState());
@@ -292,7 +314,7 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: METRICS.ms(19),
+    marginVertical: METRICS.ms(19.5),
   },
   avatarWrapper: {
     width: METRICS.s(100),

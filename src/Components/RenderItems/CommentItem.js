@@ -75,6 +75,11 @@ const CommentItem = ({
                 source={isLiked ? ICONS.COMMENT_LIKE : ICONS.COMMENT_UNLIKE}
                 resizeMode="contain"
               />
+              {/* {item?.total_likes != null ? (
+                <Text style={[styles.likeCount, isLiked && styles.likedCount]}>
+                  {item.total_likes}
+                </Text>
+              ) : null} */}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -207,6 +212,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: METRICS.ms(4),
+  },
+  likeCount: {
+    fontSize: Typography.fontSizes.fs11,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.TEXT_SECONDARY,
+  },
+  likedCount: {
+    color: COLORS.PRIMARY,
   },
   inlineReplyBox: {
     marginTop: METRICS.ms(10),

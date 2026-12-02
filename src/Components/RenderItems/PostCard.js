@@ -143,7 +143,8 @@ const PostCard = ({
   );
 
   const avatarSource = useMemo(() => {
-    const profileImg = item?.user_details?.profile_image;
+    const profileImg =
+      item?.user_details?.profile_image ?? ICONS.PROFILE_SELECTED;
     const avatarUrl = resolveMediaUri(
       profileImg,
       mediaBaseUrl,

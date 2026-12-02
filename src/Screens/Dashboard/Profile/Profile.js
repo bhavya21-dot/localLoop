@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -71,17 +72,9 @@ PROFILE FETCHING
 
   // useFocusEffect(
   //   useCallback(() => {
-  //     if (!getProfileRes?.response) {
-  //       dispatch(getProfileRequest());
-  //     }
+  //     dispatch(getProfileRequest());
   //   }, [dispatch]),
   // );
-
-  useEffect(() => {
-    if (!getProfileRes?.response) {
-      dispatch(getProfileRequest());
-    }
-  }, [dispatch]);
 
   useEffect(() => {
     const getProfile = () => {
@@ -90,7 +83,7 @@ PROFILE FETCHING
       const { status, response } = getProfileRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        const data = response;
+        const data = response?.data ?? response;
         setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
       } else if (status === CONST.RESPONSES.FAILED) {
@@ -109,7 +102,7 @@ PROFILE FETCHING
       }
     };
     getProfile();
-  }, [getProfileRes]);
+  }, [dispatch, getProfileRes]);
 
   /* ----------------------------------------------------------------
 NOTIFICATION TOGGLE & RESPONSE HANDLING
