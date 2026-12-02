@@ -27,7 +27,7 @@ import {
 } from '../../Helpers';
 import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
-import { Button, Header } from '../../Components/Common';
+import { AdaptiveScrollView, Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
@@ -268,90 +268,94 @@ OTP INPUT, VERIFY & RESEND HANDLERS
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeView}>
-        <View style={styles.container}>
-          <TouchableOpacity
-            style={isChange ? styles.backChange : styles.backButton}
-            onPress={goBack}
-            activeOpacity={0.8}
-          >
-            <Image
-              source={isChange ? ICONS.BACK_BLACK : ICONS.BACK_BLUE}
-              resizeMode="cover"
-              style={isChange ? styles.backIcon : styles.backArrowCircle}
+        <AdaptiveScrollView keyboardShouldPersistTaps="handled">
+          <View style={styles.container}>
+            <TouchableOpacity
+              style={isChange ? styles.backChange : styles.backButton}
+              onPress={goBack}
+              activeOpacity={0.8}
+            >
+              <Image
+                source={isChange ? ICONS.BACK_BLACK : ICONS.BACK_BLUE}
+                resizeMode="cover"
+                style={isChange ? styles.backIcon : styles.backArrowCircle}
+              />
+            </TouchableOpacity>
+
+            <Header
+              title={t(i18nKeys.TEXTS.VERIFICATION_CODE)}
+              subtitle={t(i18nKeys.TEXTS.OTP_TITLE)}
+              containerStyles={styles.header}
             />
-          </TouchableOpacity>
 
-          <Header
-            title={t(i18nKeys.TEXTS.VERIFICATION_CODE)}
-            subtitle={t(i18nKeys.TEXTS.OTP_TITLE)}
-            containerStyles={styles.header}
-          />
+            <View style={styles.formContainer}>
+              <Text style={styles.otpLabel}>{t(i18nKeys.LABELS.OTP)}</Text>
+              <CodeField
+                ref={ref}
+                {...props}
+                value={value}
+                onChangeText={handleCodeChange}
+                cellCount={OTP_CELL_COUNT}
+                rootStyle={styles.codeFieldRoot}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                renderCell={({ index, symbol, isFocused }) => {
+                  const hasValueOrFocus = Boolean(symbol) || isFocused;
+                  return (
+                    <View
+                      key={index}
+                      onLayout={getCellOnLayoutHandler(index)}
+                      style={[
+                        styles.cellRoot,
+                        hasValueOrFocus && styles.focusCell,
+                        errorMsg ? styles.errorCell : null,
+                      ]}
+                    >
+                      <Text style={styles.cellText}>
+                        {symbol || (isFocused ? <Cursor /> : '-')}
+                      </Text>
+                    </View>
+                  );
+                }}
+              />
 
-          <View style={styles.formContainer}>
-            <Text style={styles.otpLabel}>{t(i18nKeys.LABELS.OTP)}</Text>
-            <CodeField
-              ref={ref}
-              {...props}
-              value={value}
-              onChangeText={handleCodeChange}
-              cellCount={OTP_CELL_COUNT}
-              rootStyle={styles.codeFieldRoot}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              renderCell={({ index, symbol, isFocused }) => {
-                const hasValueOrFocus = Boolean(symbol) || isFocused;
-                return (
-                  <View
-                    key={index}
-                    onLayout={getCellOnLayoutHandler(index)}
+              {errorMsg ? (
+                <Text style={styles.errorText}>{errorMsg}</Text>
+              ) : null}
+
+              <View style={styles.resendContainer}>
+                <TouchableOpacity
+                  onPress={handleResend}
+                  disabled={!isResendActive}
+                  activeOpacity={0.7}
+                >
+                  <Text
                     style={[
-                      styles.cellRoot,
-                      hasValueOrFocus && styles.focusCell,
-                      errorMsg ? styles.errorCell : null,
+                      styles.resendText,
+                      !isResendActive && styles.resendTextDisabled,
                     ]}
                   >
-                    <Text style={styles.cellText}>
-                      {symbol || (isFocused ? <Cursor /> : '-')}
-                    </Text>
-                  </View>
-                );
-              }}
-            />
+                    {t(i18nKeys.BUTTONS.RESEND_CODE)}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.timerText}>{formatTime(timer)}</Text>
+              </View>
+            </View>
 
-            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-            <View style={styles.resendContainer}>
-              <TouchableOpacity
-                onPress={handleResend}
-                disabled={!isResendActive}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.resendText,
-                    !isResendActive && styles.resendTextDisabled,
-                  ]}
-                >
-                  {t(i18nKeys.BUTTONS.RESEND_CODE)}
-                </Text>
-              </TouchableOpacity>
-              <Text style={styles.timerText}>{formatTime(timer)}</Text>
+            <View style={styles.footerContainer}>
+              <Button
+                title={
+                  loading
+                    ? t(i18nKeys.BUTTONS.VERIFYING)
+                    : t(i18nKeys.BUTTONS.VERIFY_NOW)
+                }
+                loading={loading}
+                onPress={handleVerify}
+                disabled={value.length < OTP_CELL_COUNT}
+              />
             </View>
           </View>
-
-          <View style={styles.footerContainer}>
-            <Button
-              title={
-                loading
-                  ? t(i18nKeys.BUTTONS.VERIFYING)
-                  : t(i18nKeys.BUTTONS.VERIFY_NOW)
-              }
-              loading={loading}
-              onPress={handleVerify}
-              disabled={value.length < OTP_CELL_COUNT}
-            />
-          </View>
-        </View>
+        </AdaptiveScrollView>
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );
@@ -364,7 +368,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: METRICS.ms(24),
   },
   backButton: {

@@ -205,7 +205,7 @@ const VideoSlide = React.memo(
 
           {isCurrentSlide && isBuffering && !isPaused ? (
             <View
-              style={[styles.centerOverlay, ...StyleSheet.absoluteFill]}
+              style={[styles.centerOverlay, StyleSheet.absoluteFill]}
               pointerEvents="none"
             >
               <ActivityIndicator size="large" color={COLORS.WHITE} />

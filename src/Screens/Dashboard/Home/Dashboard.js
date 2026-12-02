@@ -44,7 +44,7 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
-const LIKE_SYNC_DEBOUNCE_MS = 400;
+const LIKE_SYNC_DEBOUNCE_MS = 200;
 
 const isLikedFlag = value => Number(value) === 1;
 

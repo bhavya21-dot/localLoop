@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { ICONS } from '../../../Config';
-import { TitleHeader } from '../../../Components/Common';
+import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
 import { useSelector } from 'react-redux';
 import { useState } from 'react';
 
@@ -14,25 +14,27 @@ const Notifications = () => {
   const [notificationData, setNotificationData] = useState([]);
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <TitleHeader title={t(i18nKeys.LABELS.NOTIFICATIONS)} />
-      <View style={styles.scrollContent}>
-        {notificationData.length < 1 ? (
-          <>
-            <View style={styles.illustrationContainer}>
-              <Image
-                source={ICONS.NOTIFICATION_PLACEHOLDER}
-                resizeMode="contain"
-                style={styles.illustrationImage}
-              />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={styles.greetingTitle}>
-                {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
-              </Text>
-            </View>
-          </>
-        ) : null}
-      </View>
+      <AdaptiveScrollView>
+        <TitleHeader title={t(i18nKeys.LABELS.NOTIFICATIONS)} />
+        <View style={styles.scrollContent}>
+          {notificationData.length < 1 ? (
+            <>
+              <View style={styles.illustrationContainer}>
+                <Image
+                  source={ICONS.NOTIFICATION_PLACEHOLDER}
+                  resizeMode="contain"
+                  style={styles.illustrationImage}
+                />
+              </View>
+              <View style={styles.textContainer}>
+                <Text style={styles.greetingTitle}>
+                  {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
+                </Text>
+              </View>
+            </>
+          ) : null}
+        </View>
+      </AdaptiveScrollView>
     </SafeAreaView>
   );
 };

@@ -1,5 +1,6 @@
 export const COLORS = {
   WHITE: '#FFFFFF',
+  WHITE_10: '#FFFFFF10',
   WHITE_33: '#FFFFFF33',
   WHITE_40: '#FFFFFF40',
   BACKGROUND: '#F3F4F6',

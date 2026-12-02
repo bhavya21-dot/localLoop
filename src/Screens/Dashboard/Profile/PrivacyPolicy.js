@@ -4,12 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS } from '../../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { TitleHeader } from '../../../Components/Common';
+import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
 
 const PrivacyPolicy = () => {
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <TitleHeader title={t(i18nKeys.TEXTS.PRIVACY_POLICY)} />
+      <AdaptiveScrollView>
+        <TitleHeader title={t(i18nKeys.TEXTS.PRIVACY_POLICY)} />
+      </AdaptiveScrollView>
     </SafeAreaView>
   );
 };

@@ -7,3 +7,4 @@ export { default as TabBar } from './TabBar';
 export { default as CommentsSkeleton } from './CommentSkeleton';
 export { default as TitleHeader } from './TitleHeader';
 export { default as Loader } from './Loader';
+export { default as AdaptiveScrollView } from './AdaptiveScrollView';

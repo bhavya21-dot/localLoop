@@ -13,7 +13,7 @@ import { ToastMessage } from '../../../Helpers';
 import { ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { t } from 'i18next';
-import { TitleHeader } from '../../../Components/Common';
+import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
 
 const SUPPORT_PHONE = '+11234567890';
 const SUPPORT_EMAIL = 'support@localloop.com';
@@ -50,71 +50,74 @@ const HelpAndSupport = () => {
   };
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <TitleHeader title={t(i18nKeys.HEADERS.HELP_SUPPORT)} />
+      <AdaptiveScrollView>
+        <TitleHeader title={t(i18nKeys.HEADERS.HELP_SUPPORT)} />
+        <View style={styles.scrollContent}>
+          <View style={styles.illustrationContainer}>
+            <Image
+              source={IMAGES.SUPPORT_PLACEHOLDER}
+              resizeMode="contain"
+              style={styles.illustrationImage}
+            />
+          </View>
 
-      <View style={styles.scrollContent}>
-        <View style={styles.illustrationContainer}>
-          <Image
-            source={IMAGES.SUPPORT_PLACEHOLDER}
-            resizeMode="contain"
-            style={styles.illustrationImage}
-          />
-        </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.greetingTitle}>
+              {t(i18nKeys.TEXTS.GREETING)}
+            </Text>
+            <Text style={styles.subtitleText}>
+              {t(i18nKeys.TEXTS.GREETING_SUB)}{' '}
+              <Text style={styles.boldBrand}>{t(i18nKeys.TEXTS.BRAND)}</Text>?
+              {'\n'}
+              {t(i18nKeys.TEXTS.GREETING_SUB2)}
+            </Text>
 
-        <View style={styles.textContainer}>
-          <Text style={styles.greetingTitle}>{t(i18nKeys.TEXTS.GREETING)}</Text>
-          <Text style={styles.subtitleText}>
-            {t(i18nKeys.TEXTS.GREETING_SUB)}{' '}
-            <Text style={styles.boldBrand}>{t(i18nKeys.TEXTS.BRAND)}</Text>?
-            {'\n'}
-            {t(i18nKeys.TEXTS.GREETING_SUB2)}
-          </Text>
+            <Text style={styles.bodyText}>{t(i18nKeys.TEXTS.BODY)}</Text>
+          </View>
 
-          <Text style={styles.bodyText}>{t(i18nKeys.TEXTS.BODY)}</Text>
-        </View>
-
-        <View style={styles.cardsContainer}>
-          <TouchableOpacity
-            style={styles.contactCard}
-            activeOpacity={0.8}
-            onPress={handleCall}
-          >
-            <View style={styles.cardLeftContent}>
-              <View style={styles.iconCircle}>
-                <Image
-                  source={ICONS.CALL_SUPPORT}
-                  resizeMode="contain"
-                  style={styles.actionIcon}
-                />
+          <View style={styles.cardsContainer}>
+            <TouchableOpacity
+              style={styles.contactCard}
+              activeOpacity={0.8}
+              onPress={handleCall}
+            >
+              <View style={styles.cardLeftContent}>
+                <View style={styles.iconCircle}>
+                  <Image
+                    source={ICONS.CALL_SUPPORT}
+                    resizeMode="contain"
+                    style={styles.actionIcon}
+                  />
+                </View>
+                <Text style={styles.cardLabel}>
+                  {t(i18nKeys.BUTTONS.CONTACT_US)}
+                </Text>
               </View>
-              <Text style={styles.cardLabel}>
-                {t(i18nKeys.BUTTONS.CONTACT_US)}
-              </Text>
-            </View>
-            <Text style={styles.cardValue}>+1 1234567890</Text>
-          </TouchableOpacity>
+              <Text style={styles.cardValue}>+1 1234567890</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.contactCard}
-            activeOpacity={0.8}
-            onPress={handleEmail}
-          >
-            <View style={styles.cardLeftContent}>
-              <View style={styles.iconCircle}>
-                <Image
-                  source={ICONS.EMAIL_SUPPORT}
-                  resizeMode="contain"
-                  style={styles.actionIcon}
-                />
+            <TouchableOpacity
+              style={styles.contactCard}
+              activeOpacity={0.8}
+              onPress={handleEmail}
+            >
+              <View style={styles.cardLeftContent}>
+                <View style={styles.iconCircle}>
+                  <Image
+                    source={ICONS.EMAIL_SUPPORT}
+                    resizeMode="contain"
+                    style={styles.actionIcon}
+                  />
+                </View>
+                <Text style={styles.cardLabel}>
+                  {t(i18nKeys.BUTTONS.EMAIL_US)}
+                </Text>
               </View>
-              <Text style={styles.cardLabel}>
-                {t(i18nKeys.BUTTONS.EMAIL_US)}
-              </Text>
-            </View>
-            <Text style={styles.cardValue}>support@localoop.com</Text>
-          </TouchableOpacity>
+              <Text style={styles.cardValue}>support@localoop.com</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      </AdaptiveScrollView>
     </SafeAreaView>
   );
 };

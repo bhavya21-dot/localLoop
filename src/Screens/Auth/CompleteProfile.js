@@ -7,7 +7,6 @@ import {
   View,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +20,13 @@ import {
   handleFailResponse,
 } from '../../Helpers';
 import { CONST, ICONS, IMAGES } from '../../Config';
-import { Button, DropdownInput, Header, Input } from '../../Components/Common';
+import {
+  AdaptiveScrollView,
+  Button,
+  DropdownInput,
+  Header,
+  Input,
+} from '../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
@@ -236,12 +241,10 @@ FORM INPUTS, VALIDATION & SUBMISSION
           style={styles.safeView}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <ScrollView
-            style={styles.container}
+          <AdaptiveScrollView
             ref={scrollRef}
-            scrollEnabled={false}
+            contentContainerStyle={styles.container}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
           >
             <TouchableOpacity
               style={styles.backButton}
@@ -329,7 +332,7 @@ FORM INPUTS, VALIDATION & SUBMISSION
                 onPress={handleContinue}
               />
             </View>
-          </ScrollView>
+          </AdaptiveScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </TouchableWithoutFeedback>

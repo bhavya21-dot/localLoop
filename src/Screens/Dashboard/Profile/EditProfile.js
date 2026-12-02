@@ -9,15 +9,15 @@ import {
 } from 'react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import {
-  goBack,
-  navigate,
-  ToastMessage,
-  uploadImage,
-} from '../../../Helpers';
+import { goBack, navigate, ToastMessage, uploadImage } from '../../../Helpers';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS } from '../../../Config';
-import { Input, Button, TitleHeader } from '../../../Components/Common';
+import {
+  AdaptiveScrollView,
+  Input,
+  Button,
+  TitleHeader,
+} from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
@@ -68,7 +68,10 @@ PROFILE DATA
       setDistrict(profileData?.districts?.[0]?.district || null);
       setPhoneNumber(profileData?.phone_number);
       if (!selectedImage?.path) {
-        if (profileData?.profile_image && profileData.profile_image !== 'null') {
+        if (
+          profileData?.profile_image &&
+          profileData.profile_image !== 'null'
+        ) {
           const imageName = profileData.profile_image;
           const imageUrl = /^https?:\/\//i.test(imageName)
             ? imageName
@@ -209,88 +212,90 @@ PHONE NUMBER CHANGE NAVIGATION
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
-        <TitleHeader title={t(i18nKeys.HEADERS.EDIT_PROFILE)} />
-        <View style={styles.avatarSection}>
-          <View style={styles.avatarWrapper}>
-            <View style={styles.avatarClip}>
-              <Image
-                source={imageSource}
-                resizeMode={
-                  profileUri && profileUri !== 'null' ? 'cover' : 'contain'
-                }
-                style={styles.avatarImage}
-              />
+        <AdaptiveScrollView>
+          <TitleHeader title={t(i18nKeys.HEADERS.EDIT_PROFILE)} />
+          <View style={styles.avatarSection}>
+            <View style={styles.avatarWrapper}>
+              <View style={styles.avatarClip}>
+                <Image
+                  source={imageSource}
+                  resizeMode={
+                    profileUri && profileUri !== 'null' ? 'cover' : 'contain'
+                  }
+                  style={styles.avatarImage}
+                />
+              </View>
+              <TouchableOpacity
+                style={styles.cameraBadge}
+                activeOpacity={0.8}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setVisible(true);
+                }}
+                disabled={loading}
+              >
+                <Image
+                  source={ICONS.CAMERA}
+                  resizeMode="contain"
+                  style={styles.cameraIcon}
+                />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={styles.cameraBadge}
-              activeOpacity={0.8}
-              onPress={() => {
-                Keyboard.dismiss();
-                setVisible(true);
-              }}
-              disabled={loading}
-            >
-              <Image
-                source={ICONS.CAMERA}
-                resizeMode="contain"
-                style={styles.cameraIcon}
-              />
-            </TouchableOpacity>
           </View>
-        </View>
 
-        <View style={styles.formContainer}>
-          <Input
-            label={t(i18nKeys.LABELS.FULL_NAME)}
-            value={fullName}
-            capitalize={true}
-            onChangeText={setFullName}
-            rowStyles={styles.inputRow}
-            labelStyles={styles.labelStyles}
-            wrapperStyles={styles.wrapperStyles}
-            editable={!loading}
-          />
-          <Input
-            label={t(i18nKeys.LABELS.DISTRICT)}
-            value={district}
-            onChangeText={setDistrict}
-            rowStyles={[styles.inputRow, { opacity: 0.5 }]}
-            editable={false}
-            labelStyles={styles.labelStyles}
-            wrapperStyles={styles.wrapperStyles}
-          />
-          <View style={styles.phoneInputWrapper}>
+          <View style={styles.formContainer}>
             <Input
-              label={t(i18nKeys.LABELS.PHONE_NUMBER)}
-              value={phoneNumber}
-              editable={false}
+              label={t(i18nKeys.LABELS.FULL_NAME)}
+              value={fullName}
+              capitalize={true}
+              onChangeText={setFullName}
               rowStyles={styles.inputRow}
               labelStyles={styles.labelStyles}
               wrapperStyles={styles.wrapperStyles}
+              editable={!loading}
             />
-            <TouchableOpacity
-              style={styles.changeButton}
-              activeOpacity={0.8}
-              onPress={handleChange}
-              disabled={loading}
-            >
-              <Text style={styles.changeButtonText}>
-                {t(i18nKeys.BUTTONS.CHANGE)}
-              </Text>
-            </TouchableOpacity>
+            <Input
+              label={t(i18nKeys.LABELS.DISTRICT)}
+              value={district}
+              onChangeText={setDistrict}
+              rowStyles={[styles.inputRow, { opacity: 0.5 }]}
+              editable={false}
+              labelStyles={styles.labelStyles}
+              wrapperStyles={styles.wrapperStyles}
+            />
+            <View style={styles.phoneInputWrapper}>
+              <Input
+                label={t(i18nKeys.LABELS.PHONE_NUMBER)}
+                value={phoneNumber}
+                editable={false}
+                rowStyles={styles.inputRow}
+                labelStyles={styles.labelStyles}
+                wrapperStyles={styles.wrapperStyles}
+              />
+              <TouchableOpacity
+                style={styles.changeButton}
+                activeOpacity={0.8}
+                onPress={handleChange}
+                disabled={loading}
+              >
+                <Text style={styles.changeButtonText}>
+                  {t(i18nKeys.BUTTONS.CHANGE)}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
 
-        <View style={styles.footerContainer}>
-          <Button
-            title={
-              loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
-            }
-            loading={loading}
-            disabled={loading || !changed}
-            onPress={handleSave}
-          />
-        </View>
+          <View style={styles.footerContainer}>
+            <Button
+              title={
+                loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
+              }
+              loading={loading}
+              disabled={loading || !changed}
+              onPress={handleSave}
+            />
+          </View>
+        </AdaptiveScrollView>
 
         <ImagePickerModal
           visible={visible && !loading}

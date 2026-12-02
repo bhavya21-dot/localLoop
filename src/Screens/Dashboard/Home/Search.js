@@ -219,8 +219,6 @@ const Search = ({ navigation }) => {
 
     const { status, response } = searchRes;
 
-    // Ignore answers to a query that is no longer the current one
-    // (the saga tags every result with the search_text it was asked for).
     const answeredQuery = (response?.data ?? response)?.search_text;
     if (
       (status === CONST.RESPONSES.SUCCESS ||

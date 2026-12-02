@@ -10,7 +10,12 @@ import {
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WebView } from 'react-native-webview';
-import { Button, Header, Input } from '../../Components/Common';
+import {
+  AdaptiveScrollView,
+  Button,
+  Header,
+  Input,
+} from '../../Components/Common';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONST, ICONS, IMAGES } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
@@ -181,117 +186,119 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeView}>
-        <View style={styles.container}>
-          <Header
-            isLogo={true}
-            title={t(i18nKeys.TEXTS.JOIN)}
-            subtitle={t(i18nKeys.TEXTS.SUBTITLE)}
-            logo={IMAGES.LOGIN_LOGO}
-          />
-          <View style={styles.formContainer}>
-            <Input
-              label={t(i18nKeys.LABELS.PHONE_NUMBER)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.PHONE_NUMBER)}
-              iconSource={ICONS.PHONE}
-              isPhone={true}
-              value={phoneNumber}
-              onChangeText={handlePhoneChange}
-              countryCode={countryCode}
-              callingCode={callingCode}
-              onSelectCountry={handleSelectCountry}
-              error={hasError}
-              erroMessage={errorMsg}
-              errorTextStyles={{ marginLeft: METRICS.s(62) }}
+        <AdaptiveScrollView>
+          <View style={styles.container}>
+            <Header
+              isLogo={true}
+              title={t(i18nKeys.TEXTS.JOIN)}
+              subtitle={t(i18nKeys.TEXTS.SUBTITLE)}
+              logo={IMAGES.LOGIN_LOGO}
             />
-            <View style={styles.checkboxWrapper}>
-              <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={handleToggleRememberMe}
-                activeOpacity={0.8}
-              >
-                <Image
-                  source={rememberMe ? ICONS.CHECKBOX : ICONS.UNCHECKBOX}
-                  resizeMode="cover"
-                  style={styles.checkbox}
-                />
-                <Text style={styles.checkboxLabel}>
-                  {t(i18nKeys.TEXTS.REMEMBER_ME)}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={handleToggleAgreed}
-                activeOpacity={0.8}
-              >
-                <Image
-                  source={agreed ? ICONS.CHECKBOX : ICONS.UNCHECKBOX}
-                  resizeMode="cover"
-                  style={styles.checkbox}
-                />
-                <Text
-                  style={[
-                    styles.termsLabel,
-                    agreedError && { color: COLORS.RED },
-                  ]}
+            <View style={styles.formContainer}>
+              <Input
+                label={t(i18nKeys.LABELS.PHONE_NUMBER)}
+                placeholder={t(i18nKeys.PLACEHOLDERS.PHONE_NUMBER)}
+                iconSource={ICONS.PHONE}
+                isPhone={true}
+                value={phoneNumber}
+                onChangeText={handlePhoneChange}
+                countryCode={countryCode}
+                callingCode={callingCode}
+                onSelectCountry={handleSelectCountry}
+                error={hasError}
+                erroMessage={errorMsg}
+                errorTextStyles={{ marginLeft: METRICS.s(62) }}
+              />
+              <View style={styles.checkboxWrapper}>
+                <TouchableOpacity
+                  style={styles.checkboxRow}
+                  onPress={handleToggleRememberMe}
+                  activeOpacity={0.8}
                 >
-                  {t(i18nKeys.TEXTS.AGREEMENT)}{' '}
-                  <Text
-                    style={[
-                      styles.linkText,
-                      agreedError && { color: COLORS.RED },
-                    ]}
-                    onPress={() =>
-                      openLink(
-                        'Terms & Conditions',
-                        'https://yourwebsite.com/terms',
-                      )
-                    }
-                  >
-                    {t(i18nKeys.TEXTS.TANDC)}
-                  </Text>{' '}
-                  {t(i18nKeys.TEXTS.AND)}{' '}
-                  <Text
-                    style={[
-                      styles.linkText,
-                      agreedError && { color: COLORS.RED },
-                    ]}
-                    onPress={() =>
-                      openLink(
-                        'Privacy Policy',
-                        'https://yourwebsite.com/privacy',
-                      )
-                    }
-                  >
-                    {t(i18nKeys.TEXTS.PRIVACY_POLICY)}
+                  <Image
+                    source={rememberMe ? ICONS.CHECKBOX : ICONS.UNCHECKBOX}
+                    resizeMode="cover"
+                    style={styles.checkbox}
+                  />
+                  <Text style={styles.checkboxLabel}>
+                    {t(i18nKeys.TEXTS.REMEMBER_ME)}
                   </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.checkboxRow}
+                  onPress={handleToggleAgreed}
+                  activeOpacity={0.8}
+                >
+                  <Image
+                    source={agreed ? ICONS.CHECKBOX : ICONS.UNCHECKBOX}
+                    resizeMode="cover"
+                    style={styles.checkbox}
+                  />
+                  <Text
+                    style={[
+                      styles.termsLabel,
+                      agreedError && { color: COLORS.RED },
+                    ]}
+                  >
+                    {t(i18nKeys.TEXTS.AGREEMENT)}{' '}
+                    <Text
+                      style={[
+                        styles.linkText,
+                        agreedError && { color: COLORS.RED },
+                      ]}
+                      onPress={() =>
+                        openLink(
+                          'Terms & Conditions',
+                          'https://yourwebsite.com/terms',
+                        )
+                      }
+                    >
+                      {t(i18nKeys.TEXTS.TANDC)}
+                    </Text>{' '}
+                    {t(i18nKeys.TEXTS.AND)}{' '}
+                    <Text
+                      style={[
+                        styles.linkText,
+                        agreedError && { color: COLORS.RED },
+                      ]}
+                      onPress={() =>
+                        openLink(
+                          'Privacy Policy',
+                          'https://yourwebsite.com/privacy',
+                        )
+                      }
+                    >
+                      {t(i18nKeys.TEXTS.PRIVACY_POLICY)}
+                    </Text>
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            <View style={styles.footerContainer}>
+              <Button
+                title={
+                  loading
+                    ? t(i18nKeys.BUTTONS.LOGGING_IN)
+                    : t(i18nKeys.BUTTONS.CONTINUE)
+                }
+                loading={loading}
+                onPress={handleContinue}
+              />
+              <TouchableOpacity
+                style={styles.guestButton}
+                activeOpacity={0.8}
+                onPress={() => navigate('Placeholder')}
+              >
+                <Text style={styles.guestButtonText}>
+                  {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}
                 </Text>
               </TouchableOpacity>
+              <Text style={styles.disclaimerText}>
+                {t(i18nKeys.TEXTS.DISCLAIMER)}
+              </Text>
             </View>
           </View>
-          <View style={styles.footerContainer}>
-            <Button
-              title={
-                loading
-                  ? t(i18nKeys.BUTTONS.LOGGING_IN)
-                  : t(i18nKeys.BUTTONS.CONTINUE)
-              }
-              loading={loading}
-              onPress={handleContinue}
-            />
-            <TouchableOpacity
-              style={styles.guestButton}
-              activeOpacity={0.8}
-              onPress={() => navigate('Placeholder')}
-            >
-              <Text style={styles.guestButtonText}>
-                {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}
-              </Text>
-            </TouchableOpacity>
-            <Text style={styles.disclaimerText}>
-              {t(i18nKeys.TEXTS.DISCLAIMER)}
-            </Text>
-          </View>
-        </View>
+        </AdaptiveScrollView>
         <Modal
           visible={modalVisible}
           animationType="slide"
@@ -325,7 +332,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: METRICS.ms(24),
     paddingVertical: METRICS.ms(20),
   },

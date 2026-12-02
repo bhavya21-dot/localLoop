@@ -17,7 +17,12 @@ import {
   validatePhone,
 } from '../../../Helpers';
 import { CONST, ICONS } from '../../../Config';
-import { Button, Header, Input } from '../../../Components/Common';
+import {
+  AdaptiveScrollView,
+  Button,
+  Header,
+  Input,
+} from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { useDispatch, useSelector } from 'react-redux';
@@ -123,58 +128,60 @@ COUNTRY SELECTION & VALIDATIONS
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.8}
-            onPress={goBack}
-          >
-            <Image
-              source={ICONS.BACK_BLACK}
-              resizeMode="contain"
-              style={styles.backIcon}
+        <AdaptiveScrollView keyboardShouldPersistTaps="handled">
+          <View style={styles.headerRow}>
+            <TouchableOpacity
+              style={styles.backButton}
+              activeOpacity={0.8}
+              onPress={goBack}
+            >
+              <Image
+                source={ICONS.BACK_BLACK}
+                resizeMode="contain"
+                style={styles.backIcon}
+              />
+            </TouchableOpacity>
+          </View>
+          <Header
+            title={t(i18nKeys.TEXTS.CHANGE_NUMBER)}
+            subtitle={t(i18nKeys.TEXTS.CHANGE_NUMBER_SUB)}
+            containerStyles={{ marginTop: METRICS.ms(14) }}
+          />
+          <View style={styles.formContainer}>
+            <Input
+              label={t(i18nKeys.LABELS.PHONE_NUMBER)}
+              labelStyles={styles.labelStyles}
+              placeholder={t(i18nKeys.PLACEHOLDERS.PHONE_NUMBER)}
+              iconSource={ICONS.PHONE}
+              isPhone={true}
+              value={phoneNumber}
+              onChangeText={text => {
+                setPhoneNumber(text);
+                if (hasError) {
+                  setHasError(false);
+                  setErrorMsg('');
+                }
+              }}
+              countryCode={countryCode}
+              callingCode={callingCode}
+              onSelectCountry={handleSelectCountry}
+              error={hasError}
+              erroMessage={errorMsg}
+              errorTextStyles={styles.errorStyle}
             />
-          </TouchableOpacity>
-        </View>
-        <Header
-          title={t(i18nKeys.TEXTS.CHANGE_NUMBER)}
-          subtitle={t(i18nKeys.TEXTS.CHANGE_NUMBER_SUB)}
-          containerStyles={{ marginTop: METRICS.ms(14) }}
-        />
-        <View style={styles.formContainer}>
-          <Input
-            label={t(i18nKeys.LABELS.PHONE_NUMBER)}
-            labelStyles={styles.labelStyles}
-            placeholder={t(i18nKeys.PLACEHOLDERS.PHONE_NUMBER)}
-            iconSource={ICONS.PHONE}
-            isPhone={true}
-            value={phoneNumber}
-            onChangeText={text => {
-              setPhoneNumber(text);
-              if (hasError) {
-                setHasError(false);
-                setErrorMsg('');
+          </View>
+          <View style={styles.footerContainer}>
+            <Button
+              title={
+                loading
+                  ? t(i18nKeys.BUTTONS.VERIFYING)
+                  : t(i18nKeys.BUTTONS.CONTINUE)
               }
-            }}
-            countryCode={countryCode}
-            callingCode={callingCode}
-            onSelectCountry={handleSelectCountry}
-            error={hasError}
-            erroMessage={errorMsg}
-            errorTextStyles={styles.errorStyle}
-          />
-        </View>
-        <View style={styles.footerContainer}>
-          <Button
-            title={
-              loading
-                ? t(i18nKeys.BUTTONS.VERIFYING)
-                : t(i18nKeys.BUTTONS.CONTINUE)
-            }
-            loading={loading}
-            onPress={handleContinue}
-          />
-        </View>
+              loading={loading}
+              onPress={handleContinue}
+            />
+          </View>
+        </AdaptiveScrollView>
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );

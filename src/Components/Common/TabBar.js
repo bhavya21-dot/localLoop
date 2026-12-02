@@ -2,7 +2,6 @@ import { StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { CONST, ICONS } from '../../Config';
-import { navigate } from '../../Helpers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CreatePostModal,
@@ -223,7 +222,7 @@ POST MODAL FLOW & SUBMISSION
               });
 
               if (!isSelected && !event.defaultPrevented) {
-                navigate(route.name);
+                navigation.navigate(route.name);
               }
             };
 
