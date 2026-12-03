@@ -259,7 +259,7 @@ const PostCard = ({
 
             {isPinnedPost ? (
               <Text style={styles.subMetaText} numberOfLines={1}>
-                Pinned
+                {t(i18nKeys.TEXTS.PINNED)}
               </Text>
             ) : (
               <Text style={styles.subMetaText} numberOfLines={1}>

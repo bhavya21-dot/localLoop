@@ -11,6 +11,7 @@ import {
   TextInput,
   ScrollView,
   Image,
+  useWindowDimensions,
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ToastMessage } from '../../Helpers';
@@ -54,6 +55,8 @@ SCREEN STATE
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const { height: screenHeight } = useWindowDimensions();
+  const isCompactHeight = screenHeight < 720;
 
   const scrollRef = useRef(null);
   const infoBoxY = useRef(0);
@@ -219,7 +222,12 @@ FORM SUBMISSION
         <TouchableWithoutFeedback onPress={handleCloseModal}>
           <View style={[styles.backdrop, { paddingBottom: keyboardHeight }]}>
             <TouchableWithoutFeedback onPress={() => {}}>
-              <View style={styles.modalCard}>
+              <View
+                style={[
+                  styles.modalCard,
+                  isCompactHeight && styles.compactModalCard,
+                ]}
+              >
                 <View style={styles.headerRow}>
                   <View style={styles.headerSpacer} />
                   <Text style={styles.title}>
@@ -237,10 +245,16 @@ FORM SUBMISSION
                 </View>
 
                 <Text style={styles.postingInText}>
-                  {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
+                  {t(i18nKeys.TEXTS.POSTING_IN)}
+                  {areaLabel}
                 </Text>
 
-                <View style={styles.badgeWrapper}>
+                <View
+                  style={[
+                    styles.badgeWrapper,
+                    isCompactHeight && styles.compactBadgeWrapper,
+                  ]}
+                >
                   <View style={styles.questionBadge}>
                     {ICONS.QUESTION_SELECTED ? (
                       <Image
@@ -272,7 +286,10 @@ FORM SUBMISSION
                   scrollEventThrottle={16}
                 >
                   <View
-                    style={styles.infoBox}
+                    style={[
+                      styles.infoBox,
+                      isCompactHeight && styles.compactInfoBox,
+                    ]}
                     onLayout={e => {
                       infoBoxY.current = e.nativeEvent.layout.y;
                     }}
@@ -436,6 +453,11 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 12,
   },
+  compactModalCard: {
+    height: '88%',
+    paddingTop: METRICS.ms(18),
+    paddingBottom: METRICS.ms(10),
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -480,7 +502,10 @@ const styles = StyleSheet.create({
   badgeWrapper: {
     alignItems: 'center',
     zIndex: 2,
-    marginBottom: METRICS.ms(-14),
+    marginBottom: METRICS.ms(-16),
+  },
+  compactBadgeWrapper: {
+    marginBottom: METRICS.ms(2),
   },
   questionBadge: {
     flexDirection: 'row',
@@ -514,6 +539,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.ms(14),
     paddingBottom: METRICS.ms(12),
     marginBottom: METRICS.ms(12),
+  },
+  compactInfoBox: {
+    paddingTop: METRICS.ms(14),
   },
   infoLead: {
     fontSize: Typography.fontSizes.fs12,

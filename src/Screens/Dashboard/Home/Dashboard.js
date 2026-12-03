@@ -81,6 +81,7 @@ const Dashboard = () => {
   const currentUserId = getProfileRes?.response?.id;
 
   const [postData, setPostData] = useState(null);
+  //console.log('Posts Data: ', postData);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
   const [reportTargetPost, setReportTargetPost] = useState(null);

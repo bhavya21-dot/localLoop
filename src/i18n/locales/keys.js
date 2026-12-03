@@ -77,6 +77,7 @@ export const i18nKeys = {
     TANDC: 'texts:tandc',
     PRIVACY_POLICY: 'texts:privacyPolicy',
     AND: 'texts:and',
+    PINNED: 'texts:pinned',
     DISCLAIMER: 'texts:disclaimer',
     SUBTITLE: 'texts:subtitle',
     AGREEMENT_CHECK: 'texts:agreementCheck',

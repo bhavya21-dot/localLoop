@@ -8,12 +8,13 @@ const Header = ({
   subtitle,
   imageStyle,
   logoStyles,
+  logoContainerStyles,
   containerStyles,
 }) => {
   return (
     <View style={[styles.headerContainer, containerStyles]}>
       {isLogo && (
-        <View style={styles.logoWrapper}>
+        <View style={[styles.logoWrapper, logoContainerStyles]}>
           <Image
             source={logo}
             resizeMode="contain"

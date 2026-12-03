@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import FastImage from 'react-native-fast-image';
-import Video from 'react-native-video';
+import Video, { ViewType } from 'react-native-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { resolveMediaUri } from '../../Helpers';
@@ -24,18 +25,26 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 
 const isVideoMedia = mediaItem => {
-  const type = String(
-    mediaItem?.media_type ?? mediaItem?.type ?? '',
+  const rawType = mediaItem?.media_type ?? mediaItem?.type ?? '';
+  const type = String(rawType).toLowerCase();
+  const mime = String(
+    mediaItem?.mime ?? mediaItem?.mime_type ?? '',
   ).toLowerCase();
-  const uri = String(mediaItem?.media ?? mediaItem?.url ?? '').toLowerCase();
+  const uri = String(
+    mediaItem?.media ??
+      mediaItem?.media_url ??
+      mediaItem?.url ??
+      mediaItem?.uri ??
+      '',
+  )
+    .toLowerCase()
+    .split(/[?#]/, 1)[0];
   return (
+    Number(rawType) === 2 ||
     type === 'video' ||
     type.includes('video') ||
-    uri.endsWith('.mp4') ||
-    uri.endsWith('.mov') ||
-    uri.endsWith('.m4v') ||
-    uri.endsWith('.m3u8') ||
-    uri.endsWith('.webm')
+    mime.startsWith('video/') ||
+    /\.(mp4|mov|m4v|m3u8|webm)$/.test(uri)
   );
 };
 
@@ -146,14 +155,22 @@ const VideoSlide = React.memo(
       setIsBuffering(Boolean(buffering));
     }, []);
 
+    const handleLoadStart = useCallback(() => {
+      setIsBuffering(true);
+    }, []);
+
     const handleReady = useCallback(() => {
       setIsBuffering(false);
     }, []);
 
-    const handleError = useCallback(() => {
-      setIsBuffering(false);
-      onError?.();
-    }, [onError]);
+    const handleError = useCallback(
+      error => {
+        setIsBuffering(false);
+        console.error('Media preview video playback failed:', error);
+        onError?.();
+      },
+      [onError],
+    );
 
     const handleEnd = useCallback(() => {
       setIsBuffering(false);
@@ -186,6 +203,7 @@ const VideoSlide = React.memo(
           <Video
             ref={videoRef}
             source={videoSource}
+            viewType={Platform.OS === 'android' ? ViewType.TEXTURE : undefined}
             poster={posterUri}
             posterResizeMode="contain"
             style={mediaStyle}
@@ -194,7 +212,7 @@ const VideoSlide = React.memo(
             repeat={false}
             controls={false}
             progressUpdateInterval={250}
-            onLoadStart={handleReady}
+            onLoadStart={handleLoadStart}
             onBuffer={handleBuffer}
             onReadyForDisplay={handleReady}
             onLoad={handleVideoLoad}
@@ -390,7 +408,11 @@ const MediaPreviewModal = ({
 
   const renderSlide = useCallback(
     ({ item: mediaItem, index }) => {
-      const rawUri = mediaItem?.media ?? mediaItem?.url ?? mediaItem?.uri;
+      const rawUri =
+        mediaItem?.media ??
+        mediaItem?.media_url ??
+        mediaItem?.url ??
+        mediaItem?.uri;
       const resolvedUri = rawUri
         ? resolveMediaUri(rawUri, mediaBaseUrl, config, 'post_media')
         : null;
@@ -537,7 +559,7 @@ const MediaPreviewModal = ({
             }}
             windowSize={3}
             maxToRenderPerBatch={2}
-            removeClippedSubviews
+            removeClippedSubviews={false}
           />
         )}
       </View>

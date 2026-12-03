@@ -299,7 +299,8 @@ FORM SUBMISSION
                 </View>
 
                 <Text style={styles.postingInText}>
-                  {t(i18nKeys.TEXTS.POSTING_IN)} {areaLabel}
+                  {t(i18nKeys.TEXTS.POSTING_IN)}
+                  {areaLabel}
                 </Text>
 
                 <View style={styles.badgeWrapper}>

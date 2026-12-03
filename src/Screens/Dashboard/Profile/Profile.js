@@ -6,6 +6,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -27,7 +28,7 @@ import {
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { DestructiveModal } from '../../../Components/Modals';
-import { AdaptiveScrollView, Loader } from '../../../Components/Common';
+import { Loader } from '../../../Components/Common';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   clearProfileState,
@@ -45,6 +46,8 @@ import {
 const Profile = () => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [viewportHeight, setViewportHeight] = useState(0);
   const { getProfileRes, updateNotifyRes } = useSelector(
     state => state.profile,
   );
@@ -71,6 +74,9 @@ const Profile = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const isCompact =
+    (viewportHeight || height - insets.top) - insets.bottom - METRICS.s(60) <
+    620;
 
   /* ----------------------------------------------------------------
 PROFILE FETCHING
@@ -276,131 +282,159 @@ MODAL VISIBILITY & PROFILE ITEMS
         isLoggingOut && { backgroundColor: COLORS.WHITE_10 },
       ]}
     >
-      <AdaptiveScrollView
-        contentContainerStyle={{
-          paddingBottom:
-            METRICS.s(100) + Math.max(insets.bottom, METRICS.ms(8)),
-        }}
+      <ImageBackground
+        source={IMAGES.PROFILE_BG}
+        resizeMode="cover"
+        style={styles.headerBackground}
       >
-        <ImageBackground
-          source={IMAGES.PROFILE_BG}
-          resizeMode="cover"
-          style={styles.headerBackground}
+        <SafeAreaView
+          edges={['top']}
+          style={styles.safeAreaHeader}
+          onLayout={event => {
+            const nextHeight = event.nativeEvent.layout.height;
+            setViewportHeight(current =>
+              current === nextHeight ? current : nextHeight,
+            );
+          }}
         >
-          <SafeAreaView edges={['top']} style={styles.safeAreaHeader}>
-            <View style={styles.headerTopRow}>
-              <Text style={styles.headerTitle}>
-                {t(i18nKeys.HEADERS.PROFILE)}
-              </Text>
-              <TouchableOpacity
-                style={styles.editButton}
-                activeOpacity={0.8}
-                onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
+          <View
+            style={[
+              styles.headerTopRow,
+              isCompact && styles.compactHeaderTopRow,
+            ]}
+          >
+            <Text style={styles.headerTitle}>
+              {t(i18nKeys.HEADERS.PROFILE)}
+            </Text>
+            <TouchableOpacity
+              style={styles.editButton}
+              activeOpacity={0.8}
+              onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
+            >
+              <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
+            </TouchableOpacity>
+          </View>
+          <View
+            style={[styles.mainContent, isCompact && styles.compactMainContent]}
+          >
+            <View
+              style={[
+                styles.profileCardContainer,
+                isCompact && styles.compactProfileCard,
+              ]}
+            >
+              <View
+                style={[
+                  styles.avatarWrapper,
+                  isCompact && styles.compactAvatarWrapper,
+                ]}
               >
-                <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.mainContent}>
-              <View style={styles.profileCardContainer}>
-                <View style={styles.avatarWrapper}>
-                  <Image
-                    source={imageSource}
-                    resizeMode="cover"
-                    style={styles.avatarImage}
-                  />
-                </View>
-                <Text style={styles.userName}>
-                  {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
-                </Text>
-                <Text style={styles.userPhone}>
-                  {profileData
-                    ? `${profileData.country_code} ${profileData.phone_number}`
-                    : t(i18nKeys.TEXTS.FETCHING)}
-                </Text>
+                <Image
+                  source={imageSource}
+                  resizeMode="cover"
+                  style={styles.avatarImage}
+                />
               </View>
-              <View style={styles.gridContainer}>
-                {actionItems.map(item => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.cardItem}
-                    activeOpacity={item.isSwitch ? 1 : 0.8}
-                    onPress={item.onPress}
-                  >
-                    <View style={styles.cardIconBox}>
-                      <Image
-                        source={item.icon}
-                        resizeMode="contain"
-                        style={styles.cardIcon}
-                      />
-                    </View>
-                    <Text style={styles.cardTitle}>{item.title}</Text>
-                    {item.isSwitch && (
-                      <TouchableOpacity
-                        style={styles.switchStyle}
-                        onPress={event => {
-                          event.stopPropagation();
-                          item.onToggle();
-                        }}
-                      >
-                        <Image
-                          source={
-                            item.value ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF
-                          }
-                          resizeMode="cover"
-                          style={styles.toggleButton}
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </TouchableOpacity>
-                ))}
-              </View>
-              <Text style={styles.versionText}>
-                {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-                <Text style={styles.versionNumber}>
-                  {APP.readableVersion || '0.1.0'}
-                </Text>
+              <Text style={styles.userName}>
+                {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
+              <Text style={styles.userPhone}>
+                {profileData
+                  ? `${profileData.country_code} ${profileData.phone_number}`
+                  : t(i18nKeys.TEXTS.FETCHING)}
               </Text>
             </View>
-          </SafeAreaView>
-        </ImageBackground>
-      </AdaptiveScrollView>
-      <DestructiveModal
-        visible={modalVisible}
-        icon={
-          modalType === 'delete'
-            ? ICONS.DELETE_ACCOUNT_MODAL
-            : ICONS.LOGOUT_MODAL
-        }
-        title={
-          modalType === 'delete'
-            ? t(i18nKeys.MODALS.DELETE)
-            : t(i18nKeys.MODALS.LOGOUT)
-        }
-        actionText={
-          modalType === 'delete'
-            ? t(i18nKeys.BUTTONS.DELETE)
-            : t(i18nKeys.BUTTONS.LOGOUT)
-        }
-        onCancel={() => setModalVisible(false)}
-        onAction={() => {
-          setModalVisible(false);
-          if (modalType === 'delete') {
-            dispatch(deleteAccRequest());
-          } else {
-            setIsLoggingOut(true);
-            dispatch(logoutRequest());
+            <View style={styles.gridContainer}>
+              {actionItems.map(item => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.cardItem, isCompact && styles.compactCardItem]}
+                  activeOpacity={item.isSwitch ? 1 : 0.8}
+                  onPress={item.onPress}
+                >
+                  <View style={styles.cardIconBox}>
+                    <Image
+                      source={item.icon}
+                      resizeMode="contain"
+                      style={[
+                        styles.cardIcon,
+                        isCompact && styles.compactCardIcon,
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.cardTitle}>{item.title}</Text>
+                  {item.isSwitch && (
+                    <TouchableOpacity
+                      style={[
+                        styles.switchStyle,
+                        isCompact && styles.compactSwitchStyle,
+                      ]}
+                      onPress={event => {
+                        event.stopPropagation();
+                        item.onToggle();
+                      }}
+                    >
+                      <Image
+                        source={item.value ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}
+                        resizeMode="cover"
+                        style={styles.toggleButton}
+                      />
+                    </TouchableOpacity>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text
+              style={[
+                styles.versionText,
+                isCompact && styles.compactVersionText,
+              ]}
+            >
+              {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
+              <Text style={styles.versionNumber}>
+                {APP.readableVersion || '0.1.0'}
+              </Text>
+            </Text>
+          </View>
+        </SafeAreaView>
+        <DestructiveModal
+          visible={modalVisible}
+          icon={
+            modalType === 'delete'
+              ? ICONS.DELETE_ACCOUNT_MODAL
+              : ICONS.LOGOUT_MODAL
           }
-        }}
-      />
-      <Modal
-        visible={isLoggingOut}
-        animationType="fade"
-        onRequestClose={() => {}}
-      >
-        <View style={styles.logoutLoaderContainer}>
-          <Loader size="large" />
-        </View>
-      </Modal>
+          title={
+            modalType === 'delete'
+              ? t(i18nKeys.MODALS.DELETE)
+              : t(i18nKeys.MODALS.LOGOUT)
+          }
+          actionText={
+            modalType === 'delete'
+              ? t(i18nKeys.BUTTONS.DELETE)
+              : t(i18nKeys.BUTTONS.LOGOUT)
+          }
+          onCancel={() => setModalVisible(false)}
+          onAction={() => {
+            setModalVisible(false);
+            if (modalType === 'delete') {
+              dispatch(deleteAccRequest());
+            } else {
+              setIsLoggingOut(true);
+              dispatch(logoutRequest());
+            }
+          }}
+        />
+        <Modal
+          visible={isLoggingOut}
+          animationType="fade"
+          onRequestClose={() => {}}
+        >
+          <View style={styles.logoutLoaderContainer}>
+            <Loader size="large" />
+          </View>
+        </Modal>
+      </ImageBackground>
     </View>
   );
 };
@@ -430,8 +464,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: METRICS.ms(2),
+    marginTop: METRICS.ms(14),
     position: 'relative',
+  },
+  compactHeaderTopRow: {
+    marginTop: 0,
   },
   headerTitle: {
     fontSize: Typography.fontSizes.fs18,
@@ -456,9 +493,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: METRICS.ms(20),
     marginTop: METRICS.s(15),
   },
+  compactMainContent: {
+    paddingHorizontal: METRICS.ms(16),
+    marginTop: METRICS.s(6),
+  },
   profileCardContainer: {
     alignItems: 'center',
     marginBottom: METRICS.ms(10),
+  },
+  compactProfileCard: {
+    marginBottom: METRICS.ms(20),
   },
   avatarWrapper: {
     width: METRICS.s(95),
@@ -478,6 +522,11 @@ const styles = StyleSheet.create({
   avatarImage: {
     width: '100%',
     height: '100%',
+  },
+  compactAvatarWrapper: {
+    width: METRICS.s(76),
+    height: METRICS.s(76),
+    marginBottom: METRICS.ms(8),
   },
   userName: {
     fontSize: Typography.fontSizes.fs16,
@@ -514,12 +563,21 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  compactCardItem: {
+    height: METRICS.s(68),
+    padding: METRICS.ms(8),
+    marginBottom: METRICS.ms(12),
+  },
   cardIconBox: {
     marginBottom: METRICS.ms(1),
   },
   cardIcon: {
     width: METRICS.s(30),
     height: METRICS.s(30),
+  },
+  compactCardIcon: {
+    width: METRICS.s(26),
+    height: METRICS.s(26),
   },
   cardTitle: {
     fontSize: Typography.fontSizes.fs13,
@@ -538,6 +596,11 @@ const styles = StyleSheet.create({
     top: METRICS.ms(16),
     transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
   },
+  compactSwitchStyle: {
+    right: METRICS.ms(8),
+    top: METRICS.ms(12),
+    transform: [{ scaleX: 0.7 }, { scaleY: 0.7 }],
+  },
   toggleButton: {
     width: METRICS.s(45),
     height: METRICS.s(24),
@@ -548,6 +611,9 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_SECONDARY,
     marginTop: METRICS.ms(10),
+  },
+  compactVersionText: {
+    marginTop: METRICS.ms(4),
   },
   versionNumber: {
     color: COLORS.PRIMARY,

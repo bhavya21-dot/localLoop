@@ -1,13 +1,11 @@
 import { StyleSheet, Text, View, TouchableOpacity, Image } from 'react-native';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
-import { t } from 'i18next';
-import { i18nKeys } from '../../i18n/locales/keys';
 import { goBack } from '../../Helpers';
 import { ICONS } from '../../Config';
 
-const TitleHeader = ({ title }) => {
+const TitleHeader = ({ title, containerStyles }) => {
   return (
-    <View style={styles.headerRow}>
+    <View style={[styles.headerRow, containerStyles]}>
       <TouchableOpacity
         style={styles.backButton}
         onPress={goBack}
@@ -38,7 +36,7 @@ const styles = StyleSheet.create({
     width: METRICS.s(20),
     height: METRICS.s(20),
     justifyContent: 'center',
-    marginLeft: METRICS.ms(-6),
+    //marginLeft: METRICS.ms(-6),
   },
   backIcon: {
     width: '100%',

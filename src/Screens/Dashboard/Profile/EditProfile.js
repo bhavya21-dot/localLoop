@@ -6,18 +6,17 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { goBack, navigate, ToastMessage, uploadImage } from '../../../Helpers';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { CONST, ICONS } from '../../../Config';
 import {
-  AdaptiveScrollView,
-  Input,
-  Button,
-  TitleHeader,
-} from '../../../Components/Common';
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import { CONST, ICONS } from '../../../Config';
+import { Input, Button, TitleHeader } from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
@@ -31,6 +30,9 @@ import { ImagePickerModal } from '../../../Components/Modals';
 
 const EditProfile = () => {
   const dispatch = useDispatch();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [viewportHeight, setViewportHeight] = useState(0);
   const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
   const profileData = getProfileRes?.response?.data ?? getProfileRes?.response;
   const { masterDetails } = useSelector(state => state.auth);
@@ -44,6 +46,8 @@ const EditProfile = () => {
   const [profileUri, setProfileUrl] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
+  const isCompact =
+    (viewportHeight || height - insets.top - insets.bottom) < 700;
   const isSubmiting = useRef(null);
   const profileSnapshot = useRef(null);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
@@ -211,11 +215,37 @@ PHONE NUMBER CHANGE NAVIGATION
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <SafeAreaView style={styles.safeContainer}>
-        <AdaptiveScrollView>
-          <TitleHeader title={t(i18nKeys.HEADERS.EDIT_PROFILE)} />
-          <View style={styles.avatarSection}>
-            <View style={styles.avatarWrapper}>
+      <SafeAreaView
+        style={styles.safeContainer}
+        onLayout={event => {
+          const nextHeight = event.nativeEvent.layout.height;
+          setViewportHeight(current =>
+            current === nextHeight ? current : nextHeight,
+          );
+        }}
+      >
+        <View
+          style={[
+            styles.contentContainer,
+            isCompact && styles.compactContentContainer,
+          ]}
+        >
+          <TitleHeader
+            title={t(i18nKeys.HEADERS.EDIT_PROFILE)}
+            containerStyles={isCompact && styles.compactTitleHeader}
+          />
+          <View
+            style={[
+              styles.avatarSection,
+              isCompact && styles.compactAvatarSection,
+            ]}
+          >
+            <View
+              style={[
+                styles.avatarWrapper,
+                isCompact && styles.compactAvatarWrapper,
+              ]}
+            >
               <View style={styles.avatarClip}>
                 <Image
                   source={imageSource}
@@ -226,7 +256,10 @@ PHONE NUMBER CHANGE NAVIGATION
                 />
               </View>
               <TouchableOpacity
-                style={styles.cameraBadge}
+                style={[
+                  styles.cameraBadge,
+                  isCompact && styles.compactCameraBadge,
+                ]}
                 activeOpacity={0.8}
                 onPress={() => {
                   Keyboard.dismiss();
@@ -243,13 +276,18 @@ PHONE NUMBER CHANGE NAVIGATION
             </View>
           </View>
 
-          <View style={styles.formContainer}>
+          <View
+            style={[
+              styles.formContainer,
+              isCompact && styles.compactFormContainer,
+            ]}
+          >
             <Input
               label={t(i18nKeys.LABELS.FULL_NAME)}
               value={fullName}
               capitalize={true}
               onChangeText={setFullName}
-              rowStyles={styles.inputRow}
+              rowStyles={[styles.inputRow, isCompact && styles.compactInputRow]}
               labelStyles={styles.labelStyles}
               wrapperStyles={styles.wrapperStyles}
               editable={!loading}
@@ -258,7 +296,11 @@ PHONE NUMBER CHANGE NAVIGATION
               label={t(i18nKeys.LABELS.DISTRICT)}
               value={district}
               onChangeText={setDistrict}
-              rowStyles={[styles.inputRow, { opacity: 0.5 }]}
+              rowStyles={[
+                styles.inputRow,
+                isCompact && styles.compactInputRow,
+                { opacity: 0.5 },
+              ]}
               editable={false}
               labelStyles={styles.labelStyles}
               wrapperStyles={styles.wrapperStyles}
@@ -268,7 +310,10 @@ PHONE NUMBER CHANGE NAVIGATION
                 label={t(i18nKeys.LABELS.PHONE_NUMBER)}
                 value={phoneNumber}
                 editable={false}
-                rowStyles={styles.inputRow}
+                rowStyles={[
+                  styles.inputRow,
+                  isCompact && styles.compactInputRow,
+                ]}
                 labelStyles={styles.labelStyles}
                 wrapperStyles={styles.wrapperStyles}
               />
@@ -285,7 +330,12 @@ PHONE NUMBER CHANGE NAVIGATION
             </View>
           </View>
 
-          <View style={styles.footerContainer}>
+          <View
+            style={[
+              styles.footerContainer,
+              isCompact && styles.compactFooterContainer,
+            ]}
+          >
             <Button
               title={
                 loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
@@ -295,7 +345,7 @@ PHONE NUMBER CHANGE NAVIGATION
               onPress={handleSave}
             />
           </View>
-        </AdaptiveScrollView>
+        </View>
 
         <ImagePickerModal
           visible={visible && !loading}
@@ -315,9 +365,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: METRICS.ms(24),
   },
+  contentContainer: {
+    flex: 1,
+  },
+  compactContentContainer: {
+    paddingVertical: METRICS.ms(6),
+  },
+  compactTitleHeader: {
+    marginBottom: METRICS.ms(4),
+  },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: METRICS.ms(19.5),
+    marginVertical: METRICS.ms(19),
+  },
+  compactAvatarSection: {
+    marginVertical: METRICS.ms(8),
   },
   avatarWrapper: {
     width: METRICS.s(100),
@@ -331,6 +393,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 6,
     elevation: 4,
+  },
+  compactAvatarWrapper: {
+    width: METRICS.s(78),
+    height: METRICS.s(78),
   },
   avatarClip: {
     width: '100%',
@@ -355,6 +421,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  compactCameraBadge: {
+    width: METRICS.s(32),
+    height: METRICS.s(32),
+  },
   cameraIcon: {
     width: '100%',
     height: '100%',
@@ -363,8 +433,14 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: METRICS.ms(10),
   },
+  compactFormContainer: {
+    marginTop: METRICS.ms(4),
+  },
   inputRow: {
     marginBottom: METRICS.s(6),
+  },
+  compactInputRow: {
+    marginBottom: METRICS.s(3),
   },
   phoneInputWrapper: {
     position: 'relative',
@@ -386,6 +462,9 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: 'auto',
     alignItems: 'center',
+  },
+  compactFooterContainer: {
+    marginTop: METRICS.ms(12),
   },
   labelStyles: {
     marginLeft: METRICS.ms(12),
