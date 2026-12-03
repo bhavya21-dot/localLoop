@@ -239,7 +239,11 @@ const PostCard = ({
 
           <View style={styles.authorMeta}>
             <View style={styles.nameBadgeRow}>
-              <Text style={styles.authorName} numberOfLines={1}>
+              <Text
+                style={styles.authorName}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
                 {authorName}
               </Text>
               <View
@@ -449,13 +453,14 @@ const styles = StyleSheet.create({
   nameBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    //flexWrap: 'wrap',
     gap: METRICS.ms(6),
   },
   authorName: {
     fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
+    flexShrink: 1,
   },
   badgePill: {
     paddingHorizontal: METRICS.ms(8),

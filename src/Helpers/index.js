@@ -18,7 +18,12 @@ export {
   resolveMediaUri,
 } from './S3Upload';
 export { handleFailResponse } from './HandleFailResponse';
-export { PickMedia, pickFromCamera, pickFromGallery } from './PickMedia';
+export {
+  PickMedia,
+  pickFromCamera,
+  pickFromGallery,
+  cameraVideo,
+} from './PickMedia';
 export {
   buildCreatePostPayload,
   POST_TYPES,

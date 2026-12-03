@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +18,8 @@ import { ICONS } from '../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
+
+const MAX_REPORT_LENGTH = 300;
 
 const DEFAULT_REPORT_OPTIONS = [
   { id: 1, label: 'Spam or irrelevant content' },
@@ -32,15 +37,59 @@ const ReportPostModal = ({
   onSubmit,
 }) => {
   const insets = useSafeAreaInsets();
-  const [selectedOptionId, setSelectedOptionId] = useState(options[0]?.id ?? 1);
+  const scrollViewRef = useRef(null);
+
+  const resolvedOptions = useMemo(
+    () =>
+      Array.isArray(options) && options.length > 0
+        ? options
+        : DEFAULT_REPORT_OPTIONS,
+    [options],
+  );
+
+  const [selectedOptionId, setSelectedOptionId] = useState(
+    resolvedOptions[0]?.id ?? 1,
+  );
   const [otherReport, setOtherReport] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  const isLimitReached = otherReport.length >= MAX_REPORT_LENGTH;
 
   useEffect(() => {
     if (visible) {
-      setSelectedOptionId(options[0]?.id ?? 1);
+      setSelectedOptionId(resolvedOptions[0]?.id ?? 1);
       setOtherReport('');
+    } else {
+      setKeyboardHeight(0);
     }
-  }, [visible, options]);
+  }, [visible, resolvedOptions]);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const onKeyboardShow = event => {
+      const height = event?.endCoordinates?.height ?? 0;
+      setKeyboardHeight(height);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 120);
+    };
+
+    const onKeyboardHide = () => {
+      setKeyboardHeight(0);
+    };
+
+    const showSub = Keyboard.addListener(showEvent, onKeyboardShow);
+    const hideSub = Keyboard.addListener(hideEvent, onKeyboardHide);
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const handleConfirm = () => {
     if (!post?.id || isSubmitting) return;
@@ -51,39 +100,62 @@ const ReportPostModal = ({
     });
   };
 
+  const handleInputFocus = () => {
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 150);
+  };
+
+  const isKeyboardVisible = keyboardHeight > 0;
+
   return (
-    <>
-      <Modal
-        visible={Boolean(visible)}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={onClose}
+    <Modal
+      visible={Boolean(visible)}
+      transparent
+      animationType="slide"
+      statusBarTranslucent={Platform.OS === 'android'}
+      onRequestClose={onClose}
+    >
+      <View
+        style={[
+          styles.modalOverlay,
+          isKeyboardVisible ? { paddingBottom: keyboardHeight } : null,
+        ]}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-          <View
-            style={[
-              styles.reportSheet,
-              { paddingBottom: Math.max(insets.bottom, METRICS.ms(18)) },
-            ]}
+        <View
+          style={[
+            styles.reportSheet,
+            {
+              paddingBottom: isKeyboardVisible
+                ? METRICS.ms(14)
+                : Math.max(insets.bottom, METRICS.ms(18)),
+              maxHeight: isKeyboardVisible ? '72%' : '88%',
+            },
+          ]}
+        >
+          <View style={styles.reportHeader}>
+            <Text style={styles.reportTitle}>
+              {t(i18nKeys.HEADERS.REPORT_POST)}
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={onClose}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.closeCircle}
+            >
+              <Text style={styles.closeFallbackText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            ref={scrollViewRef}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollContent}
           >
-            <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>
-                {t(i18nKeys.HEADERS.REPORT_POST)}
-              </Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={styles.closeCircle}
-              >
-                <Text style={styles.closeFallbackText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            {options.map(opt => {
+            {resolvedOptions.map(opt => {
               const isSelected = Number(selectedOptionId) === Number(opt.id);
               return (
                 <TouchableOpacity
@@ -112,15 +184,27 @@ const ReportPostModal = ({
               );
             })}
 
-            <TextInput
-              value={otherReport}
-              onChangeText={setOtherReport}
-              placeholder={t(i18nKeys.PLACEHOLDERS.REPORT_DETAILS)}
-              placeholderTextColor={COLORS.TEXT_SECONDARY}
-              style={styles.reportInput}
-              multiline={true}
-              maxLength={300}
-            />
+            <View style={styles.inputWrapper}>
+              <TextInput
+                value={otherReport}
+                onChangeText={setOtherReport}
+                onFocus={handleInputFocus}
+                placeholder={t(i18nKeys.PLACEHOLDERS.REPORT_DETAILS)}
+                placeholderTextColor={COLORS.TEXT_SECONDARY}
+                style={[
+                  styles.reportInput,
+                  isLimitReached && styles.reportInputLimitReached,
+                ]}
+                multiline
+                maxLength={MAX_REPORT_LENGTH}
+              />
+
+              {isLimitReached ? (
+                <Text style={styles.limitErrorText}>
+                  Maximum limit of {MAX_REPORT_LENGTH} characters reached.
+                </Text>
+              ) : null}
+            </View>
 
             <TouchableOpacity
               activeOpacity={0.85}
@@ -137,11 +221,12 @@ const ReportPostModal = ({
                   : t(i18nKeys.BUTTONS.SUBMIT_REPORT)}
               </Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
-        {visible ? <ModalToastHost /> : null}
-      </Modal>
-    </>
+      </View>
+
+      {visible ? <ModalToastHost /> : null}
+    </Modal>
   );
 };
 
@@ -152,6 +237,16 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     backgroundColor: COLORS.MODAL_OVERLAY,
+  },
+  reportSheet: {
+    backgroundColor: COLORS.WHITE,
+    borderTopLeftRadius: METRICS.ms(22),
+    borderTopRightRadius: METRICS.ms(22),
+    paddingTop: METRICS.ms(16),
+    paddingHorizontal: METRICS.ms(20),
+  },
+  scrollContent: {
+    paddingBottom: METRICS.ms(12),
   },
   closeCircle: {
     width: METRICS.s(26),
@@ -165,13 +260,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs11,
     fontFamily: Typography.fontFamily.Primary.Bold,
     color: COLORS.TEXT_DARK,
-  },
-  reportSheet: {
-    backgroundColor: COLORS.WHITE,
-    borderTopLeftRadius: METRICS.ms(22),
-    borderTopRightRadius: METRICS.ms(22),
-    paddingTop: METRICS.ms(16),
-    paddingHorizontal: METRICS.ms(20),
   },
   reportHeader: {
     flexDirection: 'row',
@@ -214,6 +302,11 @@ const styles = StyleSheet.create({
     height: METRICS.ms(20),
     marginLeft: METRICS.ms(8),
   },
+  inputWrapper: {
+    marginTop: METRICS.ms(6),
+    marginBottom: METRICS.ms(14),
+    paddingHorizontal: METRICS.ms(1),
+  },
   reportInput: {
     minHeight: METRICS.s(72),
     maxHeight: METRICS.s(110),
@@ -221,12 +314,19 @@ const styles = StyleSheet.create({
     borderColor: COLORS.BORDER,
     borderRadius: METRICS.ms(12),
     padding: METRICS.ms(12),
-    marginTop: METRICS.ms(6),
-    marginBottom: METRICS.ms(14),
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_DARK,
     textAlignVertical: 'top',
+  },
+  reportInputLimitReached: {
+    borderColor: COLORS.RED,
+  },
+  limitErrorText: {
+    marginTop: METRICS.ms(6),
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.RED,
   },
   reportSubmitBtn: {
     backgroundColor: COLORS.PRIMARY,

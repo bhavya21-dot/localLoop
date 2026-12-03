@@ -16,6 +16,7 @@ const ImagePickerModal = ({
   visible,
   onClose,
   onCameraPress,
+  onCameraVideoPress,
   onGalleryPress,
 }) => {
   const pendingAction = useRef(null);
@@ -61,6 +62,14 @@ const ImagePickerModal = ({
               <Text style={styles.optionText}>
                 {t(i18nKeys.MODALS.TAKE_PHOTO)}
               </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.optionButton}
+              activeOpacity={0.8}
+              onPress={() => runAfterClose(onCameraVideoPress)}
+            >
+              <Text style={styles.optionText}>Record video</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

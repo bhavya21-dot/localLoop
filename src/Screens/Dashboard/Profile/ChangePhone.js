@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     width: METRICS.s(22),
     height: METRICS.s(22),
     justifyContent: 'center',
-    marginLeft: METRICS.ms(-5),
+    //marginLeft: METRICS.ms(-5),
   },
   backIcon: {
     width: '100%',

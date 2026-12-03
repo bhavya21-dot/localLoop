@@ -30,6 +30,7 @@ import {
   getPostRequest,
   likePostRequest,
   reportPostRequest,
+  clearReportRes,
 } from '../../../Redux/Slices/HomeSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
@@ -84,6 +85,7 @@ const Dashboard = () => {
   //console.log('Posts Data: ', postData);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
+  const [hasNotification, setHasNotification] = useState(true);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -429,23 +431,21 @@ REDUX RESPONSE HANDLING
   // Report Post
 
   useEffect(() => {
-    if (!reportPostRes) return;
+    if (!reportPostRes || reportPostRes?.status === CONST.RESPONSES.NULL)
+      return;
 
     const { status, response } = reportPostRes;
+    //console.log('Report Response: ', response, status);
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsReporting(false);
+      ToastMessage.success(t(i18nKeys.TOAST.POST_REPORTED), 2500);
+      dispatch(clearReportRes());
       setReportTargetPost(null);
-      ToastMessage.success(
-        response?.message || 'Post reported successfully.',
-        2500,
-      );
     } else if (status === CONST.RESPONSES.FAILED) {
       setIsReporting(false);
-      ToastMessage.error(
-        response?.message || 'Failed to report post. Please try again.',
-        2500,
-      );
+      ToastMessage.error(t(i18nKeys.TOAST.POST_REPORT_FAILED), 2500);
+      dispatch(clearReportRes());
     }
   }, [reportPostRes]);
 
@@ -638,7 +638,7 @@ NAVIGATION HANDLING
             style={styles.iconButton}
           >
             <Image
-              source={ICONS.NOTIFY}
+              source={hasNotification ? ICONS.NOTIFY : ICONS.NOTIFY_WO_DOT}
               resizeMode="contain"
               style={styles.headerIcon}
             />
@@ -765,6 +765,7 @@ NAVIGATION HANDLING
         mediaBaseUrl={mediaBaseUrl}
         config={masterData?.config}
         onClose={handleCloseMediaPreview}
+        //isLoading={}
       />
     </View>
   );

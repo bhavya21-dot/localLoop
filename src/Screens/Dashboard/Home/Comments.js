@@ -4,12 +4,12 @@ import React, {
   useLayoutEffect,
   useRef,
   useState,
+  useMemo,
 } from 'react';
 import {
   ImageBackground,
   FlatList,
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -92,9 +92,7 @@ const applyPendingCommentLikes = (comments, entries) => {
   }
   return comments.map(comment => {
     const entry = entries[comment?.id];
-    return entry
-      ? setCommentLikedState(comment, entry.desiredLiked)
-      : comment;
+    return entry ? setCommentLikedState(comment, entry.desiredLiked) : comment;
   });
 };
 
@@ -391,9 +389,7 @@ LIKE A COMMENT
 
     const active = inflightCommentLikeRef.current;
     inflightCommentLikeRef.current = null;
-    const entry = active
-      ? commentLikeSyncRef.current[active.commentId]
-      : null;
+    const entry = active ? commentLikeSyncRef.current[active.commentId] : null;
 
     if (active && entry) {
       if (status === CONST.RESPONSES.SUCCESS) {
@@ -476,7 +472,7 @@ REPLY & ADD A COMMENT
       if (replyingTo?.id != null) {
         payload.parent_comment_id = replyingTo.id;
       }
-
+      setCommentText('');
       setIsSubmitting(true);
       //Keyboard.dismiss();
       dispatch(postCommentRequest(payload));
@@ -527,20 +523,30 @@ NAVIGATION / RENDER ITEMS
     }
   }, [navigation]);
 
+  const avatarCache = useMemo(() => new Map(), [mediaBaseUrl, config]);
+
   const getAvatarSource = useCallback(
     profileImg => {
-      const uri = resolveMediaUri(
-        profileImg,
-        mediaBaseUrl,
-        config,
-        'profile_image',
-      );
-      if (uri) return { uri };
-      return ICONS.PROFILE_SELECTED;
-    },
-    [config, mediaBaseUrl],
-  );
+      if (!profileImg) return ICONS.PROFILE_SELECTED;
 
+      const key =
+        typeof profileImg === 'string'
+          ? profileImg
+          : JSON.stringify(profileImg);
+
+      if (!avatarCache.has(key)) {
+        const uri = resolveMediaUri(
+          profileImg,
+          mediaBaseUrl,
+          config,
+          'profile_image',
+        );
+        avatarCache.set(key, uri ? { uri } : ICONS.PROFILE_SELECTED);
+      }
+      return avatarCache.get(key);
+    },
+    [avatarCache, config, mediaBaseUrl],
+  );
   const renderReplyItem = useCallback(
     reply => {
       const replyAuthor = reply?.user_details?.full_name || 'User';

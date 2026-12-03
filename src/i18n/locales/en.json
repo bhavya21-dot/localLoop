@@ -33,7 +33,8 @@
     "share": "Share",
     "more": "More",
     "report": "Report",
-    "less": "Less"
+    "less": "Less",
+    "question": "Question"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
@@ -154,6 +155,8 @@
     "agree": "Please accept the Terms and Conditions and Privacy Policy to continue.",
     "newOTP": "A new verification code has been sent to your mobile number.",
     "postUploaded": "Your post has been uploaded. Refresh the page if it doesn't appear right away.",
-    "postDeleted": "Post deleted"
+    "postDeleted": "Post deleted",
+    "postReported": "Report submitted. We’ll review this post.",
+    "postReportFailed": "Couldn’t report post. Please try again."
   }
 }

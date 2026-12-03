@@ -35,6 +35,7 @@ export const i18nKeys = {
     MORE: 'labels:more',
     REPORT: 'labels:report',
     LESS: 'labels:less',
+    QUESTION: 'labels:question',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
@@ -156,5 +157,7 @@ export const i18nKeys = {
     NEW_OTP: 'toast:newOTP',
     POST_UPLOADED: 'toast:postUploaded',
     POST_DELETED: 'toast:postDeleted',
+    POST_REPORTED: 'toast:postReported',
+    POST_REPORT_FAILED: 'toast:postReportFailed',
   },
 };

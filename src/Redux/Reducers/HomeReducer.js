@@ -172,6 +172,9 @@ REPORT A POST
       response: action.payload,
     };
   },
+  clearReportRes: state => {
+    state.reportPostRes = null;
+  },
 };
 
 export const HomeReducer = { ...homeReducer };

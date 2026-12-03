@@ -4,9 +4,8 @@ import {
   View,
   Modal,
   Keyboard,
-  LayoutAnimation,
   TouchableOpacity,
-  TouchableWithoutFeedback,
+  Pressable,
   Platform,
   TextInput,
   ScrollView,
@@ -14,7 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ToastMessage } from '../../Helpers';
+import { cameraVideo, ToastMessage } from '../../Helpers';
 import { ICONS } from '../../Config';
 import { Button } from '../Common';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
@@ -23,6 +22,7 @@ import ImagePickerModal from './ImagePickerModal';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import ModalToastHost from '../Common/ModalToastHost';
+import { useKeyboardModalLayout } from '../Hooks';
 
 /* ----------------------------------------------------------------
 QUESTION EXAMPLES & CONSTANTS
@@ -50,13 +50,15 @@ const CreateQuesModal = ({
 SCREEN STATE
 ------------------------------------------------------------------- */
 
+  const { keyboardHeight, backdropStyle, cardStyle, onBackdropLayout } =
+    useKeyboardModalLayout(visible, isCompactHeight ? 0.88 : 0.76);
+
   const [questionText, setQuestionText] = useState('');
   const [questionError, setQuestionError] = useState('');
   const [mediaList, setMediaList] = useState([]);
   const [mediaChoiceVisible, setMediaChoiceVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const { height: screenHeight } = useWindowDimensions();
-  const isCompactHeight = screenHeight < 720;
+  const isCompactHeight = METRICS.screenHeight < 720;
+  const isIOS = Platform.OS === 'ios';
 
   const scrollRef = useRef(null);
   const infoBoxY = useRef(0);
@@ -84,38 +86,8 @@ KEYBOARD HANDLING
   }, []);
 
   useEffect(() => {
-    if (!visible) {
-      setKeyboardHeight(0);
-      return undefined;
-    }
-
-    const isIOS = Platform.OS === 'ios';
-    const showSub = Keyboard.addListener(
-      isIOS ? 'keyboardWillShow' : 'keyboardDidShow',
-      e => {
-        if (isIOS)
-          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setKeyboardHeight(e?.endCoordinates?.height ?? 0);
-      },
-    );
-    const hideSub = Keyboard.addListener(
-      isIOS ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        if (isIOS)
-          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setKeyboardHeight(0);
-      },
-    );
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, [visible]);
-
-  useEffect(() => {
     if (keyboardHeight > 0 && inputFocusedRef.current) {
-      const id = setTimeout(scrollInputIntoView, 60);
+      const id = setTimeout(scrollInputIntoView, 100);
       return () => clearTimeout(id);
     }
     return undefined;
@@ -151,7 +123,20 @@ MEDIA SELECTION & REMOVAL
       return;
     }
     setMediaChoiceVisible(true);
-  }, [mediaList.length, t]);
+  }, [mediaList.length]);
+
+  const handleSelectVideo = useCallback(async () => {
+    setMediaChoiceVisible(false);
+    const remainingSlots = MAX_MEDIA_COUNT - mediaList.length;
+
+    setTimeout(async () => {
+      const picked = await cameraVideo({ remainingSlots });
+
+      if (picked.length > 0) {
+        setMediaList(prev => [...prev, ...picked].slice(0, MAX_MEDIA_COUNT));
+      }
+    }, 150);
+  }, [mediaList.length]);
 
   const handleSelectCamera = useCallback(async () => {
     setMediaChoiceVisible(false);
@@ -210,219 +195,228 @@ FORM SUBMISSION
     });
   }, [areaLabel, loading, mediaList, onSubmit, questionText]);
 
+  const isIOSKeyboardOpen = isIOS && keyboardHeight > 0;
+
   return (
     <>
       <Modal
         visible={visible}
         transparent
         animationType="fade"
-        statusBarTranslucent
+        statusBarTranslucent={Platform.OS === 'android'}
         onRequestClose={handleCloseModal}
       >
-        <TouchableWithoutFeedback onPress={handleCloseModal}>
-          <View style={[styles.backdrop, { paddingBottom: keyboardHeight }]}>
-            <TouchableWithoutFeedback onPress={() => {}}>
+        <View
+          style={[styles.backdrop, backdropStyle]}
+          onLayout={onBackdropLayout}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={handleCloseModal}
+          />
+
+          <View
+            style={[
+              styles.modalCard,
+              isCompactHeight && styles.compactModalCard,
+              cardStyle,
+            ]}
+          >
+            <View style={styles.headerRow}>
+              <View style={styles.headerSpacer} />
+              <Text style={styles.title}>
+                {t(i18nKeys.HEADERS.CREATE_POST)}
+              </Text>
+              <TouchableOpacity
+                style={styles.closeButton}
+                activeOpacity={0.8}
+                onPress={handleCloseModal}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                disabled={loading}
+              >
+                <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.postingInText}>
+              {t(i18nKeys.TEXTS.POSTING_IN)}
+              {areaLabel}
+            </Text>
+
+            <View
+              style={[
+                styles.badgeWrapper,
+                isCompactHeight && styles.compactBadgeWrapper,
+              ]}
+            >
+              <View style={styles.questionBadge}>
+                {ICONS.QUESTION_SELECTED ? (
+                  <Image
+                    source={ICONS.QUESTION_SELECTED}
+                    resizeMode="contain"
+                    style={styles.badgeIcon}
+                  />
+                ) : (
+                  <Text style={styles.badgeFallbackIcon}>?</Text>
+                )}
+                <Text style={styles.badgeLabel}>
+                  {t(i18nKeys.LABELS.QUESTION)}
+                </Text>
+              </View>
+            </View>
+
+            <ScrollView
+              ref={scrollRef}
+              style={styles.formScrollView}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              contentContainerStyle={styles.scrollContent}
+              onLayout={e => {
+                scrollHeight.current = e.nativeEvent.layout.height;
+              }}
+              onScroll={e => {
+                scrollOffset.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
+            >
               <View
                 style={[
-                  styles.modalCard,
-                  isCompactHeight && styles.compactModalCard,
+                  styles.infoBox,
+                  isCompactHeight && styles.compactInfoBox,
                 ]}
+                onLayout={e => {
+                  infoBoxY.current = e.nativeEvent.layout.y;
+                }}
               >
-                <View style={styles.headerRow}>
-                  <View style={styles.headerSpacer} />
-                  <Text style={styles.title}>
-                    {t(i18nKeys.HEADERS.CREATE_POST)}
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.closeButton}
-                    activeOpacity={0.8}
-                    onPress={handleCloseModal}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    disabled={loading}
-                  >
-                    <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={styles.postingInText}>
-                  {t(i18nKeys.TEXTS.POSTING_IN)}
-                  {areaLabel}
+                <Text style={styles.infoLead}>
+                  Ask money saving questions to your neighbour...
                 </Text>
 
-                <View
+                <Text style={styles.examplesHeading}>
+                  {t(i18nKeys.LABELS.EXAMPLES)}
+                </Text>
+                {EXAMPLES.map(example => (
+                  <Text key={example} style={styles.exampleItem}>
+                    {example}
+                  </Text>
+                ))}
+
+                <Text style={styles.sectionLabel}>
+                  {t(i18nKeys.LABELS.ADD_QUESTION)}
+                </Text>
+                <TextInput
+                  value={questionText}
+                  onChangeText={handleQuestionChange}
+                  placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
+                  placeholderTextColor={COLORS.TEXT_MUTED}
+                  multiline
+                  textAlignVertical="top"
                   style={[
-                    styles.badgeWrapper,
-                    isCompactHeight && styles.compactBadgeWrapper,
+                    styles.questionInput,
+                    (questionError || submitError) && styles.inputError,
                   ]}
-                >
-                  <View style={styles.questionBadge}>
-                    {ICONS.QUESTION_SELECTED ? (
-                      <Image
-                        source={ICONS.QUESTION_SELECTED}
-                        resizeMode="contain"
-                        style={styles.badgeIcon}
-                      />
-                    ) : (
-                      <Text style={styles.badgeFallbackIcon}>?</Text>
-                    )}
-                    <Text style={styles.badgeLabel}>Question</Text>
-                  </View>
+                  editable={!loading}
+                  onLayout={e => {
+                    inputY.current = e.nativeEvent.layout.y;
+                    inputHeight.current = e.nativeEvent.layout.height;
+                  }}
+                  onFocus={() => {
+                    inputFocusedRef.current = true;
+                    setTimeout(scrollInputIntoView, 140);
+                  }}
+                  onBlur={() => {
+                    inputFocusedRef.current = false;
+                  }}
+                />
+                {questionError || submitError ? (
+                  <Text style={styles.inputErrorText}>
+                    {questionError || submitError}
+                  </Text>
+                ) : null}
+
+                <View style={styles.mediaHeaderRow}>
+                  <Text style={styles.sectionLabel}>
+                    {t(i18nKeys.TEXTS.ADD_MEDIA)}
+                  </Text>
+                  <Text style={styles.optionalLabel}>
+                    {t(i18nKeys.TEXTS.OPTIONAL)}
+                  </Text>
                 </View>
 
-                <ScrollView
-                  ref={scrollRef}
-                  style={styles.formScrollView}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  //keyboardDismissMode="on-drag"
-                  nestedScrollEnabled
-                  contentContainerStyle={styles.scrollContent}
-                  onLayout={e => {
-                    scrollHeight.current = e.nativeEvent.layout.height;
-                  }}
-                  onScroll={e => {
-                    scrollOffset.current = e.nativeEvent.contentOffset.y;
-                  }}
-                  scrollEventThrottle={16}
-                >
-                  <View
-                    style={[
-                      styles.infoBox,
-                      isCompactHeight && styles.compactInfoBox,
-                    ]}
-                    onLayout={e => {
-                      infoBoxY.current = e.nativeEvent.layout.y;
-                    }}
-                  >
-                    <Text style={styles.infoLead}>
-                      Ask money saving questions to your neighbour...
-                    </Text>
-
-                    <Text style={styles.examplesHeading}>
-                      {t(i18nKeys.LABELS.EXAMPLES)}
-                    </Text>
-                    {EXAMPLES.map(example => (
-                      <Text key={example} style={styles.exampleItem}>
-                        {example}
-                      </Text>
-                    ))}
-
-                    <Text style={styles.sectionLabel}>
-                      {t(i18nKeys.LABELS.ADD_QUESTION)}
-                    </Text>
-                    <TextInput
-                      value={questionText}
-                      onChangeText={handleQuestionChange}
-                      placeholder={t(i18nKeys.PLACEHOLDERS.ADD_TEXT)}
-                      placeholderTextColor={COLORS.TEXT_MUTED}
-                      multiline
-                      textAlignVertical="top"
-                      style={[
-                        styles.questionInput,
-                        (questionError || submitError) && styles.inputError,
-                      ]}
-                      editable={!loading}
-                      onLayout={e => {
-                        inputY.current = e.nativeEvent.layout.y;
-                        inputHeight.current = e.nativeEvent.layout.height;
-                      }}
-                      onFocus={() => {
-                        inputFocusedRef.current = true;
-                        setTimeout(scrollInputIntoView, 120);
-                      }}
-                      onBlur={() => {
-                        inputFocusedRef.current = false;
-                      }}
-                    />
-                    {questionError || submitError ? (
-                      <Text style={styles.inputErrorText}>
-                        {questionError || submitError}
-                      </Text>
-                    ) : null}
-
-                    <View style={styles.mediaHeaderRow}>
-                      <Text style={styles.sectionLabel}>
-                        {t(i18nKeys.TEXTS.ADD_MEDIA)}
-                      </Text>
-                      <Text style={styles.optionalLabel}>
-                        {t(i18nKeys.TEXTS.OPTIONAL)}
-                      </Text>
+                <View style={styles.mediaRow}>
+                  {mediaList.map((item, index) => (
+                    <View
+                      key={`${item.uri || 'media'}-${index}`}
+                      style={styles.mediaThumbWrapper}
+                    >
+                      <Image
+                        source={{ uri: item.uri }}
+                        resizeMode="cover"
+                        style={styles.mediaThumb}
+                      />
+                      <TouchableOpacity
+                        style={styles.removeBadge}
+                        activeOpacity={0.85}
+                        onPress={() => handleRemoveMedia(index)}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        disabled={loading}
+                      >
+                        <Image
+                          source={ICONS.REMOVE_MODAL}
+                          resizeMode="cover"
+                          style={styles.removeBadge}
+                        />
+                      </TouchableOpacity>
                     </View>
+                  ))}
 
-                    <View style={styles.mediaRow}>
-                      {mediaList.map((item, index) => (
-                        <View
-                          key={`${item.uri || 'media'}-${index}`}
-                          style={styles.mediaThumbWrapper}
-                        >
-                          <Image
-                            source={{ uri: item.uri }}
-                            resizeMode="cover"
-                            style={styles.mediaThumb}
-                          />
-                          <TouchableOpacity
-                            style={styles.removeBadge}
-                            activeOpacity={0.85}
-                            onPress={() => handleRemoveMedia(index)}
-                            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                            disabled={loading}
-                          >
-                            <Image
-                              source={ICONS.REMOVE_MODAL}
-                              resizeMode="cover"
-                              style={styles.removeBadge}
-                            />
-                          </TouchableOpacity>
-                        </View>
-                      ))}
-
-                      {mediaList.length < MAX_MEDIA_COUNT && (
-                        <TouchableOpacity
-                          style={styles.addMediaBox}
-                          activeOpacity={0.8}
-                          onPress={handleOpenMediaChoice}
-                          disabled={loading}
-                        >
-                          {ICONS.IMAGE_SELECTION_MODAL ? (
-                            <Image
-                              source={ICONS.IMAGE_SELECTION_MODAL}
-                              resizeMode="cover"
-                              style={styles.addMediaIcon}
-                            />
-                          ) : (
-                            <Text style={styles.addMediaFallback}>+</Text>
-                          )}
-                        </TouchableOpacity>
+                  {mediaList.length < MAX_MEDIA_COUNT && (
+                    <TouchableOpacity
+                      style={styles.addMediaBox}
+                      activeOpacity={0.8}
+                      onPress={handleOpenMediaChoice}
+                      disabled={loading}
+                    >
+                      {ICONS.IMAGE_SELECTION_MODAL ? (
+                        <Image
+                          source={ICONS.IMAGE_SELECTION_MODAL}
+                          resizeMode="cover"
+                          style={styles.addMediaIcon}
+                        />
+                      ) : (
+                        <Text style={styles.addMediaFallback}>+</Text>
                       )}
+                    </TouchableOpacity>
+                  )}
 
-                      <Text style={styles.mediaHint}>
-                        {t(i18nKeys.TEXTS.MEDIA_HINT)}
-                      </Text>
-                    </View>
-                  </View>
-                </ScrollView>
-
-                <View style={styles.footerContainer}>
-                  <Button
-                    title={
-                      loading
-                        ? t(i18nKeys.BUTTONS.POSTING)
-                        : t(i18nKeys.BUTTONS.POST)
-                    }
-                    onPress={handlePost}
-                    buttonStyle={styles.submitButton}
-                    loading={loading}
-                  />
+                  <Text style={styles.mediaHint}>
+                    {t(i18nKeys.TEXTS.MEDIA_HINT)}
+                  </Text>
                 </View>
               </View>
-            </TouchableWithoutFeedback>
+            </ScrollView>
+
+            <View style={styles.footerContainer}>
+              <Button
+                title={
+                  loading
+                    ? t(i18nKeys.BUTTONS.POSTING)
+                    : t(i18nKeys.BUTTONS.POST)
+                }
+                onPress={handlePost}
+                buttonStyle={styles.submitButton}
+                loading={loading}
+              />
+            </View>
           </View>
-        </TouchableWithoutFeedback>
+        </View>
 
         {visible ? <ModalToastHost /> : null}
         <ImagePickerModal
           visible={mediaChoiceVisible}
           onClose={() => setMediaChoiceVisible(false)}
+          onCameraVideoPress={handleSelectVideo}
           onCameraPress={handleSelectCamera}
           onGalleryPress={handleSelectGallery}
         />
@@ -436,12 +430,12 @@ export default CreateQuesModal;
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     backgroundColor: COLORS.MODAL_OVERLAY,
     paddingHorizontal: METRICS.ms(18),
   },
   modalCard: {
-    height: '76%',
+    //height: '76%',
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(22),
     paddingTop: METRICS.ms(30),
@@ -454,7 +448,7 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   compactModalCard: {
-    height: '88%',
+    //height: '88%',
     paddingTop: METRICS.ms(18),
     paddingBottom: METRICS.ms(10),
   },
@@ -478,12 +472,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  closeIconText: {
-    fontSize: METRICS.ms(13),
-    color: COLORS.WHITE,
-    fontWeight: '700',
-    lineHeight: METRICS.ms(15),
   },
   postingInText: {
     fontSize: Typography.fontSizes.fs15,
@@ -626,12 +614,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  removeBadgeText: {
-    color: COLORS.WHITE,
-    fontSize: METRICS.ms(10),
-    fontWeight: '700',
-    lineHeight: METRICS.ms(12),
   },
   addMediaBox: {
     width: METRICS.s(54),

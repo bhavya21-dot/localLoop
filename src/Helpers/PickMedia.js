@@ -78,6 +78,25 @@ export const pickFromCamera = async ({
   }
 };
 
+export const cameraVideo = async ({
+  remainingSlots = DEFAULT_REMAINING_SLOTS,
+} = {}) => {
+  if (remainingSlots <= 0) return [];
+
+  try {
+    const result = await ImagePicker.openCamera({
+      mediaType: 'video',
+      compressVideoPreset: 'MediumQuality', // iOS only
+    });
+    return filterValidAssets([result], remainingSlots);
+  } catch (error) {
+    if (error?.code === 'E_PICKER_CANCELLED') return [];
+    console.log('Video camera error:', error);
+    ToastMessage.error(t(i18nKeys.ERROR.CAMERA_ERROR), 2500);
+    return [];
+  }
+};
+
 export const pickFromGallery = async ({
   remainingSlots = DEFAULT_REMAINING_SLOTS,
 } = {}) => {

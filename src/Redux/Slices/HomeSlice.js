@@ -17,6 +17,7 @@ export const {
   reportPostSuccess,
   postCommentFailed,
   reportPostFailed,
+  clearReportRes,
   searchResultSuccess,
   searchResultFailed,
   likeCommentSuccess,

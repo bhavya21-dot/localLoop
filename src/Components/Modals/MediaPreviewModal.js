@@ -23,6 +23,7 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { resolveMediaUri } from '../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { Loader } from '../Common';
 
 const isVideoMedia = mediaItem => {
   const rawType = mediaItem?.media_type ?? mediaItem?.type ?? '';
@@ -304,6 +305,7 @@ const MediaPreviewModal = ({
   mediaBaseUrl,
   config,
   onClose,
+  isLoading,
 }) => {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -467,19 +469,25 @@ const MediaPreviewModal = ({
             onError={() => markFailed(index)}
           />
         );
+      } else if (isLoading) {
+        return <Loader size="large" />;
       }
 
       return (
         <View style={[styles.slide, slideSizeStyle]}>
-          <FastImage
-            source={{
-              uri: resolvedUri,
-              cache: FastImage.cacheControl.immutable,
-            }}
-            resizeMode={FastImage.resizeMode.contain}
-            style={mediaSizeStyle}
-            onError={() => markFailed(index)}
-          />
+          {isLoading ? (
+            <Loader size="large" />
+          ) : (
+            <FastImage
+              source={{
+                uri: resolvedUri,
+                cache: FastImage.cacheControl.immutable,
+              }}
+              resizeMode={FastImage.resizeMode.contain}
+              style={mediaSizeStyle}
+              onError={() => markFailed(index)}
+            />
+          )}
         </View>
       );
     },

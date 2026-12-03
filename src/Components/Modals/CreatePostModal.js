@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Image,
   TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ICONS } from '../../Config';

@@ -40,6 +40,8 @@ const EditProfile = () => {
 
   // Screen States
   const [fullName, setFullName] = useState('');
+  const [nameError, setNameError] = useState(false);
+  const [nameErrorMsg, setNameErrorMsg] = useState('');
   const [district, setDistrict] = useState(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
@@ -133,14 +135,21 @@ SAVE PROFILE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
   const handleSave = async () => {
-    if (loading || !changed) return;
+    if (loading) return;
+    const updatedFullName = fullName.trim();
+    if (!updatedFullName) {
+      setNameError(true);
+      setNameErrorMsg(t(i18nKeys.ERROR.FULLNAME_ERROR));
+      return;
+    }
+    if (!changed) return;
+
     Keyboard.dismiss();
     setLoading(true);
     profileSnapshot.current = {
       full_name: profileData?.full_name,
       profile_image: profileData?.profile_image,
     };
-    const updatedFullName = fullName.trim();
     dispatch(updateProfile({ full_name: updatedFullName }));
 
     try {
@@ -286,7 +295,16 @@ PHONE NUMBER CHANGE NAVIGATION
               label={t(i18nKeys.LABELS.FULL_NAME)}
               value={fullName}
               capitalize={true}
-              onChangeText={setFullName}
+              onChangeText={text => {
+                setFullName(text);
+                if (nameError) {
+                  setNameError(false);
+                  setNameErrorMsg('');
+                }
+              }}
+              error={nameError}
+              erroMessage={nameErrorMsg}
+              errorTextStyles={styles.errorText}
               rowStyles={[styles.inputRow, isCompact && styles.compactInputRow]}
               labelStyles={styles.labelStyles}
               wrapperStyles={styles.wrapperStyles}
@@ -341,7 +359,7 @@ PHONE NUMBER CHANGE NAVIGATION
                 loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
               }
               loading={loading}
-              disabled={loading || !changed}
+              disabled={loading || (!changed && Boolean(fullName.trim()))}
               onPress={handleSave}
             />
           </View>
@@ -478,5 +496,8 @@ const styles = StyleSheet.create({
     height: METRICS.s(24),
     marginLeft: 0,
     paddingLeft: 0,
+  },
+  errorText: {
+    marginLeft: METRICS.ms(10),
   },
 });
