@@ -56,6 +56,43 @@ const formatDuration = seconds => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 };
 
+const ImageSlide = React.memo(({ uri, slideStyle, mediaStyle, onError }) => {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+  }, [uri]);
+
+  const handleError = useCallback(() => {
+    setIsLoading(false);
+    onError?.();
+  }, [onError]);
+
+  return (
+    <View style={[styles.slide, slideStyle]}>
+      <FastImage
+        source={{
+          uri,
+          cache: 'immutable',
+        }}
+        objectFit="contain"
+        style={mediaStyle}
+        onLoadStart={() => setIsLoading(true)}
+        onLoadEnd={() => setIsLoading(false)}
+        onError={handleError}
+      />
+      {isLoading ? (
+        <View
+          style={[styles.imageLoadingOverlay, StyleSheet.absoluteFill]}
+          pointerEvents="none"
+        >
+          <Loader size="large" color={COLORS.WHITE} />
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
 const VideoSlide = React.memo(
   ({
     uri,
@@ -305,7 +342,6 @@ const MediaPreviewModal = ({
   mediaBaseUrl,
   config,
   onClose,
-  isLoading,
 }) => {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -469,26 +505,15 @@ const MediaPreviewModal = ({
             onError={() => markFailed(index)}
           />
         );
-      } else if (isLoading) {
-        return <Loader size="large" />;
       }
 
       return (
-        <View style={[styles.slide, slideSizeStyle]}>
-          {isLoading ? (
-            <Loader size="large" />
-          ) : (
-            <FastImage
-              source={{
-                uri: resolvedUri,
-                cache: FastImage.cacheControl.immutable,
-              }}
-              resizeMode={FastImage.resizeMode.contain}
-              style={mediaSizeStyle}
-              onError={() => markFailed(index)}
-            />
-          )}
-        </View>
+        <ImageSlide
+          uri={resolvedUri}
+          slideStyle={slideSizeStyle}
+          mediaStyle={mediaSizeStyle}
+          onError={() => markFailed(index)}
+        />
       );
     },
     [
@@ -622,6 +647,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   mediaTouchArea: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  imageLoadingOverlay: {
     alignItems: 'center',
     justifyContent: 'center',
   },

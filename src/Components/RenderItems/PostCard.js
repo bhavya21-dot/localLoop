@@ -224,9 +224,9 @@ const PostCard = ({
             <FastImage
               source={{
                 uri: avatarSource.uri,
-                cache: FastImage.cacheControl.immutable,
+                cache: 'immutable',
               }}
-              resizeMode={FastImage.resizeMode.cover}
+              objectFit="cover"
               style={styles.avatar}
             />
           ) : (
@@ -282,9 +282,9 @@ const PostCard = ({
             <FastImage
               source={{
                 uri: thumbnailUri,
-                cache: FastImage.cacheControl.immutable,
+                cache: 'immutable',
               }}
-              resizeMode={FastImage.resizeMode.cover}
+              objectFit="cover"
               style={styles.thumbImage}
               onError={handleThumbError}
             />
@@ -410,7 +410,7 @@ const PostCard = ({
   );
 };
 
-export default PostCard;
+export default React.memo(PostCard);
 
 const styles = StyleSheet.create({
   card: {

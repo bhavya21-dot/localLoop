@@ -52,11 +52,14 @@ const TabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { getProfileRes, createPostRes } = useSelector(state => state.profile);
+  //console.log('Master Details: ', masterDetails);
+  const district = useSelector(
+    state => state.profile?.getProfileRes?.response?.districts?.[0],
+  );
+  const { createPostRes } = useSelector(state => state?.profile);
 
   const masterData = masterDetails?.response;
-  const profileData = getProfileRes?.response;
-  const district = profileData?.districts?.[0];
+  //console.log('Master Data: ', masterData);
   const districtId = district?.id;
   const areaLabel = district?.district_code;
 
@@ -263,34 +266,40 @@ POST MODAL FLOW & SUBMISSION
         </View>
       </View>
 
-      <CreatePostModal
-        visible={visible}
-        onClose={closeModal}
-        onContinue={handleContinue}
-        initialSelected="question"
-      />
+      {visible && (
+        <CreatePostModal
+          visible={visible}
+          onClose={closeModal}
+          onContinue={handleContinue}
+          initialSelected="question"
+        />
+      )}
 
-      <CreateQuesModal
-        visible={quesModalVisible}
-        onClose={() => setQuesModalVisible(false)}
-        onPickMedia={PickMedia}
-        onSubmit={handlePostFormSubmit}
-        areaLabel={areaLabel}
-        submitError={postInputError}
-        onTextChange={() => setPostInputError('')}
-        loading={isLoading}
-      />
+      {quesModalVisible && (
+        <CreateQuesModal
+          visible={quesModalVisible}
+          onClose={() => setQuesModalVisible(false)}
+          onPickMedia={PickMedia}
+          onSubmit={handlePostFormSubmit}
+          areaLabel={areaLabel}
+          submitError={postInputError}
+          onTextChange={() => setPostInputError('')}
+          loading={isLoading}
+        />
+      )}
 
-      <CommonCreatePostModal
-        visible={postFormModalVisible}
-        postTypeKey={selectedPostTypeKey}
-        areaLabel={areaLabel}
-        onClose={() => setPostFormModalVisible(false)}
-        onSubmit={handlePostFormSubmit}
-        loading={isLoading}
-        submitError={postInputError}
-        onTextChange={() => setPostInputError('')}
-      />
+      {postFormModalVisible && (
+        <CommonCreatePostModal
+          visible={postFormModalVisible}
+          postTypeKey={selectedPostTypeKey}
+          areaLabel={areaLabel}
+          onClose={() => setPostFormModalVisible(false)}
+          onSubmit={handlePostFormSubmit}
+          loading={isLoading}
+          submitError={postInputError}
+          onTextChange={() => setPostInputError('')}
+        />
+      )}
     </>
   );
 };

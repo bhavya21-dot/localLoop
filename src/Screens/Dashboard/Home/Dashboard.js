@@ -71,14 +71,17 @@ const Dashboard = () => {
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
-  const { masterDetails } = useSelector(state => state.auth);
+  const masterDetails = useSelector(state => state.auth.masterDetails);
+  const getProfileRes = useSelector(state => state.profile.getProfileRes);
+  const createPostRes = useSelector(state => state.profile.createPostRes);
+  const posts = useSelector(state => state.home.posts);
+  const likeRes = useSelector(state => state.home.likeRes);
+  const deletePostRes = useSelector(state => state.home.deletePostRes);
+  const reportPostRes = useSelector(state => state.home.reportPostRes);
+
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
-  const { getProfileRes, createPostRes } = useSelector(state => state.profile);
-  const { posts, likeRes, deletePostRes, reportPostRes } = useSelector(
-    state => state.home,
-  );
   const currentUserId = getProfileRes?.response?.id;
 
   const [postData, setPostData] = useState(null);
@@ -168,9 +171,11 @@ CLEANUP
 REDUX RESPONSE HANDLING
 -------------------------------------------------------------------*/
 
+  const lastFetchRef = useRef(0);
   useFocusEffect(
     useCallback(() => {
-      setCurrentPage(1);
+      if (Date.now() - lastFetchRef.current < 600000) return;
+      lastFetchRef.current = Date.now();
       dispatch(getPostRequest());
     }, [dispatch]),
   );
@@ -232,6 +237,7 @@ REDUX RESPONSE HANDLING
       setIsInitialLoading(false);
       setIsLoadingMore(false);
     } else if (status === CONST.RESPONSES.FAILED) {
+      lastFetchRef.current = 0;
       const networkFailed = isAxiosNetworkError(posts);
       setIsNetworkError(networkFailed);
       setRefreshing(false);
@@ -581,19 +587,46 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 NAVIGATION HANDLING
 ------------------------------------------------------------------- */
 
-  const handleCommentPress = post => {
+  const handleCommentPress = useCallback(post => {
     navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
       id: post?.id,
     });
-  };
+  }, []);
 
-  const handleSearchPress = () => {
+  const handleSearchPress = useCallback(() => {
     navigate(CONST.SCREENS.DASHBOARD.SEARCH);
-  };
+  }, []);
 
-  const handleNotificationPress = () => {
+  const handleNotificationPress = useCallback(() => {
     navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS);
-  };
+  }, []);
+
+  /* ----------------------------------------------------------------
+RENDER ITEMS
+------------------------------------------------------------------- */
+
+  const renderPost = useCallback(
+    ({ item }) => (
+      <PostCard
+        item={item}
+        mediaBaseUrl={mediaBaseUrl}
+        onHelpfulPress={handleLikePress}
+        onCommentPress={handleCommentPress}
+        onSharePress={post => console.log('Share:', post?.id)}
+        onMorePress={handleMorePress}
+        config={masterData?.config}
+        onMediaPress={handleMediaPress}
+      />
+    ),
+    [
+      mediaBaseUrl,
+      masterData?.config,
+      handleCommentPress,
+      handleLikePress,
+      handleMorePress,
+      handleMediaPress,
+    ],
+  );
 
   return (
     <View
@@ -667,18 +700,7 @@ NAVIGATION HANDLING
               colors={[COLORS.PRIMARY]}
             />
           }
-          renderItem={({ item }) => (
-            <PostCard
-              item={item}
-              mediaBaseUrl={mediaBaseUrl}
-              onHelpfulPress={handleLikePress}
-              onCommentPress={handleCommentPress}
-              onSharePress={post => console.log('Share:', post?.id)}
-              onMorePress={handleMorePress}
-              config={masterData?.config}
-              onMediaPress={handleMediaPress}
-            />
-          )}
+          renderItem={renderPost}
           ListEmptyComponent={
             !refreshing && !isInitialLoading ? (
               isNetworkError ? (

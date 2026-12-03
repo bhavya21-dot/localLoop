@@ -8,7 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
@@ -47,13 +47,12 @@ const Profile = () => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const [viewportHeight, setViewportHeight] = useState(0);
-  const { getProfileRes, updateNotifyRes } = useSelector(
-    state => state.profile,
-  );
-  const { logoutRes, deleteRes, masterDetails } = useSelector(
-    state => state.auth,
-  );
+  //const [viewportHeight, setViewportHeight] = useState(0);
+  const getProfileRes = useSelector(state => state.profile.getProfileRes);
+  const updateNotifyRes = useSelector(state => state.profile.updateNotifyRes);
+  const logoutRes = useSelector(state => state.auth.logoutRes);
+  const deleteRes = useSelector(state => state.auth.deleteRes);
+  const masterDetails = useSelector(state => state.auth.masterDetails);
   //console.log('App Version: ', appVersion);
 
   const masterData = masterDetails?.response;
@@ -74,9 +73,7 @@ const Profile = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const isCompact =
-    (viewportHeight || height - insets.top) - insets.bottom - METRICS.s(60) <
-    620;
+  const isCompact = height - insets.top - insets.bottom - METRICS.s(60) < 620;
 
   /* ----------------------------------------------------------------
 PROFILE FETCHING
@@ -84,8 +81,10 @@ PROFILE FETCHING
 
   useFocusEffect(
     useCallback(() => {
-      dispatch(getProfileRequest());
-    }, [dispatch]),
+      if (!profileData) {
+        dispatch(getProfileRequest());
+      }
+    }, [dispatch, profileData]),
   );
 
   useEffect(() => {
@@ -207,74 +206,77 @@ LOGOUT & DELETE ACCOUNT
 MODAL VISIBILITY & PROFILE ITEMS
 ------------------------------------------------------------------- */
 
-  const handleDelete = () => {
+  const handleDelete = useCallback(() => {
     setModalType('delete');
     setModalVisible(true);
-  };
-  const handleLogout = () => {
+  }, []);
+  const handleLogout = useCallback(() => {
     setModalType('logout');
     setModalVisible(true);
-  };
+  }, []);
 
-  const actionItems = [
-    {
-      id: '1',
-      title: t(i18nKeys.LABELS.MY_POSTS),
-      icon: ICONS.MY_POSTS,
-      onPress: () => {
-        navigate(CONST.SCREENS.PROFILE.MY_POSTS);
+  const actionItems = useMemo(
+    () => [
+      {
+        id: '1',
+        title: t(i18nKeys.LABELS.MY_POSTS),
+        icon: ICONS.MY_POSTS,
+        onPress: () => {
+          navigate(CONST.SCREENS.PROFILE.MY_POSTS);
+        },
       },
-    },
-    {
-      id: '2',
-      title: t(i18nKeys.LABELS.BUSINESS_DEALS),
-      icon: ICONS.MY_BUSINESS,
-      onPress: () => {
-        navigate('Placeholder');
+      {
+        id: '2',
+        title: t(i18nKeys.LABELS.BUSINESS_DEALS),
+        icon: ICONS.MY_BUSINESS,
+        onPress: () => {
+          navigate('Placeholder');
+        },
       },
-    },
-    {
-      id: '3',
-      title: t(i18nKeys.TEXTS.PRIVACY_POLICY),
-      icon: ICONS.PRIVACY_POLICY,
-      onPress: () => navigate(CONST.SCREENS.PROFILE.PRIVACY_POLICY),
-    },
-    {
-      id: '4',
-      title: t(i18nKeys.LABELS.HELP_SUPPORT),
-      icon: ICONS.HELP_SUPPORT,
-      onPress: () => navigate(CONST.SCREENS.PROFILE.HELP_SUPPORT),
-    },
-    {
-      id: '5',
-      title: t(i18nKeys.TEXTS.TANDC),
-      icon: ICONS.TERMS_CONDITIONS,
-      onPress: () => navigate(CONST.SCREENS.PROFILE.TERMS),
-    },
-    {
-      id: '6',
-      title: t(i18nKeys.LABELS.NOTIFICATIONS),
-      icon: ICONS.NOTIFICATION,
-      isSwitch: true,
-      value: notificationOn,
-      onToggle: handleToggling,
-      onPress: () => navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS),
-    },
-    {
-      id: '7',
-      title: t(i18nKeys.LABELS.DELETE_ACCOUNT),
-      icon: ICONS.DELETE_ACCOUNT,
-      isDestructive: true,
-      onPress: handleDelete,
-    },
-    {
-      id: '8',
-      title: t(i18nKeys.LABELS.LOGOUT),
-      icon: ICONS.LOGOUT,
-      isLogout: true,
-      onPress: handleLogout,
-    },
-  ];
+      {
+        id: '3',
+        title: t(i18nKeys.TEXTS.PRIVACY_POLICY),
+        icon: ICONS.PRIVACY_POLICY,
+        onPress: () => navigate(CONST.SCREENS.PROFILE.PRIVACY_POLICY),
+      },
+      {
+        id: '4',
+        title: t(i18nKeys.LABELS.HELP_SUPPORT),
+        icon: ICONS.HELP_SUPPORT,
+        onPress: () => navigate(CONST.SCREENS.PROFILE.HELP_SUPPORT),
+      },
+      {
+        id: '5',
+        title: t(i18nKeys.TEXTS.TANDC),
+        icon: ICONS.TERMS_CONDITIONS,
+        onPress: () => navigate(CONST.SCREENS.PROFILE.TERMS),
+      },
+      {
+        id: '6',
+        title: t(i18nKeys.LABELS.NOTIFICATIONS),
+        icon: ICONS.NOTIFICATION,
+        isSwitch: true,
+        value: notificationOn,
+        onToggle: handleToggling,
+        onPress: () => navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS),
+      },
+      {
+        id: '7',
+        title: t(i18nKeys.LABELS.DELETE_ACCOUNT),
+        icon: ICONS.DELETE_ACCOUNT,
+        isDestructive: true,
+        onPress: handleDelete,
+      },
+      {
+        id: '8',
+        title: t(i18nKeys.LABELS.LOGOUT),
+        icon: ICONS.LOGOUT,
+        isLogout: true,
+        onPress: handleLogout,
+      },
+    ],
+    [handleDelete, handleLogout, handleToggling, notificationOn],
+  );
   return (
     <View
       style={[
@@ -290,12 +292,12 @@ MODAL VISIBILITY & PROFILE ITEMS
         <SafeAreaView
           edges={['top']}
           style={styles.safeAreaHeader}
-          onLayout={event => {
-            const nextHeight = event.nativeEvent.layout.height;
-            setViewportHeight(current =>
-              current === nextHeight ? current : nextHeight,
-            );
-          }}
+          // onLayout={event => {
+          //   const nextHeight = event.nativeEvent.layout.height;
+          //   setViewportHeight(current =>
+          //     current === nextHeight ? current : nextHeight,
+          //   );
+          // }}
         >
           <View
             style={[
@@ -397,43 +399,47 @@ MODAL VISIBILITY & PROFILE ITEMS
             </Text>
           </View>
         </SafeAreaView>
-        <DestructiveModal
-          visible={modalVisible}
-          icon={
-            modalType === 'delete'
-              ? ICONS.DELETE_ACCOUNT_MODAL
-              : ICONS.LOGOUT_MODAL
-          }
-          title={
-            modalType === 'delete'
-              ? t(i18nKeys.MODALS.DELETE)
-              : t(i18nKeys.MODALS.LOGOUT)
-          }
-          actionText={
-            modalType === 'delete'
-              ? t(i18nKeys.BUTTONS.DELETE)
-              : t(i18nKeys.BUTTONS.LOGOUT)
-          }
-          onCancel={() => setModalVisible(false)}
-          onAction={() => {
-            setModalVisible(false);
-            if (modalType === 'delete') {
-              dispatch(deleteAccRequest());
-            } else {
-              setIsLoggingOut(true);
-              dispatch(logoutRequest());
+        {modalVisible && (
+          <DestructiveModal
+            visible={modalVisible}
+            icon={
+              modalType === 'delete'
+                ? ICONS.DELETE_ACCOUNT_MODAL
+                : ICONS.LOGOUT_MODAL
             }
-          }}
-        />
-        <Modal
-          visible={isLoggingOut}
-          animationType="fade"
-          onRequestClose={() => {}}
-        >
-          <View style={styles.logoutLoaderContainer}>
-            <Loader size="large" />
-          </View>
-        </Modal>
+            title={
+              modalType === 'delete'
+                ? t(i18nKeys.MODALS.DELETE)
+                : t(i18nKeys.MODALS.LOGOUT)
+            }
+            actionText={
+              modalType === 'delete'
+                ? t(i18nKeys.BUTTONS.DELETE)
+                : t(i18nKeys.BUTTONS.LOGOUT)
+            }
+            onCancel={() => setModalVisible(false)}
+            onAction={() => {
+              setModalVisible(false);
+              if (modalType === 'delete') {
+                dispatch(deleteAccRequest());
+              } else {
+                setIsLoggingOut(true);
+                dispatch(logoutRequest());
+              }
+            }}
+          />
+        )}
+        {isLoggingOut && (
+          <Modal
+            visible={isLoggingOut}
+            animationType="fade"
+            onRequestClose={() => {}}
+          >
+            <View style={styles.logoutLoaderContainer}>
+              <Loader size="large" />
+            </View>
+          </Modal>
+        )}
       </ImageBackground>
     </View>
   );

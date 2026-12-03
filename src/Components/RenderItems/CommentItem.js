@@ -158,7 +158,7 @@ const CommentItem = ({
   );
 };
 
-export default CommentItem;
+export default React.memo(CommentItem);
 
 const styles = StyleSheet.create({
   commentCard: {
