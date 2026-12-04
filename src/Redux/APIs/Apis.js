@@ -95,6 +95,8 @@ export const API = {
   GET_ALL_BUSINESSES: '/business/getAllBusinessPages',
   GET_BUSINESS_DETAILS: '/business/getBusinessPageDetails',
   CREATE_BUSINESS: '/business/createBusinessPage',
+  UPDATE_BUSINESS: '/business/editBusinessPageDetails',
+  GET_BUSINESS_DEALS: '/business/getAllBusinessPageDeals',
 };
 
 export const ApiService = {
@@ -558,6 +560,45 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while creating business: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  updateBusiness(params) {
+    return apiClient
+      .post(API.UPDATE_BUSINESS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while editing business: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  getBusinessDeals(data) {
+    return apiClient
+      .get(API.GET_BUSINESS_DEALS, {
+        params: data,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while getting business deals: ',
           error,
           error?.response?.data,
           error?.code,

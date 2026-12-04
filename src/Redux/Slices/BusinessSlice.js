@@ -17,9 +17,15 @@ export const {
   getBusinessDetailsFailed,
   getBusinessDetailsReq,
   getBusinessDetailsSuccess,
+  getBusinessDealsFailed,
+  getBusinessDealsReq,
+  getBusinessDealsSuccess,
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
+  updateBusinessFailed,
+  updateBusinessReq,
+  updateBusinessSuccess,
 } = BusinessSlice.actions;
 
 const businessReducer = BusinessSlice.reducer;

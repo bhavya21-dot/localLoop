@@ -28,6 +28,7 @@ export const CONST = {
       CREATE_BUSINESS: 'createBusiness',
       DEAL_DETAILS: 'dealDetails',
       MAP: 'businessMap',
+      BUSINESS_DETAILS: 'businessDetails',
     },
     MAIN: 'Main',
     AUTHENTICATION: 'Auth',

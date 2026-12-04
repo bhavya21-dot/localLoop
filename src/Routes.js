@@ -25,6 +25,7 @@ import {
   CreateBusiness,
   DealDetails,
   Map,
+  BusinessDetails,
 } from './Screens/Dashboard/MyBusiness';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
@@ -184,6 +185,10 @@ const Routes = ({ onReady }) => {
           <Root.Screen
             name={CONST.SCREENS.BUSINESS.DEAL_DETAILS}
             component={DealDetails}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.BUSINESS.BUSINESS_DETAILS}
+            component={BusinessDetails}
           />
           <Root.Screen name={CONST.SCREENS.BUSINESS.MAP} component={Map} />
           <Root.Screen name="Placeholder" component={Placeholder} />

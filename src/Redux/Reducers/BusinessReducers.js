@@ -36,6 +36,25 @@ const businessReducer = {
     };
   },
 
+  getBusinessDealsReq: state => {
+    state.getBusinessDealsRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  getBusinessDealsSuccess: (state, action) => {
+    state.getBusinessDealsRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getBusinessDealsFailed: (state, action) => {
+    state.getBusinessDealsRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
   createBusinessRequest: state => {
     state.createBusinessRes = {
       status: CONST.RESPONSES.NULL,
@@ -50,6 +69,22 @@ const businessReducer = {
   },
   createBusinessFailed: (state, action) => {
     state.createBusinessRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  updateBusinessReq: state => {
+    state.updateBusinessRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  updateBusinessSuccess: (state, action) => {
+    state.updateBusinessRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  updateBusinessFailed: (state, action) => {
+    state.updateBusinessFailed = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };

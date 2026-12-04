@@ -7,9 +7,15 @@ import {
   getBusinessDetailsFailed,
   getBusinessDetailsReq,
   getBusinessDetailsSuccess,
+  getBusinessDealsFailed,
+  getBusinessDealsReq,
+  getBusinessDealsSuccess,
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
+  updateBusinessSuccess,
+  updateBusinessFailed,
+  updateBusinessReq,
 } from '../Slices/BusinessSlice';
 
 const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
@@ -58,6 +64,29 @@ const getBusinessDetailsSaga = function* getBusinessDetailsWorkerSaga({
   }
 };
 
+const getBusinessDealsSaga = function* getBusinessDealsWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.getBusinessDeals, payload);
+    if (response?.data !== undefined && response?.data !== null) {
+      yield put(getBusinessDealsSuccess(response.data));
+    } else {
+      yield put(
+        getBusinessDealsFailed(
+          response ?? {
+            message: 'No business deals data returned by the API.',
+          },
+        ),
+      );
+    }
+  } catch (error) {
+    yield put(
+      getBusinessDealsFailed(
+        error?.response?.data ?? { message: error?.message },
+      ),
+    );
+  }
+};
+
 const createBusinessSaga = function* createBusinessWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.createBusiness, payload);
@@ -81,10 +110,29 @@ const createBusinessSaga = function* createBusinessWorkerSaga({ payload }) {
   }
 };
 
+const updateBusinessSaga = function* updateBusinessWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.updateBusiness, payload);
+    if (response && response?.data) {
+      yield put(updateBusinessSuccess(response.data));
+    } else {
+      yield put(updateBusinessFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      updateBusinessFailed(
+        error?.response?.data ?? { message: error?.message },
+      ),
+    );
+  }
+};
+
 export function* watchBusinessSaga() {
   yield all([
     takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
     takeEvery(getBusinessDetailsReq.type, getBusinessDetailsSaga),
+    takeEvery(getBusinessDealsReq.type, getBusinessDealsSaga),
     takeEvery(createBusinessRequest.type, createBusinessSaga),
+    takeEvery(updateBusinessReq.type, updateBusinessSaga),
   ]);
 }

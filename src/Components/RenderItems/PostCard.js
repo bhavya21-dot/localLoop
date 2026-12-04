@@ -81,7 +81,8 @@ const PostCard = ({
   const [collapsedText, setCollapsedText] = useState(null);
   const bodyWidthRef = useRef(0);
 
-  const rawText = item?.post_text || '';
+  const isDeal = item?.is_local_deal != null;
+  const rawText = item?.post_text || item?.description || '';
   const needsMeasuring = rawText.length > 45 || rawText.includes('\n');
   const showMore = needsMeasuring && collapsedText != null;
 
@@ -127,6 +128,12 @@ const PostCard = ({
     Number(item?.user_details?.is_admin) === 1 || Number(item?.post_type) === 7;
 
   const badgeConfig = useMemo(() => {
+    if (isDeal) {
+      return {
+        ...BADGE_STYLES[6],
+        label: item.is_local_deal ? 'Local Deal' : 'Deal',
+      };
+    }
     if (isAdminPost && Number(item?.post_type) === 7) {
       return BADGE_STYLES[7];
     }
@@ -134,7 +141,7 @@ const PostCard = ({
       BADGE_STYLES[Number(item?.post_type)] ||
       (isAdminPost ? BADGE_STYLES[7] : BADGE_STYLES[1])
     );
-  }, [item?.post_type, isAdminPost]);
+  }, [item?.is_local_deal, item?.post_type, isAdminPost, isDeal]);
 
   const authorName = item?.user_details?.full_name || 'User';
   const districtLabel = item?.districts?.[0]?.district_code || 'M1';
@@ -155,7 +162,11 @@ const PostCard = ({
     return ICONS.PROFILE_PLACEHOLDER;
   }, [item?.user_details?.profile_image, mediaBaseUrl, config]);
 
-  const postMedias = Array.isArray(item?.post_medias) ? item.post_medias : [];
+  const postMedias = Array.isArray(item?.post_medias)
+    ? item.post_medias
+    : Array.isArray(item?.medias)
+    ? item.medias
+    : [];
   const firstMedia = postMedias.length > 0 ? postMedias[0] : null;
   const thumbnailImage = firstMedia?.thumbnail_image;
   const mediaFile = firstMedia?.media;
@@ -275,6 +286,9 @@ const PostCard = ({
             ) : (
               <Text style={styles.subMetaText} numberOfLines={1}>
                 {districtLabel} | {timeAgo}
+                {isDeal && Number(item?.is_expired) === 1 ? (
+                  <Text style={styles.expiredText}> | Expired</Text>
+                ) : null}
               </Text>
             )}
           </View>
@@ -304,13 +318,18 @@ const PostCard = ({
         ) : null}
       </View>
 
-      {rawText ? (
+      {rawText || (isDeal && item?.title) ? (
         <View
           style={styles.bodyContainer}
           onLayout={e => {
             bodyWidthRef.current = e.nativeEvent.layout.width;
           }}
         >
+          {isDeal && item?.title ? (
+            <Text style={styles.dealTitle} numberOfLines={2}>
+              {item.title}
+            </Text>
+          ) : null}
           {needsMeasuring ? (
             <View
               pointerEvents="none"
@@ -324,21 +343,23 @@ const PostCard = ({
             </View>
           ) : null}
 
-          <Text
-            style={styles.bodyText}
-            numberOfLines={isExpanded ? undefined : MAX_BODY_LINES}
-            onPress={showMore && !isExpanded ? handleToggleExpand : undefined}
-            suppressHighlighting
-          >
-            {showMore && !isExpanded ? collapsedText : rawText}
-            {showMore ? (
-              <Text style={styles.readMoreText} onPress={handleToggleExpand}>
-                {isExpanded
-                  ? ` ${t(i18nKeys.LABELS.LESS)}`
-                  : ` ${t(i18nKeys.LABELS.MORE)}`}
-              </Text>
-            ) : null}
-          </Text>
+          {rawText ? (
+            <Text
+              style={styles.bodyText}
+              numberOfLines={isExpanded ? undefined : MAX_BODY_LINES}
+              onPress={showMore && !isExpanded ? handleToggleExpand : undefined}
+              suppressHighlighting
+            >
+              {showMore && !isExpanded ? collapsedText : rawText}
+              {showMore ? (
+                <Text style={styles.readMoreText} onPress={handleToggleExpand}>
+                  {isExpanded
+                    ? ` ${t(i18nKeys.LABELS.LESS)}`
+                    : ` ${t(i18nKeys.LABELS.MORE)}`}
+                </Text>
+              ) : null}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -484,6 +505,10 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_SECONDARY,
     marginTop: METRICS.ms(2),
   },
+  expiredText: {
+    color: COLORS.RED,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+  },
   thumbWrapper: {
     position: 'relative',
     width: METRICS.s(54),
@@ -511,6 +536,13 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
     lineHeight: METRICS.ms(18),
+  },
+  dealTitle: {
+    marginBottom: METRICS.ms(6),
+    color: COLORS.TEXT_DARK,
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    lineHeight: METRICS.ms(20),
   },
   divider: {
     height: 1,

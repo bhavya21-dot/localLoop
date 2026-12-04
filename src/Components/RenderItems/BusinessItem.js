@@ -6,14 +6,20 @@ import {
   TouchableOpacity,
   Linking,
 } from 'react-native';
-import { ICONS } from '../../Config';
+import { CONST, ICONS } from '../../Config';
 import { COLORS, Typography, METRICS } from '../../Config/AppStyling';
 import React from 'react';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { ToastMessage } from '../../Helpers';
+import { navigate, ToastMessage } from '../../Helpers';
 
-const BusinessItem = ({ item, onLocation }) => {
+const BusinessItem = ({
+  item,
+  onLocation,
+  onPress,
+  disableNavigation = false,
+  activeOpacity = 0.75,
+}) => {
   const address = item?.address;
   const addressLabel =
     typeof address === 'string'
@@ -59,8 +65,24 @@ const BusinessItem = ({ item, onLocation }) => {
     );
   };
 
+  const handleItemPress = () => {
+    if (onPress) {
+      onPress(item);
+      return;
+    }
+
+    navigate(CONST.SCREENS.BUSINESS.BUSINESS_DETAILS, {
+      id: item?.id,
+      business: item,
+    });
+  };
+
   return (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={disableNavigation ? undefined : handleItemPress}
+      activeOpacity={activeOpacity}
+    >
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item?.business_name || t(i18nKeys.TEXTS.BRAND)}
@@ -105,7 +127,7 @@ const BusinessItem = ({ item, onLocation }) => {
           {item.description}
         </Text>
       )}
-    </View>
+    </TouchableOpacity>
   );
 };
 
