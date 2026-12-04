@@ -64,14 +64,15 @@ const ImagePickerModal = ({
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.optionButton}
-              activeOpacity={0.8}
-              onPress={() => runAfterClose(onCameraVideoPress)}
-            >
-              <Text style={styles.optionText}>Record video</Text>
-            </TouchableOpacity>
-
+            {onCameraVideoPress && (
+              <TouchableOpacity
+                style={styles.optionButton}
+                activeOpacity={0.8}
+                onPress={() => runAfterClose(onCameraVideoPress)}
+              >
+                <Text style={styles.optionText}>Record video</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.optionButton}
               activeOpacity={0.8}

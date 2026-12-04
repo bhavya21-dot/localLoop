@@ -20,6 +20,12 @@ import {
   Notifications,
   MyPosts,
 } from './Screens/Dashboard/Profile';
+import {
+  MyBusiness,
+  CreateBusiness,
+  DealDetails,
+  Map,
+} from './Screens/Dashboard/MyBusiness';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
 import { TabBar } from './Components/Common';
@@ -167,6 +173,19 @@ const Routes = ({ onReady }) => {
             name={CONST.SCREENS.PROFILE.MY_POSTS}
             component={MyPosts}
           />
+          <Root.Screen
+            name={CONST.SCREENS.PROFILE.MY_BUSINESS}
+            component={MyBusiness}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.BUSINESS.CREATE_BUSINESS}
+            component={CreateBusiness}
+          />
+          <Root.Screen
+            name={CONST.SCREENS.BUSINESS.DEAL_DETAILS}
+            component={DealDetails}
+          />
+          <Root.Screen name={CONST.SCREENS.BUSINESS.MAP} component={Map} />
           <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>
       </NavigationContainer>

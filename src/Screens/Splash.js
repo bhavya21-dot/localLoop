@@ -9,10 +9,8 @@ import {
   refreshTokenRequest,
   setVersion,
 } from '../Redux/Slices/AuthSlice';
-import { isNewerVersion, ToastMessage } from '../Helpers';
+import { isNewerVersion } from '../Helpers';
 import { version as currentVersion } from '../../package.json';
-import { i18nKeys } from '../i18n/locales/keys';
-import { t } from 'i18next';
 
 const STORE_URL = Platform.select({
   ios: 'https://apps.apple.com/app/idYOUR_APP_ID',
@@ -21,9 +19,7 @@ const STORE_URL = Platform.select({
 
 const Splash = ({ onFinish }) => {
   const dispatch = useDispatch();
-  const { refreshRes, updateRes, masterDetails } = useSelector(
-    state => state.auth,
-  );
+  const { refreshRes, updateRes } = useSelector(state => state.auth);
   const [updateDone, setUpdateDone] = useState(false);
   const [refreshDone, setRefreshDone] = useState(false);
   const isForceUpdate = useRef(false);
@@ -70,14 +66,10 @@ const Splash = ({ onFinish }) => {
   }, [updateRes, dispatch]);
 
   useEffect(() => {
-    if (refreshRes) setRefreshDone(true);
-  }, [refreshRes]);
+    if (!refreshRes) return;
 
-  useEffect(() => {
-    if (masterDetails?.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 2500);
-    }
-  }, [masterDetails, t]);
+    setRefreshDone(true);
+  }, [refreshRes]);
 
   useEffect(() => {
     if (updateDone && refreshDone && !isForceUpdate.current) {

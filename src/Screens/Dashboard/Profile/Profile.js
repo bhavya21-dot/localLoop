@@ -73,6 +73,8 @@ const Profile = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const isActionInProgress = isLoggingOut || isDeletingAccount;
   const isCompact = height - insets.top - insets.bottom - METRICS.s(60) < 620;
 
   /* ----------------------------------------------------------------
@@ -195,6 +197,7 @@ LOGOUT & DELETE ACCOUNT
         dispatch(clearDeleteAccRes());
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
+        setIsDeletingAccount(false);
         ToastMessage.error(deleteRes.response?.message, 3000);
         dispatch(clearDeleteAccRes());
       }
@@ -230,7 +233,7 @@ MODAL VISIBILITY & PROFILE ITEMS
         title: t(i18nKeys.LABELS.BUSINESS_DEALS),
         icon: ICONS.MY_BUSINESS,
         onPress: () => {
-          navigate('Placeholder');
+          navigate(CONST.SCREENS.PROFILE.MY_BUSINESS);
         },
       },
       {
@@ -281,7 +284,7 @@ MODAL VISIBILITY & PROFILE ITEMS
     <View
       style={[
         styles.mainContainer,
-        isLoggingOut && { backgroundColor: COLORS.WHITE_10 },
+        isActionInProgress && { backgroundColor: COLORS.WHITE_10 },
       ]}
     >
       <ImageBackground
@@ -421,6 +424,7 @@ MODAL VISIBILITY & PROFILE ITEMS
             onAction={() => {
               setModalVisible(false);
               if (modalType === 'delete') {
+                setIsDeletingAccount(true);
                 dispatch(deleteAccRequest());
               } else {
                 setIsLoggingOut(true);
@@ -429,9 +433,9 @@ MODAL VISIBILITY & PROFILE ITEMS
             }}
           />
         )}
-        {isLoggingOut && (
+        {isActionInProgress && (
           <Modal
-            visible={isLoggingOut}
+            visible={isActionInProgress}
             animationType="fade"
             onRequestClose={() => {}}
           >

@@ -7,12 +7,14 @@ import authReducer, {
 import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
 import homeReducer from './HomeSlice';
+import businessReducer from './BusinessSlice';
 
 const combinedReducers = combineReducers({
   auth: authReducer,
   profile: profileReducer,
   common: commonReducer,
   home: homeReducer,
+  business: businessReducer,
 });
 
 export const resetApp = () => ({ type: 'app/reset' });

@@ -13,6 +13,8 @@ export const i18nKeys = {
     SEARCH: 'headers:search',
     COMMENTS: 'headers:comments',
     REPORT_POST: 'headers:reportPost',
+    MY_BUSINESS: 'headers:myBusiness',
+    CREATE_BUSINESS: 'headers:createBusiness',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -36,9 +38,13 @@ export const i18nKeys = {
     REPORT: 'labels:report',
     LESS: 'labels:less',
     QUESTION: 'labels:question',
+    NAME: 'labels:name',
+    BUSINESS_TYPE: 'labels:businessType',
+    ADDRESS: 'labels:address',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
+    STORE_NUMBER: 'placeholders:phoneStore',
     FULL_NAME: 'placeholders:fullName',
     EMAIL: 'placeholders:email',
     DISTRICT: 'placeholders:district',
@@ -46,6 +52,10 @@ export const i18nKeys = {
     SEARCH_POSTS: 'placeholders:searchPosts',
     WRITE_COMMENT: 'placeholders:writeComment',
     REPORT_DETAILS: 'placeholders:reportDetails',
+    STORE_NAME: 'placeholders:storeName',
+    BUSINESS_TYPE: 'placeholders:businessType',
+    DESCRIPTION_STORE: 'placeholders:descriptionStore',
+    ADDRESS: 'placeholders:address',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',
@@ -69,6 +79,8 @@ export const i18nKeys = {
     TRY_AGAIN: 'buttonTexts:tryAgain',
     SUBMIT_REPORT: 'buttonTexts:submitReport',
     SUBMITTING: 'buttonTexts:submitting',
+    CREATE_BUSINESS: 'buttonTexts:createBusiness',
+    SUBMIT: 'buttonTexts:submit',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -116,6 +128,8 @@ export const i18nKeys = {
     SERVER_UNREACH: 'texts:serverUnreachable',
     DELETE_POST_CONFIRM: 'texts:deletePostConfirm',
     CREATE_POST: 'texts:createPost',
+    NO_BUSINESS: 'texts:noBusiness',
+    CREATE_BUSINESS_SUB: 'texts:createBusinessSub',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

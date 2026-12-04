@@ -12,7 +12,9 @@
     "createPost": "Create Post",
     "search": "Search",
     "comments": "Comments",
-    "reportPost": "Report Post"
+    "reportPost": "Report Post",
+    "myBusiness": "My Business",
+    "createBusiness": "Create Business"
   },
   "labels": {
     "email": "Email ID",
@@ -34,17 +36,25 @@
     "more": "More",
     "report": "Report",
     "less": "Less",
-    "question": "Question"
+    "question": "Question",
+    "name": "Name",
+    "businessType": "Business Type",
+    "address": "Address"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
+    "phoneStore": "Store phone number",
     "fullName": "Enter your full name",
     "email": "Enter your email ID",
     "district": "Select your district",
     "addText": "Add text here...",
     "searchPosts": "Search posts...",
     "writeComment": "Write a comment...",
-    "reportDetails": "Add details or reason (optional)..."
+    "reportDetails": "Add details or reason (optional)...",
+    "storeName": "ABC Clothes Store",
+    "businessType": "Select business type",
+    "descriptionStore": "Tell residents about your business",
+    "address": "Street, city, state, postal code"
   },
   "buttonTexts": {
     "continue": "Continue",
@@ -67,7 +77,9 @@
     "posting": "Posting",
     "tryAgain": "Try Again",
     "submitReport": "Submit Report",
-    "submitting": "Submitting..."
+    "submitting": "Submitting...",
+    "createBusiness": "Create Business",
+    "submit": "Submit"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -114,7 +126,9 @@
     "connectionIssue": "Connection issue",
     "serverUnreachable": "Unable to reach the server. Check your internet connection and try again.",
     "deletePostConfirm": "Are you sure you want to delete this post?",
-    "createPost": "Pick what you’re posting"
+    "createPost": "Pick what you’re posting",
+    "noBusiness": "You haven't established any business yet! You can craft your business profile from here",
+    "createBusinessSub": "List your local business to reach nearby residents."
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

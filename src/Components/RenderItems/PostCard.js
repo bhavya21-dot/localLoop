@@ -76,6 +76,7 @@ const PostCard = ({
 
   const [thumbFailed, setThumbFailed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [failedAvatarUri, setFailedAvatarUri] = useState(null);
 
   const [collapsedText, setCollapsedText] = useState(null);
   const bodyWidthRef = useRef(0);
@@ -143,8 +144,7 @@ const PostCard = ({
   );
 
   const avatarSource = useMemo(() => {
-    const profileImg =
-      item?.user_details?.profile_image ?? ICONS.PROFILE_SELECTED;
+    const profileImg = item?.user_details?.profile_image;
     const avatarUrl = resolveMediaUri(
       profileImg,
       mediaBaseUrl,
@@ -152,7 +152,7 @@ const PostCard = ({
       'profile_image',
     );
     if (avatarUrl) return { uri: avatarUrl };
-    return ICONS.PROFILE_SELECTED || ICONS.LOGO_512;
+    return ICONS.PROFILE_PLACEHOLDER;
   }, [item?.user_details?.profile_image, mediaBaseUrl, config]);
 
   const postMedias = Array.isArray(item?.post_medias) ? item.post_medias : [];
@@ -200,6 +200,10 @@ const PostCard = ({
     setThumbFailed(true);
   }, []);
 
+  const handleAvatarError = useCallback(() => {
+    if (avatarSource?.uri) setFailedAvatarUri(avatarSource.uri);
+  }, [avatarSource]);
+
   const handleHelpfulPress = useCallback(() => {
     onHelpfulPress?.(item);
   }, [item, onHelpfulPress]);
@@ -220,7 +224,7 @@ const PostCard = ({
     <View style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.authorLeft}>
-          {avatarSource?.uri ? (
+          {avatarSource?.uri && failedAvatarUri !== avatarSource.uri ? (
             <FastImage
               source={{
                 uri: avatarSource.uri,
@@ -228,10 +232,13 @@ const PostCard = ({
               }}
               objectFit="cover"
               style={styles.avatar}
+              onError={handleAvatarError}
             />
           ) : (
             <Image
-              source={avatarSource}
+              source={
+                avatarSource?.uri ? ICONS.PROFILE_PLACEHOLDER : avatarSource
+              }
               resizeMode="cover"
               style={styles.avatar}
             />

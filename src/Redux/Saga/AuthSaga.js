@@ -53,7 +53,7 @@ const masterDetailSaga = function* masterDetailWorkerSaga() {
       yield put(masterDetailsFailed(response));
     }
   } catch (error) {
-    yield put(checkUpdateFailed({ message: error?.message }));
+    yield put(masterDetailsFailed({ message: error?.message }));
   }
 };
 

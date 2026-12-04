@@ -37,6 +37,8 @@ const Input = ({
   editable = true,
   returnKeyType = 'default',
   wrapperStyles,
+  multiline,
+  numberOfLines = 1,
 }) => {
   const [showPicker, setShowPicker] = useState(false);
 
@@ -98,13 +100,25 @@ const Input = ({
           </View>
         )}
 
-        <View style={[styles.textInputWrapper, wrapperStyles]}>
-          <View style={[styles.inputUnderlineBox, error && styles.errorInput]}>
+        <View
+          style={[
+            styles.textInputWrapper,
+            wrapperStyles,
+            multiline && styles.multilineWrapper,
+          ]}
+        >
+          <View
+            style={[
+              styles.inputUnderlineBox,
+              error && styles.errorInput,
+              multiline && styles.multilineBox,
+            ]}
+          >
             <TextInput
               ref={ref ? ref : null}
               onFocus={onFocus}
               onSubmitEditing={onSubmitEditing}
-              style={styles.input}
+              style={[styles.input, multiline && styles.multilineInput]}
               value={value}
               onChangeText={handleTextChange}
               placeholder={placeholder}
@@ -115,6 +129,8 @@ const Input = ({
               autoCorrect={autoCorrect}
               editable={editable}
               returnKeyType={returnKeyType}
+              multiline={multiline}
+              numberOfLines={numberOfLines}
             />
 
             {iconSource && (
@@ -214,5 +230,20 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     marginTop: METRICS.ms(5),
     fontFamily: Typography.fontFamily.Primary.Medium,
+  },
+  multilineWrapper: {
+    height: 'auto',
+    minHeight: METRICS.s(34),
+  },
+  multilineBox: {
+    height: 'auto',
+    minHeight: METRICS.s(34),
+  },
+  multilineInput: {
+    height: 'auto',
+    maxHeight: METRICS.s(120),
+    paddingTop: 0,
+    paddingBottom: 0,
+    textAlignVertical: 'center',
   },
 });

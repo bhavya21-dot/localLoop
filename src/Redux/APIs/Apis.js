@@ -90,6 +90,11 @@ export const API = {
   LIKE_COMMENT: '/post/likeDislikePostComment',
   REPORT_POST: '/post/reportPost',
   DELTE_POST: '/post/deletePost',
+
+  // Business
+  GET_ALL_BUSINESSES: '/business/getAllBusinessPages',
+  GET_BUSINESS_DETAILS: '/business/getBusinessPageDetails',
+  CREATE_BUSINESS: '/business/createBusinessPage',
 };
 
 export const ApiService = {
@@ -489,6 +494,70 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while commenting on a post: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+
+  /* ======================================================
+  MY BUSINESS
+  ========================================================= */
+
+  getAllBusinesses(data) {
+    return apiClient
+      .get(API.GET_ALL_BUSINESSES, {
+        params: data,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while fetching all businesses: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  getBusinessDetails(data) {
+    return apiClient
+      .get(API.GET_BUSINESS_DETAILS, {
+        params: data,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error when getting business details: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  createBusiness(params) {
+    return apiClient
+      .post(API.CREATE_BUSINESS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while creating business: ',
           error,
           error?.response?.data,
           error?.code,

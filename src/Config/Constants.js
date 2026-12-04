@@ -22,6 +22,12 @@ export const CONST = {
       PRIVACY_POLICY: 'privacyPolicy',
       NOTIFICATIONS: 'notifications',
       MY_POSTS: 'myPosts',
+      MY_BUSINESS: 'myBusiness',
+    },
+    BUSINESS: {
+      CREATE_BUSINESS: 'createBusiness',
+      DEAL_DETAILS: 'dealDetails',
+      MAP: 'businessMap',
     },
     MAIN: 'Main',
     AUTHENTICATION: 'Auth',

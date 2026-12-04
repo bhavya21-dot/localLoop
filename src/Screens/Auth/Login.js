@@ -37,7 +37,9 @@ const Login = () => {
   const insets = useSafeAreaInsets();
   const [viewportHeight, setViewportHeight] = useState(0);
 
-  const { loginRes } = useSelector(state => state.auth);
+  const { loginRes, refreshRes, updateRes, masterDetails } = useSelector(
+    state => state.auth,
+  );
   const isCompact =
     (viewportHeight || height - insets.top - insets.bottom) < 720;
 
@@ -61,6 +63,7 @@ SCREEN STATE & REFS
   const [webViewTitle, setWebViewTitle] = useState('');
 
   const isSubmitting = useRef(false);
+  const hasShownStartupApiError = useRef(false);
 
   /* ----------------------------------------------------------------
 FOCUS RESET & REDUX RESPONSE HANDLING
@@ -75,6 +78,19 @@ FOCUS RESET & REDUX RESPONSE HANDLING
       isSubmitting.current = false;
     }, []),
   );
+
+  useEffect(() => {
+    const startupApiFailed = [
+      refreshRes,
+      updateRes,
+      masterDetails,
+    ].some(result => result?.status === CONST.RESPONSES.FAILED);
+
+    if (startupApiFailed && !hasShownStartupApiError.current) {
+      hasShownStartupApiError.current = true;
+      ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 2500);
+    }
+  }, [masterDetails, refreshRes, updateRes]);
 
   useEffect(() => {
     const handleLogin = async () => {

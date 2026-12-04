@@ -81,6 +81,9 @@ export const ICONS = {
   DELETE_POST: require('../Assets/Icons/deletePost.png'),
   DELETE_POST_MODAL: require('../Assets/Icons/deletePostModal.png'),
   REPORT_CLOSE: require('../Assets/Icons/reportModal.png'),
+  STORE_PLACEHOLDER: require('../Assets/Icons/storePlaceholder.png'),
+  LOCATION_STORE: require('../Assets/Icons/mappin.png'),
+  MAP_PIN: require('../Assets/Icons/pin.png'),
 };
 
 export const IMAGES = {
@@ -91,6 +94,7 @@ export const IMAGES = {
   PROFILE_BG: require('../Assets/Images/ProfileBg.png'),
   SUPPORT_PLACEHOLDER: require('../Assets/Images/support.png'),
   SEARH_BG: require('../Assets/Images/searchBg.png'),
+  NO_BUSINESS: require('../Assets/Images/businessPlaceholder.png'),
   COMMENT_BOX: require('../Assets/Images/commentBox.png'),
   NETWORK_ERROR: require('../Assets/Images/server_unreach.png'),
 };
