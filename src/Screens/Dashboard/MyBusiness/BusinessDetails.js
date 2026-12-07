@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   ImageBackground,
@@ -28,8 +28,10 @@ const BusinessDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const { masterDetails } = useSelector(state => state.auth);
-  const { getBusinessDealsRes } = useSelector(state => state.business);
-  const business = route?.params?.business;
+  const { getBusinessDealsRes, lastUpdatedBusiness } = useSelector(
+    state => state.business,
+  );
+  const [business, setBusiness] = useState(route?.params?.business);
   const businessId = business?.id ?? route?.params?.id;
   const masterData = masterDetails?.response;
   const deals = getBusinessDealsRes?.response?.list ?? [];
@@ -38,17 +40,27 @@ const BusinessDetails = ({ route }) => {
   const imageFolder =
     masterData?.mediaBaseUrl?.business_logo || 'business-logo';
   const imagePath = imageName.replace(/^\/+/, '');
-  const imageKey = imagePath.startsWith(`${imageFolder}/`)
-    ? imagePath
-    : `${imageFolder}/${imagePath}`;
+  const imageKey =
+    imagePath.includes('/') || imagePath.startsWith(`${imageFolder}/`)
+      ? imagePath
+      : `${imageFolder}/${imagePath}`;
   const imageUri =
     imageName && imageName !== 'null'
       ? /^(https?:\/\/|file:\/\/|content:\/\/)/i.test(imageName)
         ? imageName
         : IMAGE_URL
-        ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
-        : null
+          ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
+          : null
       : null;
+
+  useEffect(() => {
+    if (
+      lastUpdatedBusiness &&
+      String(lastUpdatedBusiness.id) === String(businessId)
+    ) {
+      setBusiness(lastUpdatedBusiness);
+    }
+  }, [businessId, lastUpdatedBusiness]);
 
   useEffect(() => {
     if (businessId == null) return;
@@ -128,9 +140,15 @@ const BusinessDetails = ({ route }) => {
             <Text style={styles.headerTitle}>
               {t(i18nKeys.HEADERS.MY_BUSINESS)}
             </Text>
-            <View style={[styles.headerSide, styles.editButton]}>
+            <TouchableOpacity
+              style={[styles.headerSide, styles.editButton]}
+              onPress={() =>
+                navigate(CONST.SCREENS.BUSINESS.CREATE_BUSINESS, { business })
+              }
+              activeOpacity={0.75}
+            >
               <Text style={styles.editText}>EDIT</Text>
-            </View>
+            </TouchableOpacity>
           </View>
         </ImageBackground>
 

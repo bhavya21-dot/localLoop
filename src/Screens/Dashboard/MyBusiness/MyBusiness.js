@@ -13,6 +13,7 @@ import { METRICS, Typography, COLORS } from '../../../Config/AppStyling';
 import { CONST, IMAGES } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
 import {
+  clearLastUpdatedBusiness,
   clearLastCreatedBusiness,
   getAllBusinessReq,
 } from '../../../Redux/Slices/BusinessSlice';
@@ -24,9 +25,11 @@ import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
   const dispatch = useDispatch();
-  const { getAllBusinessRes, lastCreatedBusiness } = useSelector(
-    state => state.business,
-  );
+  const {
+    getAllBusinessRes,
+    lastCreatedBusiness,
+    lastUpdatedBusiness,
+  } = useSelector(state => state.business);
 
   const [businessList, setBusinessList] = useState([]);
   //console.log('Business List: ', businessList);
@@ -65,6 +68,27 @@ const MyBusiness = () => {
     setIsLoading(false);
     dispatch(clearLastCreatedBusiness());
   }, [businessList, dispatch, lastCreatedBusiness]);
+
+  useEffect(() => {
+    if (!lastUpdatedBusiness) return;
+
+    const alreadyListed = businessList.some(
+      business =>
+        String(business?.id) === String(lastUpdatedBusiness.id),
+    );
+    setBusinessList(previous => {
+      const updatedList = previous.map(business =>
+        String(business?.id) === String(lastUpdatedBusiness.id)
+          ? lastUpdatedBusiness
+          : business,
+      );
+      return alreadyListed ? updatedList : [lastUpdatedBusiness, ...updatedList];
+    });
+    if (!alreadyListed) {
+      setTotalCount(count => count + 1);
+    }
+    dispatch(clearLastUpdatedBusiness());
+  }, [businessList, dispatch, lastUpdatedBusiness]);
 
   useEffect(() => {
     const getAllBusinesses = () => {

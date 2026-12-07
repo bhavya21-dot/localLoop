@@ -97,6 +97,7 @@ export const API = {
   CREATE_BUSINESS: '/business/createBusinessPage',
   UPDATE_BUSINESS: '/business/editBusinessPageDetails',
   GET_BUSINESS_DEALS: '/business/getAllBusinessPageDeals',
+  POST_BUSINESS_DEALS: '/business/postBusinessDeal',
 };
 
 export const ApiService = {
@@ -599,6 +600,25 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while getting business deals: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  postBusinessDeal(params) {
+    return apiClient
+      .post(API.POST_BUSINESS_DEALS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while posting deal: ',
           error,
           error?.response?.data,
           error?.code,

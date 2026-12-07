@@ -14,7 +14,8 @@
     "comments": "Comments",
     "reportPost": "Report Post",
     "myBusiness": "My Business",
-    "createBusiness": "Create Business"
+    "createBusiness": "Create Business",
+    "editBusiness": "Edit Business"
   },
   "labels": {
     "email": "Email ID",

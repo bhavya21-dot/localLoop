@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image,
   Keyboard,
@@ -22,15 +28,23 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS } from '../../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { goBack, ToastMessage, validatePhone } from '../../../Helpers';
+import {
+  goBack,
+  ToastMessage,
+  uploadImage,
+  validatePhone,
+} from '../../../Helpers';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { ImagePickerModal, SuccessModal } from '../../../Components/Modals';
 import { useDispatch, useSelector } from 'react-redux';
 import {
+  clearUpdateBusinessRes,
   clearCreateBusinessRes,
   createBusinessRequest,
+  updateBusinessReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import Geolocation from '@react-native-community/geolocation';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 const BUSINESS_TYPES = [
   { label: 'Fashion', value: 'Fashion', id: 1 },
@@ -51,19 +65,99 @@ const DEFAULT_COORDS = {
   longitude: 72.8311,
 };
 
-const getImageFileName = image => {
-  if (!image) return '';
-  if (image.filename) return image.filename;
-  if (image.path) {
-    const parts = image.path.split('/');
-    return parts[parts.length - 1] || 'business_image.jpg';
-  }
-  return '';
+const getBusinessImageUri = (imageName, mediaBaseUrl) => {
+  const name = String(imageName ?? '').trim();
+  if (!name || name === 'null') return null;
+  if (/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(name)) return name;
+
+  const baseUrl = mediaBaseUrl?.baseUrl;
+  if (!baseUrl) return null;
+
+  const folder = mediaBaseUrl?.business_logo || 'business-logo';
+  const path = name.replace(/^\/+/, '');
+  const key =
+    path.includes('/') || path.startsWith(`${folder}/`)
+      ? path
+      : `${folder}/${path}`;
+  return `${baseUrl.replace(/\/+$/, '')}/${key}`;
 };
 
-const CreateBusiness = () => {
+const CreateBusiness = ({ route }) => {
   const dispatch = useDispatch();
-  const { createBusinessRes } = useSelector(state => state.business);
+  const { createBusinessRes, updateBusinessRes } = useSelector(
+    state => state.business,
+  );
+  const masterDetails = useSelector(state => state.auth.masterDetails);
+  const masterData = masterDetails?.response;
+  const business = route?.params?.business;
+  const isEditing = Boolean(business?.id);
+  const businessTypeOptions = useMemo(() => {
+    const categories = masterData?.categories
+      ?.filter(category => category?.category_type === 'business')
+      .map(category => ({
+        label: category.category_title,
+        value: String(category.id),
+        id: Number(category.id),
+      }));
+    const options = categories?.length ? categories : BUSINESS_TYPES;
+    const categoryId =
+      business?.business_category_id ?? business?.business_category?.id;
+    if (
+      categoryId == null ||
+      options.some(option => String(option.id) === String(categoryId))
+    ) {
+      return options;
+    }
+
+    return [
+      ...options,
+      {
+        label:
+          business?.business_category?.category_title ||
+          business?.category?.category_title ||
+          `Category ${categoryId}`,
+        value: String(categoryId),
+        id: Number(categoryId),
+      },
+    ];
+  }, [business, masterData?.categories]);
+  const districtOptions = useMemo(() => {
+    const options = [...DISTRICTS];
+    for (const existingDistrict of business?.districts ?? []) {
+      const value = String(
+        existingDistrict?.id ??
+          existingDistrict?.district_code ??
+          existingDistrict?.district ??
+          '',
+      );
+      if (value && !options.some(option => String(option.value) === value)) {
+        options.push({
+          label:
+            existingDistrict?.district_code ||
+            existingDistrict?.district ||
+            value,
+          value,
+          id: existingDistrict?.id ?? value,
+        });
+      }
+    }
+    const existingDistrictId = String(
+      business?.district_ids?.split?.(',')?.[0] ?? '',
+    ).trim();
+    if (
+      existingDistrictId &&
+      !options.some(
+        option => String(option.value) === existingDistrictId,
+      )
+    ) {
+      options.push({
+        label: existingDistrictId,
+        value: existingDistrictId,
+        id: existingDistrictId,
+      });
+    }
+    return options;
+  }, [business]);
 
   const nameRef = useRef(null);
   const phoneRef = useRef(null);
@@ -89,10 +183,9 @@ const CreateBusiness = () => {
   const [selectedImage, setSelectedImage] = useState(null);
   const [profileUrl, setProfileUrl] = useState(null);
 
-  const imageSource =
-    profileUrl && profileUrl !== 'null'
-      ? { uri: profileUrl }
-      : ICONS.PROFILE_PLACEHOLDER;
+  const imageSource = profileUrl
+    ? { uri: profileUrl }
+    : ICONS.PROFILE_PLACEHOLDER;
 
   const fetchCurrentLocation = useCallback(
     async ({ showDeniedToast = false } = {}) => {
@@ -143,8 +236,75 @@ const CreateBusiness = () => {
   );
 
   useEffect(() => {
-    fetchCurrentLocation({ showDeniedToast: true });
-  }, [fetchCurrentLocation]);
+    if (!isEditing) {
+      fetchCurrentLocation({ showDeniedToast: true });
+    }
+  }, [fetchCurrentLocation, isEditing]);
+
+  useEffect(() => {
+    if (!business) return;
+
+    const addressDetails =
+      typeof business.address === 'object' && business.address !== null
+        ? business.address
+        : { full_address: business.address };
+    const categoryId =
+      business.business_category_id ?? business.business_category?.id;
+    const selectedType = businessTypeOptions.find(
+      option =>
+        String(option.id) === String(categoryId) ||
+        option.label === business.business_category?.category_title,
+    );
+    const existingDistrict = business.districts?.[0];
+    const districtValue =
+      existingDistrict?.id ??
+      existingDistrict?.district_code ??
+      existingDistrict?.district ??
+      business.district_ids?.split?.(',')?.[0] ??
+      null;
+    const countryPrefix = String(business.country_code || '+91');
+    const normalizedCountryPrefix = countryPrefix.startsWith('+')
+      ? countryPrefix
+      : `+${countryPrefix}`;
+    const phone = String(business.phone_number || '');
+    const parsedPhone = parsePhoneNumberFromString(
+      phone.startsWith('+') ? phone : `${normalizedCountryPrefix}${phone}`,
+    );
+    const nationalPhone =
+      phone.startsWith('+') && parsedPhone?.countryCallingCode
+        ? phone
+            .slice(parsedPhone.countryCallingCode.length + 1)
+            .replace(/\D/g, '')
+        : phone;
+    const latitude = Number(addressDetails?.latitude ?? business.latitude);
+    const longitude = Number(addressDetails?.longitude ?? business.longitude);
+    const coordinates = {
+      latitude: Number.isFinite(latitude) ? latitude : DEFAULT_COORDS.latitude,
+      longitude: Number.isFinite(longitude)
+        ? longitude
+        : DEFAULT_COORDS.longitude,
+    };
+
+    setName(business.business_name || '');
+    setBusinessType(
+      selectedType?.value ??
+        (categoryId == null ? null : String(categoryId)),
+    );
+    setCallingCode(countryPrefix.replace(/\D/g, '') || '91');
+    setCountryCode(parsedPhone?.country || 'IN');
+    setPhoneNumber(nationalPhone);
+    setDescription(business.description || '');
+    setAddress(addressDetails?.full_address || '');
+    setDistrict(districtValue == null ? null : String(districtValue));
+    setProfileUrl(
+      getBusinessImageUri(
+        business.business_image,
+        masterData?.mediaBaseUrl,
+      ),
+    );
+    setCurrentCoords(coordinates);
+    coordsRef.current = coordinates;
+  }, [business, businessTypeOptions, masterData?.mediaBaseUrl]);
 
   useEffect(() => {
     if (!createBusinessRes) return;
@@ -165,6 +325,29 @@ const CreateBusiness = () => {
     }
   }, [createBusinessRes, dispatch]);
 
+  useEffect(() => {
+    if (!updateBusinessRes) return;
+
+    if (updateBusinessRes.status === CONST.RESPONSES.SUCCESS) {
+      isSubmittingRef.current = false;
+      setLoading(false);
+      ToastMessage.success(
+        updateBusinessRes.response?.message || 'Business updated successfully',
+        2500,
+      );
+      dispatch(clearUpdateBusinessRes());
+      goBack();
+    } else if (updateBusinessRes.status === CONST.RESPONSES.FAILED) {
+      isSubmittingRef.current = false;
+      setLoading(false);
+      ToastMessage.error(
+        updateBusinessRes.response?.message || 'Failed to update business',
+        3000,
+      );
+      dispatch(clearUpdateBusinessRes());
+    }
+  }, [dispatch, updateBusinessRes]);
+
   const handleCountrySelect = country => {
     setCallingCode(country.dial_code.replace('+', ''));
     setCountryCode(country.code);
@@ -183,9 +366,13 @@ const CreateBusiness = () => {
     Keyboard.dismiss();
 
     const phoneValidation = validatePhone(countryCode, phoneNumber);
+    const hasExistingImage =
+      business?.business_image && business.business_image !== 'null';
     const nextErrors = {
       name: name.trim() ? '' : t(i18nKeys.ERROR.BUSINESS_NAME_REQUIRED),
-      businessType: BUSINESS_TYPES.some(type => type.value === businessType)
+      businessType: businessTypeOptions.some(
+        type => String(type.value) === String(businessType),
+      )
         ? ''
         : t(i18nKeys.ERROR.BUSINESS_TYPE_REQUIRED),
       phoneNumber: !phoneNumber.trim()
@@ -199,10 +386,12 @@ const CreateBusiness = () => {
       address: address.trim()
         ? ''
         : t(i18nKeys.ERROR.BUSINESS_ADDRESS_REQUIRED),
-      district: DISTRICTS.some(item => item.value === district)
+      district: districtOptions.some(
+        item => String(item.value) === String(district),
+      )
         ? ''
         : t(i18nKeys.ERROR.BUSINESS_DISTRICT_REQUIRED),
-      image: selectedImage?.path
+      image: selectedImage?.path || hasExistingImage
         ? ''
         : t(i18nKeys.ERROR.BUSINESS_IMAGE_REQUIRED),
     };
@@ -216,37 +405,67 @@ const CreateBusiness = () => {
     setLoading(true);
 
     try {
-      const latestCoords = await fetchCurrentLocation({
-        showDeniedToast: false,
-      });
-      const matchedDistrict = DISTRICTS.find(d => d.value === district);
-      const matchedType = BUSINESS_TYPES.find(
-        tItem => tItem.value === businessType,
+      const latestCoords = isEditing
+        ? currentCoords
+        : await fetchCurrentLocation({ showDeniedToast: false });
+      const addressDetails =
+        typeof business?.address === 'object' && business.address !== null
+          ? business.address
+          : {};
+      const matchedDistrict = districtOptions.find(
+        item => String(item.value) === String(district),
       );
+      const matchedType = businessTypeOptions.find(
+        item => String(item.value) === String(businessType),
+      );
+      const businessImage = selectedImage?.path
+        ? await uploadImage({
+            image: selectedImage,
+            folder: 'business_logo',
+            config: masterData?.config,
+            media: masterData?.mediaBaseUrl,
+          })
+        : business?.business_image;
 
       const payload = {
+        ...(isEditing ? { business_page_id: business.id } : {}),
         business_name: name.trim(),
-        business_image: getImageFileName(selectedImage),
-        business_category_id: matchedType?.id ?? 8,
+        business_image: businessImage,
+        business_category_id:
+          matchedType?.id ?? business?.business_category_id ?? 8,
         description: description.trim(),
         country_code: `+${callingCode}`,
         phone_number: phoneNumber.trim(),
-        website: 'https://techhub.example.com',
+        website:
+          business?.website ?? (isEditing ? '' : 'https://techhub.example.com'),
         full_address: address.trim(),
-        city: 'Surat',
-        state: 'Gujarat',
-        country: 'India',
-        zipcode: '395007',
+        city: addressDetails.city ?? (isEditing ? '' : 'Surat'),
+        state: addressDetails.state ?? (isEditing ? '' : 'Gujarat'),
+        country: addressDetails.country ?? (isEditing ? '' : 'India'),
+        zipcode: addressDetails.zipcode ?? (isEditing ? '' : '395007'),
         latitude: latestCoords?.latitude ?? currentCoords.latitude,
         longitude: latestCoords?.longitude ?? currentCoords.longitude,
-        district_ids: String(matchedDistrict?.id ?? '1'),
+        district_ids: String(
+          matchedDistrict?.id ??
+            business?.districts?.[0]?.id ??
+            business?.district_ids ??
+            '1',
+        ),
       };
 
-      dispatch(createBusinessRequest(payload));
+      if (isEditing) {
+        dispatch(updateBusinessReq(payload));
+      } else {
+        dispatch(createBusinessRequest(payload));
+      }
     } catch (error) {
       console.log('Submit error:', error);
       isSubmittingRef.current = false;
       setLoading(false);
+      ToastMessage.error(
+        error?.message || t(i18nKeys.ERROR.IMAGE_FAILED),
+        3000,
+      );
     }
   };
 
@@ -299,7 +518,13 @@ const CreateBusiness = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.titleContainer}>
-            <TitleHeader title={t(i18nKeys.HEADERS.CREATE_BUSINESS)} />
+            <TitleHeader
+              title={t(
+                isEditing
+                  ? i18nKeys.HEADERS.EDIT_BUSINESS
+                  : i18nKeys.HEADERS.CREATE_BUSINESS,
+              )}
+            />
           </View>
           <Text style={styles.subtitle}>
             {t(i18nKeys.TEXTS.CREATE_BUSINESS_SUB)}
@@ -324,6 +549,7 @@ const CreateBusiness = () => {
                 Keyboard.dismiss();
                 setImagePickerVisible(true);
               }}
+              disabled={loading}
               activeOpacity={0.85}
             >
               <Image
@@ -354,12 +580,13 @@ const CreateBusiness = () => {
               erroMessage={errors.name}
               returnKeyType="next"
               onSubmitEditing={() => phoneRef.current?.focus()}
+              editable={!loading}
             />
 
             <DropdownInput
               label={t(i18nKeys.LABELS.BUSINESS_TYPE)}
               placeholder={t(i18nKeys.PLACEHOLDERS.BUSINESS_TYPE)}
-              data={BUSINESS_TYPES}
+              data={businessTypeOptions}
               value={businessType}
               onChange={item => {
                 setBusinessType(item.value);
@@ -369,6 +596,7 @@ const CreateBusiness = () => {
               labelStyles={styles.fieldLabel}
               error={!!errors.businessType}
               errorMessage={errors.businessType}
+              disabeld={loading}
             />
 
             <Input
@@ -390,6 +618,7 @@ const CreateBusiness = () => {
               erroMessage={errors.phoneNumber}
               returnKeyType="next"
               onSubmitEditing={() => descriptionRef.current?.focus()}
+              editable={!loading}
             />
 
             <Input
@@ -410,6 +639,7 @@ const CreateBusiness = () => {
               erroMessage={errors.description}
               returnKeyType="next"
               onSubmitEditing={() => addressRef.current?.focus()}
+              editable={!loading}
             />
 
             <Input
@@ -430,12 +660,13 @@ const CreateBusiness = () => {
               erroMessage={errors.address}
               returnKeyType="done"
               onSubmitEditing={Keyboard.dismiss}
+              editable={!loading}
             />
 
             <DropdownInput
               label={t(i18nKeys.LABELS.DISTRICT)}
               placeholder={t(i18nKeys.PLACEHOLDERS.DISTRICT)}
-              data={DISTRICTS}
+              data={districtOptions}
               value={district}
               onChange={item => {
                 setDistrict(item.value);
@@ -445,6 +676,7 @@ const CreateBusiness = () => {
               labelStyles={styles.fieldLabel}
               error={!!errors.district}
               errorMessage={errors.district}
+              disabeld={loading}
             />
           </View>
 
@@ -452,7 +684,11 @@ const CreateBusiness = () => {
             title={
               loading
                 ? t(i18nKeys.BUTTONS.SUBMITTING)
-                : t(i18nKeys.BUTTONS.SUBMIT)
+                : t(
+                    isEditing
+                      ? i18nKeys.BUTTONS.SAVE
+                      : i18nKeys.BUTTONS.SUBMIT,
+                  )
             }
             loading={loading}
             disabled={loading}

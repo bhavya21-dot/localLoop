@@ -15,6 +15,7 @@ export const i18nKeys = {
     REPORT_POST: 'headers:reportPost',
     MY_BUSINESS: 'headers:myBusiness',
     CREATE_BUSINESS: 'headers:createBusiness',
+    EDIT_BUSINESS: 'headers:editBusiness',
   },
   LABELS: {
     EMAIL: 'labels:email',

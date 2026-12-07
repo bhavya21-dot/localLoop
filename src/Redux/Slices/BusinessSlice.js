@@ -28,6 +28,8 @@ export const {
   updateBusinessFailed,
   updateBusinessReq,
   updateBusinessSuccess,
+  clearUpdateBusinessRes,
+  clearLastUpdatedBusiness,
 } = BusinessSlice.actions;
 
 const businessReducer = BusinessSlice.reducer;
