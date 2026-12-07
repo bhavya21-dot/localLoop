@@ -16,6 +16,7 @@ export const i18nKeys = {
     MY_BUSINESS: 'headers:myBusiness',
     CREATE_BUSINESS: 'headers:createBusiness',
     EDIT_BUSINESS: 'headers:editBusiness',
+    MY_DEALS: 'headers:myDeals',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -43,6 +44,8 @@ export const i18nKeys = {
     BUSINESS_TYPE: 'labels:businessType',
     ADDRESS: 'labels:address',
     BUSINESS_IMAGE: 'labels:businessImage',
+    DEAL_START: 'labels:dealStart',
+    DEAL_END: 'label:dealEnd',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
@@ -84,6 +87,11 @@ export const i18nKeys = {
     CREATE_BUSINESS: 'buttonTexts:createBusiness',
     SUBMIT: 'buttonTexts:submit',
     OKAY: 'buttonTexts:okay',
+    EDIT: 'buttonTexts:edit',
+    SET_DATE: 'buttonTexts:setDate',
+    CREATE_DEAL: 'buttonTexts:createDeal',
+    PUBLISHING: 'buttonTexts:publishing',
+    PUBLISH: 'buttonTexts:publish',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -135,6 +143,11 @@ export const i18nKeys = {
     CREATE_BUSINESS_SUB: 'texts:createBusinessSub',
     CONGRATS: 'texts:congrats',
     SUCCESS_MSG: 'texts:successMsg',
+    FAILED_DEALS: 'texts:failedDeals',
+    EMPTY_DEALS: 'texts:emptyDeals',
+    OPTIONAL_PHOTOS: 'texts:optionalPhoto',
+    DEALS_DISCLAIMER_1: 'texts:dealsDisclaimer',
+    DEALS_DISCLAIMER_2: 'texts:dealsDisclaimer2',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

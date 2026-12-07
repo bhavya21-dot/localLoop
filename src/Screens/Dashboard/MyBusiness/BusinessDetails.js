@@ -147,7 +147,7 @@ const BusinessDetails = ({ route }) => {
               }
               activeOpacity={0.75}
             >
-              <Text style={styles.editText}>EDIT</Text>
+              <Text style={styles.editText}>{t(i18nKeys.BUTTONS.EDIT)}</Text>
             </TouchableOpacity>
           </View>
         </ImageBackground>
@@ -162,7 +162,7 @@ const BusinessDetails = ({ route }) => {
         </View>
 
         <View style={styles.dealsSection}>
-          <Text style={styles.dealsTitle}>My Deals</Text>
+          <Text style={styles.dealsTitle}>{t(i18nKeys.HEADERS.MY_DEALS)}</Text>
 
           {getBusinessDealsRes?.status === CONST.RESPONSES.NULL ||
           !getBusinessDealsRes ? (
@@ -171,9 +171,13 @@ const BusinessDetails = ({ route }) => {
               style={styles.dealsLoader}
             />
           ) : getBusinessDealsRes?.status === CONST.RESPONSES.FAILED ? (
-            <Text style={styles.dealsMessage}>Unable to load deals.</Text>
+            <Text style={styles.dealsMessage}>
+              {t(i18nKeys.TEXTS.FAILED_DEALS)}
+            </Text>
           ) : deals.length === 0 ? (
-            <Text style={styles.dealsMessage}>No deals yet.</Text>
+            <Text style={styles.dealsMessage}>
+              {t(i18nKeys.TEXTS.EMPTY_DEALS)}
+            </Text>
           ) : (
             deals.map(deal => (
               <PostCard
@@ -189,7 +193,7 @@ const BusinessDetails = ({ route }) => {
 
       <SafeAreaView edges={['bottom']} style={styles.bottomAction}>
         <Button
-          title="Create a Deal"
+          title={t(i18nKeys.BUTTONS.CREATE_DEAL)}
           style={styles.createDealButton}
           onPress={() =>
             navigate(CONST.SCREENS.BUSINESS.POST_DEAL, {

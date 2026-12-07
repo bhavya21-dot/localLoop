@@ -46,13 +46,6 @@ import {
 import Geolocation from '@react-native-community/geolocation';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
-const BUSINESS_TYPES = [
-  { label: 'Fashion', value: 'Fashion', id: 1 },
-  { label: 'Food & Beverage', value: 'Food & Beverage', id: 2 },
-  { label: 'Retail', value: 'Retail', id: 3 },
-  { label: 'Services', value: 'Services', id: 4 },
-];
-
 const DISTRICTS = [
   { label: 'M9', value: 'M9', id: 1 },
   { label: 'Central', value: 'Central', id: 2 },
@@ -99,7 +92,7 @@ const CreateBusiness = ({ route }) => {
         value: String(category.id),
         id: Number(category.id),
       }));
-    const options = categories?.length ? categories : BUSINESS_TYPES;
+    const options = categories;
     const categoryId =
       business?.business_category_id ?? business?.business_category?.id;
     if (
@@ -146,9 +139,7 @@ const CreateBusiness = ({ route }) => {
     ).trim();
     if (
       existingDistrictId &&
-      !options.some(
-        option => String(option.value) === existingDistrictId,
-      )
+      !options.some(option => String(option.value) === existingDistrictId)
     ) {
       options.push({
         label: existingDistrictId,
@@ -287,8 +278,7 @@ const CreateBusiness = ({ route }) => {
 
     setName(business.business_name || '');
     setBusinessType(
-      selectedType?.value ??
-        (categoryId == null ? null : String(categoryId)),
+      selectedType?.value ?? (categoryId == null ? null : String(categoryId)),
     );
     setCallingCode(countryPrefix.replace(/\D/g, '') || '91');
     setCountryCode(parsedPhone?.country || 'IN');
@@ -297,10 +287,7 @@ const CreateBusiness = ({ route }) => {
     setAddress(addressDetails?.full_address || '');
     setDistrict(districtValue == null ? null : String(districtValue));
     setProfileUrl(
-      getBusinessImageUri(
-        business.business_image,
-        masterData?.mediaBaseUrl,
-      ),
+      getBusinessImageUri(business.business_image, masterData?.mediaBaseUrl),
     );
     setCurrentCoords(coordinates);
     coordsRef.current = coordinates;
@@ -391,9 +378,10 @@ const CreateBusiness = ({ route }) => {
       )
         ? ''
         : t(i18nKeys.ERROR.BUSINESS_DISTRICT_REQUIRED),
-      image: selectedImage?.path || hasExistingImage
-        ? ''
-        : t(i18nKeys.ERROR.BUSINESS_IMAGE_REQUIRED),
+      image:
+        selectedImage?.path || hasExistingImage
+          ? ''
+          : t(i18nKeys.ERROR.BUSINESS_IMAGE_REQUIRED),
     };
 
     setErrors(nextErrors);
@@ -684,11 +672,7 @@ const CreateBusiness = ({ route }) => {
             title={
               loading
                 ? t(i18nKeys.BUTTONS.SUBMITTING)
-                : t(
-                    isEditing
-                      ? i18nKeys.BUTTONS.SAVE
-                      : i18nKeys.BUTTONS.SUBMIT,
-                  )
+                : t(isEditing ? i18nKeys.BUTTONS.SAVE : i18nKeys.BUTTONS.SUBMIT)
             }
             loading={loading}
             disabled={loading}
@@ -722,24 +706,6 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingBottom: METRICS.ms(20),
-  },
-  header: {
-    minHeight: METRICS.s(36),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: METRICS.ms(8),
-  },
-  backButton: {
-    width: METRICS.s(28),
-    height: METRICS.s(32),
-    justifyContent: 'center',
-  },
-  backPlaceholder: {
-    color: COLORS.TEXT_DARK,
-    fontSize: METRICS.ms(32),
-    lineHeight: METRICS.ms(34),
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   titleContainer: {
     paddingHorizontal: METRICS.s(20),

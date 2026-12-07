@@ -15,7 +15,8 @@
     "reportPost": "Report Post",
     "myBusiness": "My Business",
     "createBusiness": "Create Business",
-    "editBusiness": "Edit Business"
+    "editBusiness": "Edit Business",
+    "myDeals": "My Deals"
   },
   "labels": {
     "email": "Email ID",
@@ -41,7 +42,9 @@
     "name": "Name",
     "businessType": "Business Type",
     "address": "Address",
-    "businessImage": "Business Image"
+    "businessImage": "Business Image",
+    "dealEnd": "Deal End Date",
+    "dealStart": "Deal Start Date"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
@@ -82,7 +85,12 @@
     "submitting": "Submitting...",
     "createBusiness": "Create Business",
     "submit": "Submit",
-    "okay": "OKAY!"
+    "okay": "OKAY!",
+    "edit": "EDIT",
+    "setDate": "Set Date",
+    "createDeal": "Create a Deal",
+    "publishing": "Publishing...",
+    "publish": "Publish Deal"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -133,7 +141,12 @@
     "noBusiness": "You haven't established any business yet! You can craft your business profile from here",
     "createBusinessSub": "List your local business to reach nearby residents.",
     "congrats": "Congratulations!",
-    "successMsg": " Business profile created successfully."
+    "successMsg": " Business profile created successfully.",
+    "failedDeals": "Unable to load deals.",
+    "emptyDeals": "No deals yet.",
+    "optionalPhoto": "Optional - Deals with photos perform better",
+    "dealsDisclaimer2": "Deals stay local to keep them relevant.",
+    "dealsDisclaimer": "No Spam. No external links. Local deals only."
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   ImageBackground,
 } from 'react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -19,6 +19,7 @@ import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
   Button,
+  DropdownInput,
   Input,
   TitleHeader,
 } from '../../../Components/Common';
@@ -33,18 +34,13 @@ import {
   formatApiDate,
   formatDateLabel,
 } from '../../../Helpers';
+import { t } from 'i18next';
+import { i18nKeys } from '../../../i18n/locales/keys';
 
 const Postdeal = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const dispatch = useDispatch();
-  const CATEGORIES = [
-    { id: 1, label: 'Food & Dining' },
-    { id: 2, label: 'Shopping & Retail' },
-    { id: 3, label: 'Health & Wellness' },
-    { id: 4, label: 'Home & Services' },
-    { id: 5, label: 'Entertainment' },
-  ];
 
   const insets = useSafeAreaInsets();
   const { masterDetails } = useSelector(state => state.auth);
@@ -55,6 +51,16 @@ const Postdeal = () => {
   const districtCode = district?.district_code ?? '-';
   const businessPageId = route?.params?.businessPageId;
 
+  const categoryOptions = useMemo(
+    () =>
+      (masterData?.categories ?? [])
+        .filter(category => category?.category_type === 'business')
+        .map(category => ({
+          id: Number(category.id),
+          label: category.category_title,
+        })),
+    [masterData?.categories],
+  );
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [title, setTitle] = useState('');
@@ -303,10 +309,6 @@ const Postdeal = () => {
               activeOpacity={0.85}
               onPress={handlePhotoPress}
               style={styles.photoDropzone}
-              accessibilityRole="button"
-              accessibilityLabel={
-                photoUri ? 'Change deal photo' : 'Add deal photo'
-              }
             >
               <ImageBackground
                 source={IMAGES.ADD_PHOTO_BG}
@@ -328,7 +330,7 @@ const Postdeal = () => {
                     />
                     <Text style={styles.addPhotoText}>Add Photo</Text>
                     <Text style={styles.photoHintText}>
-                      Optional - Deals with photos perform better
+                      {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
                     </Text>
                   </>
                 )}
@@ -357,65 +359,22 @@ const Postdeal = () => {
           />
 
           <View style={styles.sectionBlock}>
-            <Text style={styles.fieldLabel}>Category</Text>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={handleCategoryRowPress}
-              style={[
-                styles.underlineRow,
-                errors.category && styles.underlineError,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.underlineRowText,
-                  !selectedCategory && styles.placeholderText,
-                ]}
-                numberOfLines={1}
-              >
-                {selectedCategory ? selectedCategory.label : ''}
-              </Text>
-              <Text style={styles.chevronText}>›</Text>
-            </TouchableOpacity>
-            {errors.category ? (
-              <Text style={styles.errorText}>{errors.category}</Text>
-            ) : null}
-
-            {categoryMenuOpen ? (
-              <View style={styles.categoryDropdownList}>
-                {CATEGORIES.map(cat => {
-                  const active = selectedCategory?.id === cat.id;
-                  return (
-                    <TouchableOpacity
-                      key={cat.id}
-                      activeOpacity={0.75}
-                      onPress={() => {
-                        setSelectedCategory(cat);
-                        setCategoryMenuOpen(false);
-                        clearError('category');
-                      }}
-                      style={[
-                        styles.categoryOptionItem,
-                        active && styles.categoryOptionActive,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.categoryOptionLabel,
-                          active && styles.categoryOptionLabelActive,
-                        ]}
-                      >
-                        {cat.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ) : null}
+            <DropdownInput
+              label="Category"
+              placeholder="Select category"
+              data={categoryOptions.map(c => ({ ...c, value: String(c.id) }))}
+              value={selectedCategory ? String(selectedCategory.id) : null}
+              onChange={item => {
+                setSelectedCategory({ id: item.id, label: item.label });
+                clearError('category');
+              }}
+              error={!!errors.category}
+              errorMessage={errors.category}
+            />
           </View>
 
           <Input
-            label="Description"
+            label={t(i18nKeys.TEXTS.DESCRIPTION)}
             value={description}
             onChangeText={val => {
               setDescription(val);
@@ -438,7 +397,9 @@ const Postdeal = () => {
 
           <View style={styles.datePairRow}>
             <View style={styles.dateColumn}>
-              <Text style={styles.fieldLabel}>Deal Start Date</Text>
+              <Text style={styles.fieldLabel}>
+                {t(i18nKeys.LABELS.DEAL_END)}
+              </Text>
               <TouchableOpacity
                 activeOpacity={0.75}
                 onPress={() => openDatePicker('start')}
@@ -462,7 +423,9 @@ const Postdeal = () => {
             </View>
 
             <View style={styles.dateColumn}>
-              <Text style={styles.fieldLabel}>Deal End Date</Text>
+              <Text style={styles.fieldLabel}>
+                {t(i18nKeys.LABELS.DEAL_END)}
+              </Text>
               <TouchableOpacity
                 activeOpacity={0.75}
                 onPress={() => openDatePicker('end')}
@@ -488,7 +451,7 @@ const Postdeal = () => {
 
           {/* District */}
           <View style={styles.sectionBlock}>
-            <Text style={styles.fieldLabel}>District</Text>
+            <Text style={styles.fieldLabel}>{t(i18nKeys.LABELS.DISTRICT)}</Text>
             <View style={styles.districtRow}>
               <View style={styles.districtLeft}>
                 <Text style={styles.districtCode}>{districtCode}</Text>
@@ -514,18 +477,22 @@ const Postdeal = () => {
               </TouchableOpacity>
             </View>
             <Text style={styles.districtHelperText}>
-              Deals stay local to keep them relevant.
+              {t(i18nKeys.TEXTS.DEALS_DISCLAIMER_2)}
             </Text>
           </View>
         </AdaptiveScrollView>
 
         <View style={styles.bottomBar}>
           <Text style={styles.policyText}>
-            No Spam. No external links. Local deals only.
+            {t(i18nKeys.TEXTS.DEALS_DISCLAIMER_1)}
           </Text>
 
           <Button
-            title={isSubmitting ? 'Publishing...' : 'Publish Deal'}
+            title={
+              isSubmitting
+                ? t(i18nKeys.BUTTONS.PUBLISHING)
+                : t(i18nKeys.BUTTONS.PUBLISH)
+            }
             onPress={handlePublish}
             loading={isSubmitting}
             disabled={isSubmitting}
@@ -565,40 +532,12 @@ const styles = StyleSheet.create({
     paddingTop: METRICS.ms(4),
     paddingBottom: METRICS.ms(18),
   },
-  header: {
-    //paddingHorizontal: METRICS.s(20),
-  },
-  backButton: {
-    width: METRICS.s(26),
-    height: METRICS.s(32),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: {
-    width: METRICS.s(18),
-    height: METRICS.s(18),
-    tintColor: COLORS.TEXT_DARK,
-  },
-  headerTitles: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: Typography.fontSizes.fs18,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.TEXT_DARK,
-    textAlign: 'center',
-    lineHeight: METRICS.ms(32),
-  },
   headerSubtitle: {
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_DARK,
     textAlign: 'center',
     marginBottom: METRICS.ms(10),
-  },
-  headerRightSpacer: {
-    width: METRICS.s(26),
   },
   sectionBlock: {
     marginBottom: METRICS.ms(36),
@@ -641,11 +580,10 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     paddingTop: METRICS.ms(5),
-    paddingBottom: METRICS.ms(9),
   },
   dealDescriptionWrapper: {
     flex: 1,
-    height: 'auto',
+    //height: 'auto',
     minHeight: METRICS.s(48),
     alignItems: 'stretch',
   },
@@ -664,8 +602,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     paddingTop: METRICS.ms(5),
-    paddingBottom: METRICS.ms(9),
-    textAlignVertical: 'top',
   },
   addPhotoBg: {
     width: '100%',
@@ -840,115 +776,5 @@ const styles = StyleSheet.create({
     minHeight: METRICS.s(50),
     borderRadius: METRICS.ms(16),
     alignSelf: 'center',
-  },
-  publishButtonText: {
-    fontSize: Typography.fontSizes.fs15,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.WHITE,
-  },
-  calendarModal: {
-    width: '100%',
-    maxWidth: METRICS.s(380),
-    paddingHorizontal: METRICS.ms(18),
-    paddingTop: METRICS.ms(20),
-    paddingBottom: METRICS.ms(16),
-    borderRadius: METRICS.ms(18),
-    backgroundColor: COLORS.WHITE,
-  },
-  calendarTitle: {
-    marginBottom: METRICS.ms(12),
-    color: COLORS.TEXT_DARK,
-    fontSize: Typography.fontSizes.fs16,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-  },
-  calendarMonthHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: METRICS.ms(10),
-  },
-  calendarMonthButton: {
-    width: METRICS.s(38),
-    height: METRICS.s(38),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  calendarMonthArrow: {
-    color: COLORS.PRIMARY,
-    fontSize: METRICS.ms(28),
-    lineHeight: METRICS.ms(32),
-  },
-  calendarMonthLabel: {
-    color: COLORS.TEXT_DARK,
-    fontSize: Typography.fontSizes.fs15,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-  },
-  calendarGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  calendarWeekday: {
-    width: '14.2857%',
-    height: METRICS.s(34),
-    color: COLORS.TEXT_MUTED,
-    fontSize: Typography.fontSizes.fs11,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-  },
-  calendarDayCell: {
-    width: '14.2857%',
-    height: METRICS.s(40),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  calendarDayCircle: {
-    width: METRICS.s(34),
-    height: METRICS.s(34),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: METRICS.s(17),
-  },
-  calendarSelectedDay: {
-    backgroundColor: COLORS.PRIMARY,
-  },
-  calendarDayText: {
-    color: COLORS.TEXT_DARK,
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.Regular,
-  },
-  calendarSelectedDayText: {
-    color: COLORS.WHITE,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-  },
-  calendarActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    marginTop: METRICS.ms(16),
-  },
-  calendarCancelButton: {
-    minWidth: METRICS.s(76),
-    minHeight: METRICS.s(42),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: METRICS.ms(10),
-  },
-  calendarCancelText: {
-    color: COLORS.TEXT_MUTED,
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-  },
-  calendarConfirmButton: {
-    minWidth: METRICS.s(92),
-    minHeight: METRICS.s(42),
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: METRICS.ms(14),
-    borderRadius: METRICS.ms(12),
-    backgroundColor: COLORS.PRIMARY,
-  },
-  calendarConfirmDisabled: {
-    opacity: 0.45,
   },
 });

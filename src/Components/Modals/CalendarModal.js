@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { t } from 'i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 LocaleConfig.locales.en = {
   monthNames: [
@@ -225,7 +227,9 @@ const CalendarModal = ({
 
           <View style={styles.actions}>
             <TouchableOpacity onPress={onClose} style={styles.cancelButton}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={styles.cancelText}>
+                {t(i18nKeys.BUTTONS.CANCEL)}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -236,7 +240,9 @@ const CalendarModal = ({
                 !selectedDateString && styles.confirmDisabled,
               ]}
             >
-              <Text style={styles.confirmText}>Set date</Text>
+              <Text style={styles.confirmText}>
+                {t(i18nKeys.BUTTONS.SET_DATE)}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -330,6 +336,7 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_MUTED,
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Medium,
+    textTransform: 'capitalize',
   },
   confirmButton: {
     minWidth: METRICS.s(92),
