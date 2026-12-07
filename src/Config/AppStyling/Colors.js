@@ -26,6 +26,7 @@ export const COLORS = {
   GRAY_DARK: '#B8B8B8',
 
   RED: '#EF4444',
+  GREEN: '#31AD58',
 
   SUCCESSTOAST: '#61BB84',
   INFO: '#FFBF00',

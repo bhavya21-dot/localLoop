@@ -12,7 +12,7 @@ import { goBack } from '../../../Helpers';
 import { ICONS } from '../../../Config';
 import { METRICS } from '../../../Config/AppStyling';
 
-const DEFAULT_COORDS = { latitude: 38.8316, longitude: -77.1197 };
+const DEFAULT_COORDS = { latitude: 21.201, longitude: 72.7761 };
 
 const Map = ({ route }) => {
   const insets = useSafeAreaInsets();

@@ -6,3 +6,4 @@ export { default as CommonCreatePostModal } from './CommonCreatePostModal';
 export { default as MoreModal } from './MoreModal';
 export { default as ReportPostModal } from './ReportPostModal';
 export { default as MediaPreviewModal } from './MediaPreviewModal';
+export { default as SuccessModal } from './SuccessModal';

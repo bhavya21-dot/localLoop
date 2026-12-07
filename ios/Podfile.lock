@@ -1438,6 +1438,29 @@ PODS:
     - Yoga
   - react-native-create-thumbnail (2.2.0):
     - React-Core
+  - react-native-geolocation (3.4.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-get-random-values (2.1.0):
     - hermes-engine
     - RCTRequired
@@ -2359,6 +2382,7 @@ DEPENDENCIES:
   - React-mutationobservernativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/mutationobserver`)
   - react-native-blob-util (from `../node_modules/react-native-blob-util`)
   - react-native-create-thumbnail (from `../node_modules/react-native-create-thumbnail`)
+  - "react-native-geolocation (from `../node_modules/@react-native-community/geolocation`)"
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
   - react-native-keys (from `../node_modules/react-native-keys`)
   - react-native-maps (from `../node_modules/react-native-maps`)
@@ -2527,6 +2551,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-blob-util"
   react-native-create-thumbnail:
     :path: "../node_modules/react-native-create-thumbnail"
+  react-native-geolocation:
+    :path: "../node_modules/@react-native-community/geolocation"
   react-native-get-random-values:
     :path: "../node_modules/react-native-get-random-values"
   react-native-keys:
@@ -2687,6 +2713,7 @@ SPEC CHECKSUMS:
   React-mutationobservernativemodule: b97a67c29f724d18a92379e7390f24350acb433a
   react-native-blob-util: 90b1b33fc101f8cc2f34714d5636e4b58c17f467
   react-native-create-thumbnail: c15cedc37f3822777d44e6035be041f7961341ea
+  react-native-geolocation: 97727dea8bb527b85702d5cd4c5e731224bf8f09
   react-native-get-random-values: 625b34d7f8a66d85c594071603f748d756bd90da
   react-native-keys: ead57e7c917e0e3ee1c17381816d0016fcedb3be
   react-native-maps: 123a214930bf78aa1c044a43dc861b985938e704

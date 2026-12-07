@@ -17,12 +17,7 @@ import {
 import { Button } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
-import {
-  goBack,
-  navigate,
-  resolveMediaUri,
-  ToastMessage,
-} from '../../../Helpers';
+import { goBack, navigate, ToastMessage } from '../../../Helpers';
 import { useDispatch, useSelector } from 'react-redux';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -38,12 +33,22 @@ const BusinessDetails = ({ route }) => {
   const businessId = business?.id ?? route?.params?.id;
   const masterData = masterDetails?.response;
   const deals = getBusinessDealsRes?.response?.list ?? [];
-  const imageUri = resolveMediaUri(
-    business?.business_image,
-    masterData?.mediaBaseUrl,
-    masterData?.config,
-    'business_image',
-  );
+  const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
+  const imageName = String(business?.business_image ?? '').trim();
+  const imageFolder =
+    masterData?.mediaBaseUrl?.business_logo || 'business-logo';
+  const imagePath = imageName.replace(/^\/+/, '');
+  const imageKey = imagePath.startsWith(`${imageFolder}/`)
+    ? imagePath
+    : `${imageFolder}/${imagePath}`;
+  const imageUri =
+    imageName && imageName !== 'null'
+      ? /^(https?:\/\/|file:\/\/|content:\/\/)/i.test(imageName)
+        ? imageName
+        : IMAGE_URL
+        ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
+        : null
+      : null;
 
   useEffect(() => {
     if (businessId == null) return;
@@ -103,6 +108,9 @@ const BusinessDetails = ({ route }) => {
           }
           resizeMode="cover"
           style={[styles.cover, { paddingTop: insets.top + METRICS.ms(8) }]}
+          onError={e => {
+            console.log('Business image load error:', e.nativeEvent?.error);
+          }}
         >
           <View style={[styles.coverOverlay, StyleSheet.absoluteFill]} />
           <View style={styles.header}>
@@ -173,7 +181,6 @@ export default BusinessDetails;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.WHITE,
   },
   scrollContent: {
     flexGrow: 1,
@@ -247,7 +254,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: -METRICS.s(36),
     paddingTop: METRICS.ms(10),
     paddingBottom: METRICS.ms(6),
     alignItems: 'center',

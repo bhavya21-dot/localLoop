@@ -60,18 +60,27 @@ const businessReducer = {
       status: CONST.RESPONSES.NULL,
       response: null,
     };
+    state.lastCreatedBusiness = null;
   },
   createBusinessSuccess: (state, action) => {
     state.createBusinessRes = {
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
+    state.lastCreatedBusiness =
+      action.payload?.data ?? action.payload ?? null;
   },
   createBusinessFailed: (state, action) => {
     state.createBusinessRes = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
+  },
+  clearCreateBusinessRes: state => {
+    state.createBusinessRes = null;
+  },
+  clearLastCreatedBusiness: state => {
+    state.lastCreatedBusiness = null;
   },
 
   updateBusinessReq: state => {

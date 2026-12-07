@@ -23,6 +23,8 @@ export const {
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
+  clearCreateBusinessRes,
+  clearLastCreatedBusiness,
   updateBusinessFailed,
   updateBusinessReq,
   updateBusinessSuccess,

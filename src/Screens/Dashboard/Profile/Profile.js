@@ -24,6 +24,7 @@ import {
   replace,
   ToastMessage,
   APP,
+  handleFailResponse,
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -177,7 +178,7 @@ LOGOUT & DELETE ACCOUNT
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
         setIsLoggingOut(false);
-        ToastMessage.error(logoutRes.response?.message, 3000);
+        handleFailResponse(logoutRes?.response, 3000);
         dispatch(clearLogoutRes());
       }
     };

@@ -7,11 +7,15 @@ import {
   Image,
 } from 'react-native';
 import React, { useEffect, useState, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { METRICS, Typography, COLORS } from '../../../Config/AppStyling';
 import { CONST, IMAGES } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
-import { getAllBusinessReq } from '../../../Redux/Slices/BusinessSlice';
+import {
+  clearLastCreatedBusiness,
+  getAllBusinessReq,
+} from '../../../Redux/Slices/BusinessSlice';
 import { Button, Loader, TitleHeader } from '../../../Components/Common';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from 'i18next';
@@ -20,7 +24,9 @@ import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
   const dispatch = useDispatch();
-  const { getAllBusinessRes } = useSelector(state => state.business);
+  const { getAllBusinessRes, lastCreatedBusiness } = useSelector(
+    state => state.business,
+  );
 
   const [businessList, setBusinessList] = useState([]);
   //console.log('Business List: ', businessList);
@@ -31,9 +37,34 @@ const MyBusiness = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(getAllBusinessReq());
+    }, [dispatch]),
+  );
+
   useEffect(() => {
-    dispatch(getAllBusinessReq());
-  }, [dispatch]);
+    if (!lastCreatedBusiness) return;
+
+    const alreadyListed = businessList.some(
+      business =>
+        business?.id != null &&
+        String(business.id) === String(lastCreatedBusiness.id),
+    );
+    setBusinessList(previous => [
+      lastCreatedBusiness,
+      ...previous.filter(
+        business =>
+          business?.id == null ||
+          String(business.id) !== String(lastCreatedBusiness.id),
+      ),
+    ]);
+    if (!alreadyListed) {
+      setTotalCount(count => count + 1);
+    }
+    setIsLoading(false);
+    dispatch(clearLastCreatedBusiness());
+  }, [businessList, dispatch, lastCreatedBusiness]);
 
   useEffect(() => {
     const getAllBusinesses = () => {
@@ -45,7 +76,8 @@ const MyBusiness = () => {
 
       const { status, response } = getAllBusinessRes;
       const payload = response?.data;
-      console.log('Business Response: ', response);
+      const businesses = response?.list ?? payload?.list ?? [];
+      //console.log('Business Response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
         const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
@@ -55,11 +87,11 @@ const MyBusiness = () => {
 
         setBusinessList(prev => {
           if (resPage <= 1 || !Array.isArray(prev)) {
-            return response?.list;
+            return businesses;
           }
 
           const existingIds = new Set(prev.map(item => String(item?.id)));
-          const uniqueNewItems = response?.list.filter(
+          const uniqueNewItems = businesses.filter(
             item => item?.id == null || !existingIds.has(String(item.id)),
           );
           return [...prev, ...uniqueNewItems];

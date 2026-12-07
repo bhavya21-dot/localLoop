@@ -41,6 +41,7 @@ export const i18nKeys = {
     NAME: 'labels:name',
     BUSINESS_TYPE: 'labels:businessType',
     ADDRESS: 'labels:address',
+    BUSINESS_IMAGE: 'labels:businessImage',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
@@ -81,6 +82,7 @@ export const i18nKeys = {
     SUBMITTING: 'buttonTexts:submitting',
     CREATE_BUSINESS: 'buttonTexts:createBusiness',
     SUBMIT: 'buttonTexts:submit',
+    OKAY: 'buttonTexts:okay',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -130,6 +132,8 @@ export const i18nKeys = {
     CREATE_POST: 'texts:createPost',
     NO_BUSINESS: 'texts:noBusiness',
     CREATE_BUSINESS_SUB: 'texts:createBusinessSub',
+    CONGRATS: 'texts:congrats',
+    SUCCESS_MSG: 'texts:successMsg',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
@@ -156,6 +160,14 @@ export const i18nKeys = {
     NO_IMAGE: 'error:noImage',
     LOAD_VIDEO: 'error:loadVideo',
     LOAD_IMAGE: 'error:loadImage',
+    BUSINESS_NAME_REQUIRED: 'error:businessNameRequired',
+    BUSINESS_TYPE_REQUIRED: 'error:businessTypeRequired',
+    BUSINESS_PHONE_REQUIRED: 'error:businessPhoneRequired',
+    BUSINESS_PHONE_INVALID: 'error:businessPhoneInvalid',
+    BUSINESS_DESCRIPTION_REQUIRED: 'error:businessDescriptionRequired',
+    BUSINESS_ADDRESS_REQUIRED: 'error:businessAddressRequired',
+    BUSINESS_DISTRICT_REQUIRED: 'error:businessDistrictRequired',
+    BUSINESS_IMAGE_REQUIRED: 'error:businessImageRequired',
   },
   MODALS: {
     DELETE: 'modal:delete',
@@ -173,5 +185,6 @@ export const i18nKeys = {
     POST_DELETED: 'toast:postDeleted',
     POST_REPORTED: 'toast:postReported',
     POST_REPORT_FAILED: 'toast:postReportFailed',
+    LOCATION_PERMISSION: 'toast:permissionRequired',
   },
 };

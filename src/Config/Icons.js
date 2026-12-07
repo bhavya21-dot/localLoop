@@ -84,6 +84,7 @@ export const ICONS = {
   STORE_PLACEHOLDER: require('../Assets/Icons/storePlaceholder.png'),
   LOCATION_STORE: require('../Assets/Icons/mappin.png'),
   MAP_PIN: require('../Assets/Icons/pin.png'),
+  BUSINESS_CREATED: require('../Assets/Icons/businessCreated.png'),
 };
 
 export const IMAGES = {
