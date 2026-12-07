@@ -85,6 +85,8 @@ export const ICONS = {
   LOCATION_STORE: require('../Assets/Icons/mappin.png'),
   MAP_PIN: require('../Assets/Icons/pin.png'),
   BUSINESS_CREATED: require('../Assets/Icons/businessCreated.png'),
+  ADD_PHOTO: require('../Assets/Icons/addPhoto.png'),
+  CALENDAR: require('../Assets/Icons/calendar.png'),
 };
 
 export const IMAGES = {
@@ -98,4 +100,5 @@ export const IMAGES = {
   NO_BUSINESS: require('../Assets/Images/businessPlaceholder.png'),
   COMMENT_BOX: require('../Assets/Images/commentBox.png'),
   NETWORK_ERROR: require('../Assets/Images/server_unreach.png'),
+  ADD_PHOTO_BG: require('../Assets/Images/addPhotoBg.png'),
 };

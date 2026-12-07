@@ -41,3 +41,21 @@ export const formatRelativeTime = isoString => {
   const diffMonths = Math.floor(diffDays / 30);
   return `${diffMonths} ${diffMonths === 1 ? 'mo' : 'mos'} ago`;
 };
+
+export const formatApiDate = date => {
+  const value = new Date(date);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+export const formatDateLabel = date => {
+  if (!date) return '';
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+};

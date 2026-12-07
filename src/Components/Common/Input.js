@@ -31,6 +31,9 @@ const Input = ({
   erroMessage = '',
   errorTextStyles,
   rowStyles,
+  containerStyles,
+  inputUnderlineStyles,
+  inputStyles,
   autocapitalize = 'none',
   autoCorrect = false,
   capitalize = false,
@@ -67,7 +70,7 @@ const Input = ({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, containerStyles]}>
       {label && <Text style={[styles.label, labelStyles]}>{label}</Text>}
 
       <View style={[styles.inputRow, rowStyles]}>
@@ -103,22 +106,27 @@ const Input = ({
         <View
           style={[
             styles.textInputWrapper,
-            wrapperStyles,
             multiline && styles.multilineWrapper,
+            wrapperStyles,
           ]}
         >
           <View
             style={[
               styles.inputUnderlineBox,
-              error && styles.errorInput,
               multiline && styles.multilineBox,
+              inputUnderlineStyles,
+              error && styles.errorInput,
             ]}
           >
             <TextInput
               ref={ref ? ref : null}
               onFocus={onFocus}
               onSubmitEditing={onSubmitEditing}
-              style={[styles.input, multiline && styles.multilineInput]}
+              style={[
+                styles.input,
+                multiline && styles.multilineInput,
+                inputStyles,
+              ]}
               value={value}
               onChangeText={handleTextChange}
               placeholder={placeholder}

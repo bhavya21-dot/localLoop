@@ -49,8 +49,8 @@ const BusinessDetails = ({ route }) => {
       ? /^(https?:\/\/|file:\/\/|content:\/\/)/i.test(imageName)
         ? imageName
         : IMAGE_URL
-          ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
-          : null
+        ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
+        : null
       : null;
 
   useEffect(() => {
@@ -188,7 +188,15 @@ const BusinessDetails = ({ route }) => {
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={styles.bottomAction}>
-        <Button title="Create a Deal" style={styles.createDealButton} />
+        <Button
+          title="Create a Deal"
+          style={styles.createDealButton}
+          onPress={() =>
+            navigate(CONST.SCREENS.BUSINESS.POST_DEAL, {
+              businessPageId: businessId,
+            })
+          }
+        />
       </SafeAreaView>
     </View>
   );

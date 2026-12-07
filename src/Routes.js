@@ -26,6 +26,7 @@ import {
   DealDetails,
   Map,
   BusinessDetails,
+  Postdeal,
 } from './Screens/Dashboard/MyBusiness';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
@@ -191,6 +192,10 @@ const Routes = ({ onReady }) => {
             component={BusinessDetails}
           />
           <Root.Screen name={CONST.SCREENS.BUSINESS.MAP} component={Map} />
+          <Root.Screen
+            name={CONST.SCREENS.BUSINESS.POST_DEAL}
+            component={Postdeal}
+          />
           <Root.Screen name="Placeholder" component={Placeholder} />
         </Root.Navigator>
       </NavigationContainer>
