@@ -128,6 +128,11 @@ const BusinessDetails = ({ route }) => {
       }
       ToastMessage.success(t(i18nKeys.TOAST.DEAL_DELETED), 3000);
     } else if (deleteDealRes.status === CONST.RESPONSES.FAILED) {
+      if (deletedDealId != null) {
+        setRemovedDealIds(current =>
+          current.filter(id => id !== deletedDealId),
+        );
+      }
       ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
     }
 
@@ -177,6 +182,7 @@ const BusinessDetails = ({ route }) => {
 
   const handleDeleteDeal = deal => {
     if (!deal) return;
+    if (deleteDealRef.current != null) return;
     const dealId = deal?.id ?? deal?.business_deal_id;
     if (dealId == null) {
       ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
@@ -184,8 +190,12 @@ const BusinessDetails = ({ route }) => {
       setDeleteDeal(null);
       return;
     }
-    deleteDealRef.current = String(dealId);
-    dispatch(deleteDealReq({ business_deal_id: dealId }));
+    const deletedDealId = String(dealId);
+    deleteDealRef.current = deletedDealId;
+    setRemovedDealIds(current =>
+      current.includes(deletedDealId) ? current : [...current, deletedDealId],
+    );
+    dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
     setDeleteModal(false);
     setSelectedMoreDeal(null);
   };

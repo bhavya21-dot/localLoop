@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { ICONS, IMAGES } from '../../../Config';
+import { ICONS, IMAGES, CONST } from '../../../Config';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
@@ -337,7 +337,7 @@ const Postdeal = () => {
     >
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
       >
         <AdaptiveScrollView
           style={styles.flex}
@@ -391,23 +391,21 @@ const Postdeal = () => {
                   )}
                 </ImageBackground>
               </TouchableOpacity>
-              {photoUri ? (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleRemovePhoto}
-                  style={styles.photoRemoveButton}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Remove photo"
-                >
-                  <Image
-                    source={ICONS.REMOVE_MODAL}
-                    resizeMode="contain"
-                    style={styles.photoRemoveIcon}
-                  />
-                </TouchableOpacity>
-              ) : null}
             </View>
+            {photoUri ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleRemovePhoto}
+                style={styles.photoRemoveButton}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Image
+                  source={ICONS.REMOVE_MODAL}
+                  resizeMode="contain"
+                  style={styles.photoRemoveIcon}
+                />
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <Input
@@ -535,9 +533,6 @@ const Postdeal = () => {
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => setIsDistrictFixed(value => !value)}
-                accessibilityRole="switch"
-                accessibilityLabel="Keep deal in this district"
-                accessibilityState={{ checked: isDistrictFixed }}
                 hitSlop={8}
                 style={styles.districtToggle}
               >
@@ -553,25 +548,26 @@ const Postdeal = () => {
             </Text>
           </View>
         </AdaptiveScrollView>
-
-        <View style={styles.bottomBar}>
-          <Text style={styles.policyText}>
-            {t(i18nKeys.TEXTS.DEALS_DISCLAIMER_1)}
-          </Text>
-
-          <Button
-            title={
-              isSubmitting
-                ? t(i18nKeys.BUTTONS.PUBLISHING)
-                : t(i18nKeys.BUTTONS.PUBLISH)
-            }
-            onPress={handlePublish}
-            loading={isSubmitting}
-            disabled={isSubmitting}
-            style={styles.publishButton}
-          />
-        </View>
       </KeyboardAvoidingView>
+
+      <View style={styles.bottomBar}>
+        <Text style={styles.policyText}>
+          {t(i18nKeys.TEXTS.DEALS_DISCLAIMER_1)}
+        </Text>
+
+        <Button
+          title={
+            isSubmitting
+              ? t(i18nKeys.BUTTONS.PUBLISHING)
+              : t(i18nKeys.BUTTONS.PUBLISH)
+          }
+          onPress={handlePublish}
+          loading={isSubmitting}
+          disabled={isSubmitting}
+          style={styles.publishButton}
+        />
+      </View>
+
       <ImagePickerModal
         visible={imagePickerVisible}
         onClose={() => setImagePickerVisible(false)}
@@ -704,9 +700,9 @@ const styles = StyleSheet.create({
   },
   photoRemoveButton: {
     position: 'absolute',
-    top: METRICS.ms(4),
-    right: METRICS.ms(2),
-    zIndex: 1,
+    top: METRICS.ms(18),
+    right: METRICS.ms(-6),
+    zIndex: 999,
     width: METRICS.s(24),
     height: METRICS.s(24),
   },

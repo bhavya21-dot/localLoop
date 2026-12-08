@@ -360,8 +360,8 @@ const DealDetails = ({ route }) => {
       return;
     }
     isDeletingDealRef.current = true;
-    dispatch(deleteDealReq({ business_deal_id: dealId }));
-  }, [deal?.business_deal_id, deal?.id, dispatch]);
+    dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
+  }, [deal, dispatch]);
 
   const setCommentLiked = useCallback((commentId, liked) => {
     setLikedCommentIds(prev => ({

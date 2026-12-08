@@ -181,15 +181,32 @@ const postDealSaga = function* postDealWorkerSaga({ payload }) {
 
 const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.deleteDeal, payload);
+    const response = yield call(ApiService.deleteDeal, {
+      business_deal_id: payload?.business_deal_id,
+    });
     if (response && response?.status === 200) {
-      yield put(deleteDealSuccess(response));
+      yield put(
+        deleteDealSuccess({
+          ...response,
+          business_deal_id: payload?.business_deal_id,
+        }),
+      );
     } else {
-      yield put(deleteDealFailed(response));
+      yield put(
+        deleteDealFailed({
+          ...(response ?? {}),
+          business_deal_id: payload?.business_deal_id,
+          response,
+        }),
+      );
     }
   } catch (error) {
     yield put(
-      deleteDealFailed(error?.response?.data ?? { message: error?.message }),
+      deleteDealFailed({
+        business_deal_id: payload?.business_deal_id,
+        message: error?.response?.data?.message ?? error?.message,
+        response: error?.response?.data,
+      }),
     );
   }
 };
