@@ -328,6 +328,24 @@ const businessReducer = {
     state.deleteDealRes = null;
   },
 
+  likeBusinessDealReq: state => {
+    state.likeBusinessDealRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  likeBusinessDealSuccess: (state, action) => {
+    state.likeBusinessDealRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  likeBusinessDealFailed: (state, action) => {
+    state.likeBusinessDealRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
   likeDealCommentReq: state => {
     state.likeDealCommentRes = { status: CONST.RESPONSES.NULL, response: null };
   },

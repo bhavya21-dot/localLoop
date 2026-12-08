@@ -27,8 +27,12 @@ import {
   deleteDealReq,
   getBusinessDealsReq,
   getDealCommentsReq,
+  likeBusinessDealReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import { DestructiveModal, MoreModal } from '../../../Components/Modals';
+
+const DEAL_LIKE_SYNC_DELAY_MS = 400;
+const isLikedFlag = value => value === true || Number(value) === 1;
 
 const BusinessDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
@@ -39,6 +43,7 @@ const BusinessDetails = ({ route }) => {
     lastUpdatedBusiness,
     deleteDealRes,
     localBusinessDeals = [],
+    likeBusinessDealRes,
   } = useSelector(state => state.business);
   const [business, setBusiness] = useState(route?.params?.business);
   const businessId = business?.id ?? route?.params?.id;
@@ -79,6 +84,11 @@ const BusinessDetails = ({ route }) => {
   const [deleteModal, setDeleteModal] = useState(false);
   const deleteDealRef = useRef(null);
   const [removedDealIds, setRemovedDealIds] = useState([]);
+  const [dealLikeState, setDealLikeState] = useState({});
+  const handledLikeBusinessDealRes = useRef(likeBusinessDealRes);
+  const dealLikeSyncRef = useRef({});
+  const dealLikeQueueRef = useRef([]);
+  const inflightDealLikeRef = useRef(null);
   const visibleDeals = combinedDeals.filter(
     deal =>
       !removedDealIds.includes(String(deal?.id ?? deal?.business_deal_id)),
@@ -200,6 +210,175 @@ const BusinessDetails = ({ route }) => {
     setSelectedMoreDeal(null);
   };
 
+  const setDealLikeDisplay = useCallback((dealId, entry) => {
+    const optimisticDelta =
+      entry.desiredLiked === entry.serverLiked
+        ? 0
+        : entry.desiredLiked
+        ? 1
+        : -1;
+    setDealLikeState(current => ({
+      ...current,
+      [dealId]: {
+        is_liked: entry.desiredLiked,
+        total_likes: Math.max(0, entry.serverCount + optimisticDelta),
+      },
+    }));
+  }, []);
+
+  const pumpDealLikeQueue = useCallback(() => {
+    if (inflightDealLikeRef.current) return;
+
+    while (dealLikeQueueRef.current.length > 0) {
+      const dealId = dealLikeQueueRef.current.shift();
+      const entry = dealLikeSyncRef.current[dealId];
+      if (!entry) continue;
+
+      if (entry.desiredLiked === entry.serverLiked) {
+        if (!entry.timer) delete dealLikeSyncRef.current[dealId];
+        continue;
+      }
+
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      inflightDealLikeRef.current = {
+        dealId,
+        sentLiked: entry.desiredLiked,
+        requestId,
+      };
+      dispatch(
+        likeBusinessDealReq({
+          business_deal_id: entry.apiDealId,
+          is_liked: entry.desiredLiked,
+          request_id: requestId,
+        }),
+      );
+      return;
+    }
+  }, [dispatch]);
+
+  const flushDealLike = useCallback(
+    dealId => {
+      const entry = dealLikeSyncRef.current[dealId];
+      if (!entry) return;
+      entry.timer = null;
+
+      if (inflightDealLikeRef.current?.dealId === dealId) return;
+
+      if (!dealLikeQueueRef.current.includes(dealId)) {
+        dealLikeQueueRef.current.push(dealId);
+      }
+      pumpDealLikeQueue();
+    },
+    [pumpDealLikeQueue],
+  );
+
+  const handleToggleDealLike = useCallback(
+    likeTarget => {
+      if (likeTarget?.is_pending || likeTarget?.local_id != null) return;
+      const apiDealId = likeTarget?.id ?? likeTarget?.business_deal_id;
+      if (apiDealId == null) return;
+
+      const dealId = String(apiDealId);
+      let entry = dealLikeSyncRef.current[dealId];
+      if (!entry) {
+        const displayedState = dealLikeState[dealId];
+        const serverLiked = isLikedFlag(
+          displayedState?.is_liked ?? likeTarget?.is_liked,
+        );
+        entry = {
+          apiDealId,
+          serverLiked,
+          desiredLiked: serverLiked,
+          serverCount:
+            Number(displayedState?.total_likes ?? likeTarget?.total_likes) || 0,
+          timer: null,
+        };
+        dealLikeSyncRef.current[dealId] = entry;
+      }
+
+      entry.desiredLiked = !entry.desiredLiked;
+      setDealLikeDisplay(dealId, entry);
+
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = setTimeout(
+        () => flushDealLike(dealId),
+        DEAL_LIKE_SYNC_DELAY_MS,
+      );
+    },
+    [dealLikeState, flushDealLike, setDealLikeDisplay],
+  );
+
+  useEffect(() => {
+    if (
+      !likeBusinessDealRes ||
+      likeBusinessDealRes === handledLikeBusinessDealRes.current
+    ) {
+      return;
+    }
+    handledLikeBusinessDealRes.current = likeBusinessDealRes;
+
+    if (
+      likeBusinessDealRes.status !== CONST.RESPONSES.SUCCESS &&
+      likeBusinessDealRes.status !== CONST.RESPONSES.FAILED
+    ) {
+      return;
+    }
+
+    const active = inflightDealLikeRef.current;
+    if (
+      !active ||
+      String(likeBusinessDealRes.response?.business_deal_id) !==
+        String(active.dealId) ||
+      likeBusinessDealRes.response?.request_id !== active.requestId
+    ) {
+      return;
+    }
+    inflightDealLikeRef.current = null;
+
+    const entry = dealLikeSyncRef.current[active.dealId];
+    if (entry) {
+      if (likeBusinessDealRes.status === CONST.RESPONSES.SUCCESS) {
+        if (active.sentLiked !== entry.serverLiked) {
+          entry.serverCount = Math.max(
+            0,
+            entry.serverCount + (active.sentLiked ? 1 : -1),
+          );
+        }
+        entry.serverLiked = active.sentLiked;
+        setDealLikeDisplay(active.dealId, entry);
+
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !dealLikeQueueRef.current.includes(active.dealId)
+        ) {
+          dealLikeQueueRef.current.push(active.dealId);
+        }
+      } else {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setDealLikeDisplay(active.dealId, entry);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      }
+
+      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+        delete dealLikeSyncRef.current[active.dealId];
+      }
+    }
+
+    pumpDealLikeQueue();
+  }, [likeBusinessDealRes, pumpDealLikeQueue, setDealLikeDisplay]);
+
+  useEffect(
+    () => () => {
+      Object.values(dealLikeSyncRef.current).forEach(entry => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+    },
+    [],
+  );
+
   const onCardPress = useCallback(selectedDeal => {
     if (selectedDeal?.is_pending) return;
     const dealId = selectedDeal?.id ?? selectedDeal?.business_deal_id;
@@ -286,16 +465,28 @@ const BusinessDetails = ({ route }) => {
               {t(i18nKeys.TEXTS.EMPTY_DEALS)}
             </Text>
           ) : (
-            visibleDeals.map(deal => (
-              <PostCard
-                key={String(deal?.id)}
-                item={deal}
-                mediaBaseUrl={masterData?.mediaBaseUrl}
-                config={masterData?.config}
-                onMorePress={handleMorePress}
-                onPress={onCardPress}
-              />
-            ))
+            visibleDeals.map(deal => {
+              const dealId =
+                deal?.id ?? deal?.business_deal_id ?? deal?.local_id;
+              const likeState = dealLikeState[String(dealId)];
+              const dealCardItem = {
+                ...deal,
+                is_liked: isLikedFlag(likeState?.is_liked ?? deal?.is_liked),
+                ...(likeState ? { total_likes: likeState.total_likes } : {}),
+              };
+
+              return (
+                <PostCard
+                  key={String(dealId)}
+                  item={dealCardItem}
+                  mediaBaseUrl={masterData?.mediaBaseUrl}
+                  config={masterData?.config}
+                  onHelpfulPress={handleToggleDealLike}
+                  onMorePress={handleMorePress}
+                  onPress={onCardPress}
+                />
+              );
+            })
           )}
         </View>
       </ScrollView>

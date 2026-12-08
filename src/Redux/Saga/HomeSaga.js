@@ -42,14 +42,35 @@ const getPostSaga = function* getPostsWorkerSaga({ payload }) {
 
 const likePostSaga = function* likePostWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.likeDislikePosts, payload);
+    const response = yield call(ApiService.likeDislikePosts, {
+      post_id: payload?.post_id,
+    });
     if (response && response?.status === 200) {
-      yield put(likePostSuccess(response));
+      yield put(
+        likePostSuccess({
+          ...response,
+          post_id: payload?.post_id,
+          request_id: payload?.request_id,
+        }),
+      );
     } else {
-      yield put(likePostFailed(response));
+      yield put(
+        likePostFailed({
+          ...(response ?? {}),
+          post_id: payload?.post_id,
+          request_id: payload?.request_id,
+        }),
+      );
     }
   } catch (error) {
-    yield put(likePostFailed({ message: error?.message }));
+    yield put(
+      likePostFailed({
+        post_id: payload?.post_id,
+        request_id: payload?.request_id,
+        message: error?.response?.data?.message ?? error?.message,
+        response: error?.response?.data,
+      }),
+    );
   }
 };
 

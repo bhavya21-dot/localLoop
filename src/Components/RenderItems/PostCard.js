@@ -397,20 +397,22 @@ const PostCard = ({
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.actionItem}
-          activeOpacity={0.75}
-          onPress={handleCommentPress}
-        >
-          <Image
-            source={ICONS.COMMENT_POST}
-            resizeMode="contain"
-            style={styles.actionIcon}
-          />
-          <Text numberOfLines={1} style={styles.actionLabel}>
-            {commentLabel}
-          </Text>
-        </TouchableOpacity>
+        {onCommentPress && (
+          <TouchableOpacity
+            style={styles.actionItem}
+            activeOpacity={0.75}
+            onPress={handleCommentPress}
+          >
+            <Image
+              source={ICONS.COMMENT_POST}
+              resizeMode="contain"
+              style={styles.actionIcon}
+            />
+            <Text numberOfLines={1} style={styles.actionLabel}>
+              {commentLabel}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {showShareAction ? (
           <TouchableOpacity

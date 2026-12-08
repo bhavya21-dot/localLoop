@@ -100,6 +100,7 @@ export const API = {
   POST_BUSINESS_DEALS: '/business/postBusinessDeal',
   DELETE_DEAL: '/business/deleteBusinessDeal',
   LIKE_DEAL: '/business/likeDislikeBusinessDeal',
+  LIKE_DEAL_COMMENT: '/business/likeDisLikeBusinessDealComment',
   GET_DEAL_COMMENTS: '/business/getAllBusinessDealComments',
   ADD_DEAL_COMMENT: '/business/addBusinessDealComment',
   DELETE_DEAL_COMMENT: '/business/deleteBusinessDealComment',
@@ -662,6 +663,25 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while liking deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  likeDealComment(params) {
+    return apiClient
+      .post(API.LIKE_DEAL_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while liking deal comment: ',
           error,
           error?.response?.data,
           error?.code,

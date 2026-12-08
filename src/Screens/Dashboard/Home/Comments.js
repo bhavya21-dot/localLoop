@@ -37,6 +37,7 @@ import {
   postCommentRequest,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
+import { useKeyboardVisible } from '../../../Components/Hooks';
 
 /* ----------------------------------------------------------------
 FORMATTING & CACHE STORAGE
@@ -99,6 +100,7 @@ const applyPendingCommentLikes = (comments, entries) => {
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
 
   const { masterDetails } = useSelector(state => state.auth);
   const { commentRes, addCommentRes, likeCommentRes } = useSelector(
@@ -675,7 +677,11 @@ NAVIGATION / RENDER ITEMS
         <View
           style={[
             styles.composerContainer,
-            { paddingBottom: Math.max(insets.bottom, METRICS.ms(12)) },
+            {
+              paddingBottom: keyboardVisible
+                ? METRICS.ms(8)
+                : Math.max(insets.bottom, METRICS.ms(10)),
+            },
           ]}
         >
           <View style={styles.inputPill}>

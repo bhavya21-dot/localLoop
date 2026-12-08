@@ -22,6 +22,9 @@ import {
   deleteDealSuccess,
   deleteDealFailed,
   deleteDealReq,
+  likeBusinessDealReq,
+  likeBusinessDealSuccess,
+  likeBusinessDealFailed,
   likeDealCommentReq,
   likeDealCommentSuccess,
   likeDealCommentFailed,
@@ -213,7 +216,9 @@ const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
 
 const likeDealCommentSaga = function* likeDealCommentWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.likeDeal, payload);
+    const response = yield call(ApiService.likeDealComment, {
+      business_deal_comment_id: payload?.business_deal_comment_id,
+    });
     if (response?.status === 200) {
       yield put(likeDealCommentSuccess(response));
     } else {
@@ -224,6 +229,43 @@ const likeDealCommentSaga = function* likeDealCommentWorkerSaga({ payload }) {
       likeDealCommentFailed(
         error?.response?.data ?? { message: error?.message },
       ),
+    );
+  }
+};
+
+const likeBusinessDealSaga = function* likeBusinessDealWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.likeDeal, {
+      business_deal_id: payload?.business_deal_id,
+    });
+    if (response?.status === 200) {
+      yield put(
+        likeBusinessDealSuccess({
+          ...response,
+          business_deal_id: payload?.business_deal_id,
+          is_liked: payload?.is_liked,
+          request_id: payload?.request_id,
+        }),
+      );
+    } else {
+      yield put(
+        likeBusinessDealFailed({
+          ...(response ?? {}),
+          business_deal_id: payload?.business_deal_id,
+          is_liked: payload?.is_liked,
+          request_id: payload?.request_id,
+        }),
+      );
+    }
+  } catch (error) {
+    yield put(
+      likeBusinessDealFailed({
+        business_deal_id: payload?.business_deal_id,
+        is_liked: payload?.is_liked,
+        request_id: payload?.request_id,
+        message: error?.response?.data?.message ?? error?.message,
+        response: error?.response?.data,
+      }),
     );
   }
 };
@@ -298,6 +340,7 @@ export function* watchBusinessSaga() {
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
     takeEvery(deleteDealReq.type, deleteDealSaga),
+    takeEvery(likeBusinessDealReq.type, likeBusinessDealSaga),
     takeEvery(likeDealCommentReq.type, likeDealCommentSaga),
     takeEvery(getDealCommentsReq.type, getDealCommentsSaga),
     takeEvery(addDealCommentReq.type, addDealCommentSaga),

@@ -47,7 +47,8 @@ import { Loader } from '../../../Components/Common';
 
 const LIKE_SYNC_DEBOUNCE_MS = 200;
 
-const isLikedFlag = value => Number(value) === 1;
+const isLikedFlag = value =>
+  value === true || value === 'true' || Number(value) === 1;
 
 const setItemLiked = (item, liked) => {
   if (isLikedFlag(item?.is_liked) === liked) return item;
@@ -282,8 +283,13 @@ REDUX RESPONSE HANDLING
         continue;
       }
 
-      inflightLikeRef.current = { postId, sentLiked: entry.desiredLiked };
-      dispatch(likePostRequest({ post_id: postId }));
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      inflightLikeRef.current = {
+        postId,
+        sentLiked: entry.desiredLiked,
+        requestId,
+      };
+      dispatch(likePostRequest({ post_id: postId, request_id: requestId }));
       return;
     }
   }, [dispatch]);
@@ -316,11 +322,19 @@ REDUX RESPONSE HANDLING
     }
 
     const active = inflightLikeRef.current;
+    if (
+      !active ||
+      String(likeRes.response?.post_id) !== String(active.postId) ||
+      likeRes.response?.request_id !== active.requestId
+    ) {
+      return;
+    }
+
     inflightLikeRef.current = null;
     dispatch(clearLikePostRes());
 
-    const entry = active ? likeSyncRef.current[active.postId] : null;
-    if (active && entry) {
+    const entry = likeSyncRef.current[active.postId];
+    if (entry) {
       if (status === CONST.RESPONSES.SUCCESS) {
         entry.serverLiked = active.sentLiked;
         if (
@@ -608,7 +622,7 @@ RENDER ITEMS
   const renderPost = useCallback(
     ({ item }) => (
       <PostCard
-        item={item}
+        item={{ ...item, is_liked: isLikedFlag(item?.is_liked) ? 1 : 0 }}
         mediaBaseUrl={mediaBaseUrl}
         onHelpfulPress={handleLikePress}
         onCommentPress={handleCommentPress}

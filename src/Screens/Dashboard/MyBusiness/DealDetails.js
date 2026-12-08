@@ -31,12 +31,14 @@ import {
   deleteDealReq,
   addDealCommentReq,
   likeDealCommentReq,
+  likeBusinessDealReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
 import { MoreModal, DestructiveModal } from '../../../Components/Modals';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { goBack, ToastMessage, resolveMediaUri } from '../../../Helpers';
+import { useKeyboardVisible } from '../../../Components/Hooks';
 
 const formatCommentTimestamp = isoString => {
   if (!isoString) return '';
@@ -65,11 +67,13 @@ const formatCommentTimestamp = isoString => {
 
 const isLikedFlag = value => value === true || Number(value) === 1;
 const COMMENT_LIKE_SYNC_DELAY_MS = 400;
+const DEAL_LIKE_SYNC_DELAY_MS = 400;
 
 const DealDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const screenWidth = METRICS.screenWidth;
   const dispatch = useDispatch();
+  const keyboardVisible = useKeyboardVisible();
 
   const { masterDetails } = useSelector(state => state.auth);
   const {
@@ -77,6 +81,7 @@ const DealDetails = ({ route }) => {
     getDealCommentRes,
     addDealCommentRes,
     likeDealCommentRes,
+    likeBusinessDealRes,
   } = useSelector(state => state.business);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -85,7 +90,9 @@ const DealDetails = ({ route }) => {
   const initialDeal = route?.params?.deal;
   const [deal, setDeal] = useState(initialDeal);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [isHelpful, setIsHelpful] = useState(Boolean(initialDeal?.is_liked));
+  const [isHelpful, setIsHelpful] = useState(
+    isLikedFlag(initialDeal?.is_liked),
+  );
   const [helpfulCount, setHelpfulCount] = useState(
     Number(initialDeal?.total_likes) || 0,
   );
@@ -109,6 +116,9 @@ const DealDetails = ({ route }) => {
   const commentLikeSyncRef = useRef({});
   const commentLikeQueueRef = useRef([]);
   const inflightDealCommentLikeRef = useRef(null);
+  const dealLikeSyncRef = useRef({});
+  const dealLikeQueueRef = useRef([]);
+  const inflightDealLikeRef = useRef(null);
 
   const [moreModalVisible, setMoreModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -118,7 +128,7 @@ const DealDetails = ({ route }) => {
     if (route?.params?.deal || route?.params?.item) {
       const nextDeal = route?.params?.deal ?? route?.params?.item;
       setDeal(nextDeal);
-      setIsHelpful(Boolean(nextDeal?.is_liked));
+      setIsHelpful(isLikedFlag(nextDeal?.is_liked));
       setHelpfulCount(Number(nextDeal?.total_likes) || 0);
       if (Array.isArray(nextDeal?.comments)) {
         setComments(nextDeal.comments);
@@ -319,21 +329,186 @@ const DealDetails = ({ route }) => {
     [mediaSlides.length, screenWidth],
   );
 
-  const handleToggleHelpful = useCallback(() => {
-    setIsHelpful(prev => {
-      const next = !prev;
-      setHelpfulCount(c => Math.max(0, c + (next ? 1 : -1)));
-      return next;
-    });
+  const setDealLikeDisplay = useCallback(entry => {
+    const optimisticDelta =
+      entry.desiredLiked === entry.serverLiked
+        ? 0
+        : entry.desiredLiked
+        ? 1
+        : -1;
+    setIsHelpful(entry.desiredLiked);
+    setHelpfulCount(Math.max(0, entry.serverCount + optimisticDelta));
   }, []);
 
-  const handleFocusCommentComposer = useCallback(() => {
-    setReplyingToCommentId(null);
-    setTimeout(() => {
-      commentInputRef.current?.focus();
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
-  }, []);
+  const pumpDealLikeQueue = useCallback(() => {
+    if (inflightDealLikeRef.current) return;
+
+    while (dealLikeQueueRef.current.length > 0) {
+      const dealId = dealLikeQueueRef.current.shift();
+      const entry = dealLikeSyncRef.current[dealId];
+      if (!entry) continue;
+
+      if (entry.desiredLiked === entry.serverLiked) {
+        if (!entry.timer) delete dealLikeSyncRef.current[dealId];
+        continue;
+      }
+
+      inflightDealLikeRef.current = {
+        dealId,
+        sentLiked: entry.desiredLiked,
+        requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      };
+      dispatch(
+        likeBusinessDealReq({
+          business_deal_id: entry.apiDealId,
+          is_liked: entry.desiredLiked,
+          request_id: inflightDealLikeRef.current.requestId,
+        }),
+      );
+      return;
+    }
+  }, [dispatch]);
+
+  const flushDealLike = useCallback(
+    dealId => {
+      const entry = dealLikeSyncRef.current[dealId];
+      if (!entry) return;
+      entry.timer = null;
+
+      if (inflightDealLikeRef.current?.dealId === dealId) return;
+
+      if (!dealLikeQueueRef.current.includes(dealId)) {
+        dealLikeQueueRef.current.push(dealId);
+      }
+      pumpDealLikeQueue();
+    },
+    [pumpDealLikeQueue],
+  );
+
+  const handleToggleHelpful = useCallback(
+    likeTarget => {
+      const apiDealId =
+        likeTarget?.id ??
+        likeTarget?.business_deal_id ??
+        deal?.id ??
+        deal?.business_deal_id;
+      if (apiDealId == null) return;
+
+      const dealId = String(apiDealId);
+      let entry = dealLikeSyncRef.current[dealId];
+      if (!entry) {
+        const serverLiked = isLikedFlag(
+          likeTarget?.is_liked ?? deal?.is_liked ?? isHelpful,
+        );
+        entry = {
+          apiDealId,
+          serverLiked,
+          desiredLiked: serverLiked,
+          serverCount:
+            Number(
+              likeTarget?.total_likes ?? deal?.total_likes ?? helpfulCount,
+            ) || 0,
+          timer: null,
+        };
+        dealLikeSyncRef.current[dealId] = entry;
+      }
+
+      entry.desiredLiked = !entry.desiredLiked;
+      setDealLikeDisplay(entry);
+
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = setTimeout(
+        () => flushDealLike(dealId),
+        DEAL_LIKE_SYNC_DELAY_MS,
+      );
+    },
+    [
+      deal?.business_deal_id,
+      deal?.id,
+      deal?.is_liked,
+      deal?.total_likes,
+      flushDealLike,
+      helpfulCount,
+      isHelpful,
+      setDealLikeDisplay,
+    ],
+  );
+
+  useEffect(() => {
+    if (!likeBusinessDealRes) return;
+
+    const { status, response } = likeBusinessDealRes;
+
+    if (
+      status !== CONST.RESPONSES.SUCCESS &&
+      status !== CONST.RESPONSES.FAILED
+    ) {
+      return;
+    }
+
+    // Ignore responses that belong to another screen's request
+    const active = inflightDealLikeRef.current;
+    if (
+      !active ||
+      String(response?.business_deal_id) !== String(active.dealId) ||
+      response?.request_id !== active.requestId
+    ) {
+      return;
+    }
+    inflightDealLikeRef.current = null;
+
+    const entry = dealLikeSyncRef.current[active.dealId];
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      if (entry) {
+        if (active.sentLiked !== entry.serverLiked) {
+          entry.serverCount = Math.max(
+            0,
+            entry.serverCount + (active.sentLiked ? 1 : -1),
+          );
+        }
+        entry.serverLiked = active.sentLiked;
+        setDealLikeDisplay(entry);
+
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !dealLikeQueueRef.current.includes(active.dealId)
+        ) {
+          dealLikeQueueRef.current.push(active.dealId);
+        }
+      }
+    } else if (status === CONST.RESPONSES.FAILED) {
+      // Roll the heart and count back to the server state
+      if (entry) {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setDealLikeDisplay(entry);
+      }
+      ToastMessage.error(
+        response?.message ||
+          t(i18nKeys.ERROR.LIKE_FAILED) ||
+          'Unable to like this deal.',
+        2500,
+      );
+    }
+
+    if (entry && entry.desiredLiked === entry.serverLiked && !entry.timer) {
+      delete dealLikeSyncRef.current[active.dealId];
+    }
+
+    pumpDealLikeQueue();
+  }, [dispatch, likeBusinessDealRes, pumpDealLikeQueue, setDealLikeDisplay]);
+
+  useEffect(
+    () => () => {
+      Object.values(dealLikeSyncRef.current).forEach(entry => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+    },
+    [],
+  );
 
   const handleSharePress = useCallback(() => {
     ToastMessage.info(t(i18nKeys.LABELS.SHARE), 1500);
@@ -638,7 +813,7 @@ const DealDetails = ({ route }) => {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
           ref={scrollViewRef}
@@ -721,7 +896,7 @@ const DealDetails = ({ route }) => {
               mediaBaseUrl={mediaBaseUrl}
               config={config}
               onHelpfulPress={handleToggleHelpful}
-              onCommentPress={handleFocusCommentComposer}
+              //onCommentPress={handleFocusCommentComposer}
               onSharePress={handleSharePress}
               onMorePress={handleOpenMoreModal}
             />
@@ -729,12 +904,12 @@ const DealDetails = ({ route }) => {
 
           <View style={styles.commentsSection}>
             <Text style={styles.commentsHeading}>
-              {t(i18nKeys.LABELS.COMMENTS || 'Comments')}
+              {t(i18nKeys.HEADERS.COMMENTS)}
             </Text>
 
             {comments.length === 0 ? (
               <Text style={styles.emptyCommentsText}>
-                {t(i18nKeys.TEXTS.NO_COMMENTS || 'No comments yet.')}
+                {t(i18nKeys.TEXTS.NO_COMMENT)}
               </Text>
             ) : (
               comments.map(comment => {
@@ -768,7 +943,11 @@ const DealDetails = ({ route }) => {
         <View
           style={[
             styles.composerContainer,
-            { paddingBottom: Math.max(insets.bottom, METRICS.ms(12)) },
+            {
+              paddingBottom: keyboardVisible
+                ? METRICS.ms(8)
+                : Math.max(insets.bottom, METRICS.ms(10)),
+            },
           ]}
         >
           <View style={styles.inputPill}>
@@ -921,7 +1100,7 @@ const styles = StyleSheet.create({
   },
   commentsHeading: {
     fontSize: Typography.fontSizes.fs15,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(4),
   },
