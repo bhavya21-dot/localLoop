@@ -172,6 +172,14 @@ const BusinessDetails = ({ route }) => {
     setSelectedMoreDeal(null);
   };
 
+  const onCardPress = useCallback(selectedDeal => {
+    const dealId = selectedDeal?.id ?? selectedDeal?.business_deal_id;
+    navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
+      dealId,
+      deal: selectedDeal,
+    });
+  }, []);
+
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" translucent />
@@ -253,6 +261,7 @@ const BusinessDetails = ({ route }) => {
                 mediaBaseUrl={masterData?.mediaBaseUrl}
                 config={masterData?.config}
                 onMorePress={handleMorePress}
+                onPress={onCardPress}
               />
             ))
           )}

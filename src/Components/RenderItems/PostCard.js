@@ -64,6 +64,7 @@ const PostCard = ({
   item,
   mediaBaseUrl,
   config,
+  onPress,
   onHelpfulPress,
   onCommentPress,
   onSharePress,
@@ -231,8 +232,17 @@ const PostCard = ({
     onMorePress?.(item);
   }, [item, onMorePress]);
 
+  const handleCardPress = useCallback(() => {
+    onPress?.(item);
+  }, [item, onPress]);
+
   return (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      activeOpacity={0.85}
+      onPress={handleCardPress}
+      disabled={!onPress}
+    >
       <View style={styles.topRow}>
         <View style={styles.authorLeft}>
           {avatarSource?.uri && failedAvatarUri !== avatarSource.uri ? (
@@ -434,7 +444,7 @@ const PostCard = ({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 

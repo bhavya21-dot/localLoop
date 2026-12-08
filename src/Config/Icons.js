@@ -87,6 +87,7 @@ export const ICONS = {
   BUSINESS_CREATED: require('../Assets/Icons/businessCreated.png'),
   ADD_PHOTO: require('../Assets/Icons/addPhoto.png'),
   CALENDAR: require('../Assets/Icons/calendar.png'),
+  DELETE_DEAL: require('../Assets/Icons/deleteDeal.png'),
 };
 
 export const IMAGES = {
