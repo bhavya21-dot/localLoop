@@ -22,6 +22,18 @@ import {
   deleteDealSuccess,
   deleteDealFailed,
   deleteDealReq,
+  likeDealCommentReq,
+  likeDealCommentSuccess,
+  likeDealCommentFailed,
+  getDealCommentsReq,
+  getDealCommentsSuccess,
+  getDealCommentsFailed,
+  addDealCommentReq,
+  addDealCommentSuccess,
+  addDealCommentFailed,
+  deleteDealCommentReq,
+  deleteDealCommentSuccess,
+  deleteDealCommentFailed,
 } from '../Slices/BusinessSlice';
 
 const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
@@ -135,15 +147,34 @@ const updateBusinessSaga = function* updateBusinessWorkerSaga({ payload }) {
 
 const postDealSaga = function* postDealWorkerSaga({ payload }) {
   try {
-    const response = yield call(ApiService.postBusinessDeal, payload);
+    const response = yield call(ApiService.postBusinessDeal, payload?.payload);
     if (response && response?.data) {
-      yield put(postDealSuccess(response?.data));
+      yield put(
+        postDealSuccess({
+          localDealId: payload.localDealId,
+          deal: response.data,
+          message: response?.message,
+        }),
+      );
     } else {
-      yield put(postDealFailed(response));
+      yield put(
+        postDealFailed({
+          localDealId: payload?.localDealId,
+          message: response?.message || 'Unable to create deal.',
+          response,
+        }),
+      );
     }
   } catch (error) {
     yield put(
-      postDealFailed(error?.response?.data ?? { message: error?.message }),
+      postDealFailed({
+        localDealId: payload?.localDealId,
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          'Unable to create deal.',
+        response: error?.response?.data,
+      }),
     );
   }
 };
@@ -163,6 +194,84 @@ const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
   }
 };
 
+const likeDealCommentSaga = function* likeDealCommentWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.likeDeal, payload);
+    if (response?.status === 200) {
+      yield put(likeDealCommentSuccess(response));
+    } else {
+      yield put(likeDealCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      likeDealCommentFailed(
+        error?.response?.data ?? { message: error?.message },
+      ),
+    );
+  }
+};
+
+const getDealCommentsSaga = function* getDealCommentsWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.getDealComments, payload);
+    if (response?.data !== undefined && response?.data !== null) {
+      yield put(
+        getDealCommentsSuccess({
+          ...response.data,
+          deal_id: response.data?.deal_id ?? payload?.deal_id,
+        }),
+      );
+    } else {
+      yield put(getDealCommentsFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      getDealCommentsFailed(
+        error?.response?.data ?? {
+          message: error?.message,
+          deal_id: payload?.deal_id,
+        },
+      ),
+    );
+  }
+};
+
+const addDealCommentSaga = function* addDealCommentWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.addDealComment, payload);
+    if (response?.data !== undefined && response?.data !== null) {
+      yield put(addDealCommentSuccess(response.data));
+    } else {
+      yield put(addDealCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      addDealCommentFailed(
+        error?.response?.data ?? { message: error?.message },
+      ),
+    );
+  }
+};
+
+const deleteDealCommentSaga = function* deleteDealCommentWorkerSaga({
+  payload,
+}) {
+  try {
+    const response = yield call(ApiService.deleteDealComment, payload);
+    if (response?.status === 200) {
+      yield put(deleteDealCommentSuccess(response));
+    } else {
+      yield put(deleteDealCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      deleteDealCommentFailed(
+        error?.response?.data ?? { message: error?.message },
+      ),
+    );
+  }
+};
+
 export function* watchBusinessSaga() {
   yield all([
     takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
@@ -172,5 +281,9 @@ export function* watchBusinessSaga() {
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
     takeEvery(deleteDealReq.type, deleteDealSaga),
+    takeEvery(likeDealCommentReq.type, likeDealCommentSaga),
+    takeEvery(getDealCommentsReq.type, getDealCommentsSaga),
+    takeEvery(addDealCommentReq.type, addDealCommentSaga),
+    takeEvery(deleteDealCommentReq.type, deleteDealCommentSaga),
   ]);
 }

@@ -3,6 +3,7 @@ import {
   Text,
   View,
   Image,
+  ImageBackground,
   Keyboard,
   TouchableOpacity,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   KeyboardAvoidingView,
   FlatList,
   StatusBar,
+  Platform,
 } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import React, {
@@ -23,9 +25,12 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import { CONST, IMAGES, ICONS } from '../../../Config';
+import { Loader } from '../../../Components/Common';
 import {
   clearDeleteDealRes,
   deleteDealReq,
+  addDealCommentReq,
+  likeDealCommentReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
@@ -33,13 +38,46 @@ import { MoreModal, DestructiveModal } from '../../../Components/Modals';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { goBack, ToastMessage, resolveMediaUri } from '../../../Helpers';
 
+const formatCommentTimestamp = isoString => {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const now = new Date();
+  const isSameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+
+  if (isSameDay) {
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    return `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+  }
+
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  return `${mm}/${dd}/${yyyy}`;
+};
+
+const isLikedFlag = value => value === true || Number(value) === 1;
+const COMMENT_LIKE_SYNC_DELAY_MS = 400;
+
 const DealDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const screenWidth = METRICS.screenWidth;
   const dispatch = useDispatch();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { deleteDealRes } = useSelector(state => state.business);
+  const {
+    deleteDealRes,
+    getDealCommentRes,
+    addDealCommentRes,
+    likeDealCommentRes,
+  } = useSelector(state => state.business);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
@@ -52,7 +90,6 @@ const DealDetails = ({ route }) => {
     Number(initialDeal?.total_likes) || 0,
   );
 
-  // Comments state (seed from deal if present)
   const [comments, setComments] = useState(() =>
     Array.isArray(initialDeal?.comments) ? initialDeal.comments : [],
   );
@@ -62,13 +99,17 @@ const DealDetails = ({ route }) => {
   const [replyText, setReplyText] = useState('');
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
 
-  // Bottom composer state
   const [commentInput, setCommentInput] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const commentInputRef = useRef(null);
   const scrollViewRef = useRef(null);
+  const pendingCommentRef = useRef(null);
+  const handledAddDealCommentRes = useRef(addDealCommentRes);
+  const handledLikeDealCommentRes = useRef(likeDealCommentRes);
+  const commentLikeSyncRef = useRef({});
+  const commentLikeQueueRef = useRef([]);
+  const inflightDealCommentLikeRef = useRef(null);
 
-  // More & Delete modal state
   const [moreModalVisible, setMoreModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const isDeletingDealRef = useRef(false);
@@ -107,6 +148,114 @@ const DealDetails = ({ route }) => {
       dispatch(clearDeleteDealRes());
     }
   }, [deleteDealRes, dispatch]);
+
+  useEffect(() => {
+    if (!getDealCommentRes) return;
+
+    const { status, response } = getDealCommentRes;
+    console.log('Response: ', response);
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setComments(response?.list);
+    } else if (status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Failed to get comments', 25000);
+      return;
+    }
+  }, [getDealCommentRes]);
+
+  useEffect(() => {
+    if (
+      !addDealCommentRes ||
+      handledAddDealCommentRes.current === addDealCommentRes
+    ) {
+      return;
+    }
+    handledAddDealCommentRes.current = addDealCommentRes;
+
+    if (addDealCommentRes.status === CONST.RESPONSES.NULL) return;
+
+    const pendingComment = pendingCommentRef.current;
+    if (addDealCommentRes.status === CONST.RESPONSES.SUCCESS) {
+      setIsSubmittingComment(false);
+      setIsSubmittingReply(false);
+
+      if (pendingComment) {
+        const response = addDealCommentRes.response;
+        const responseComment =
+          response?.comment?.comment ??
+          response?.data?.comment ??
+          (typeof response?.comment === 'string' ? response.comment : null) ??
+          (typeof response?.data === 'string' ? response.data : null);
+        const responseDetails =
+          response?.comment && typeof response.comment === 'object'
+            ? response.comment
+            : response?.data && typeof response.data === 'object'
+            ? response.data
+            : response && typeof response === 'object'
+            ? response
+            : {};
+        const createdComment = {
+          ...responseDetails,
+          comment: responseComment || pendingComment.comment,
+          created_at:
+            response?.comment?.created_at ??
+            response?.data?.created_at ??
+            response?.created_at ??
+            new Date().toISOString(),
+          user_details: response?.comment?.user_details ??
+            response?.data?.user_details ??
+            response?.user_details ?? {
+              full_name: 'You',
+              profile_image: null,
+            },
+          replies: [],
+        };
+
+        if (pendingComment.parentCommentId != null) {
+          setComments(prev =>
+            prev.map(existingComment => {
+              if (
+                String(existingComment?.id) !==
+                String(pendingComment.parentCommentId)
+              ) {
+                return existingComment;
+              }
+              const replies = Array.isArray(existingComment?.replies)
+                ? existingComment.replies
+                : Array.isArray(existingComment?.reply_comments)
+                ? existingComment.reply_comments
+                : [];
+              return {
+                ...existingComment,
+                replies: [...replies, createdComment],
+              };
+            }),
+          );
+          setReplyingToCommentId(null);
+          setReplyMention('');
+          if (replyText.trim() === pendingComment.inputText) setReplyText('');
+        } else {
+          setComments(prev => [...prev, createdComment]);
+          if (commentInput.trim() === pendingComment.inputText) {
+            setCommentInput('');
+          }
+        }
+
+        setTimeout(() => {
+          scrollViewRef.current?.scrollToEnd({ animated: true });
+        }, 100);
+      }
+      pendingCommentRef.current = null;
+    } else if (addDealCommentRes.status === CONST.RESPONSES.FAILED) {
+      setIsSubmittingComment(false);
+      setIsSubmittingReply(false);
+      pendingCommentRef.current = null;
+      ToastMessage.error(
+        addDealCommentRes.response?.message || 'Failed to add comment',
+        3000,
+      );
+    }
+  }, [addDealCommentRes, commentInput, replyText]);
 
   const mediaSlides = useMemo(() => {
     const rawList = Array.isArray(deal?.post_medias)
@@ -214,14 +363,141 @@ const DealDetails = ({ route }) => {
     dispatch(deleteDealReq({ business_deal_id: dealId }));
   }, [deal?.business_deal_id, deal?.id, dispatch]);
 
-  const handleToggleCommentLike = useCallback(commentItem => {
-    const commentId = String(commentItem?.id ?? '');
-    if (!commentId) return;
+  const setCommentLiked = useCallback((commentId, liked) => {
     setLikedCommentIds(prev => ({
       ...prev,
-      [commentId]: !prev[commentId],
+      [String(commentId)]: liked,
     }));
   }, []);
+
+  const pumpDealCommentLikeQueue = useCallback(() => {
+    if (inflightDealCommentLikeRef.current) return;
+
+    while (commentLikeQueueRef.current.length > 0) {
+      const commentId = commentLikeQueueRef.current.shift();
+      const entry = commentLikeSyncRef.current[commentId];
+      if (!entry) continue;
+
+      if (entry.desiredLiked === entry.serverLiked) {
+        if (!entry.timer) delete commentLikeSyncRef.current[commentId];
+        continue;
+      }
+
+      inflightDealCommentLikeRef.current = {
+        commentId,
+        sentLiked: entry.desiredLiked,
+      };
+      dispatch(
+        likeDealCommentReq({
+          business_deal_comment_id: entry.apiCommentId,
+        }),
+      );
+      return;
+    }
+  }, [dispatch]);
+
+  const flushDealCommentLike = useCallback(
+    commentId => {
+      const entry = commentLikeSyncRef.current[commentId];
+      if (!entry) return;
+      entry.timer = null;
+
+      if (inflightDealCommentLikeRef.current?.commentId === commentId) return;
+
+      if (!commentLikeQueueRef.current.includes(commentId)) {
+        commentLikeQueueRef.current.push(commentId);
+      }
+      pumpDealCommentLikeQueue();
+    },
+    [pumpDealCommentLikeQueue],
+  );
+
+  const handleToggleCommentLike = useCallback(
+    commentItem => {
+      const apiCommentId =
+        commentItem?.id ?? commentItem?.business_deal_comment_id;
+      if (apiCommentId == null) return;
+
+      const commentId = String(apiCommentId);
+      let entry = commentLikeSyncRef.current[commentId];
+      if (!entry) {
+        const current = isLikedFlag(commentItem?.is_liked);
+        entry = {
+          apiCommentId,
+          serverLiked: current,
+          desiredLiked: current,
+          timer: null,
+        };
+        commentLikeSyncRef.current[commentId] = entry;
+      }
+
+      entry.desiredLiked = !entry.desiredLiked;
+      setCommentLiked(commentId, entry.desiredLiked);
+
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = setTimeout(
+        () => flushDealCommentLike(commentId),
+        COMMENT_LIKE_SYNC_DELAY_MS,
+      );
+    },
+    [flushDealCommentLike, setCommentLiked],
+  );
+
+  useEffect(() => {
+    if (
+      !likeDealCommentRes ||
+      likeDealCommentRes === handledLikeDealCommentRes.current
+    ) {
+      return;
+    }
+    handledLikeDealCommentRes.current = likeDealCommentRes;
+
+    const { status } = likeDealCommentRes;
+    if (
+      status !== CONST.RESPONSES.SUCCESS &&
+      status !== CONST.RESPONSES.FAILED
+    ) {
+      return;
+    }
+
+    const active = inflightDealCommentLikeRef.current;
+    inflightDealCommentLikeRef.current = null;
+    const entry = active ? commentLikeSyncRef.current[active.commentId] : null;
+
+    if (active && entry) {
+      if (status === CONST.RESPONSES.SUCCESS) {
+        entry.serverLiked = active.sentLiked;
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !commentLikeQueueRef.current.includes(active.commentId)
+        ) {
+          commentLikeQueueRef.current.push(active.commentId);
+        }
+      } else {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setCommentLiked(active.commentId, entry.serverLiked);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      }
+
+      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+        delete commentLikeSyncRef.current[active.commentId];
+      }
+    }
+
+    pumpDealCommentLikeQueue();
+  }, [likeDealCommentRes, pumpDealCommentLikeQueue, setCommentLiked]);
+
+  useEffect(
+    () => () => {
+      Object.values(commentLikeSyncRef.current).forEach(entry => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+    },
+    [],
+  );
 
   const handleReplyPress = useCallback(commentItem => {
     const commentId = String(commentItem?.id ?? '');
@@ -233,43 +509,50 @@ const DealDetails = ({ route }) => {
 
   const handleSubmitInlineReply = useCallback(() => {
     const trimmed = replyText.trim();
-    if (!trimmed || !replyingToCommentId || isSubmittingReply) return;
+    if (
+      !trimmed ||
+      !replyingToCommentId ||
+      isSubmittingReply ||
+      isSubmittingComment
+    ) {
+      return;
+    }
 
     setIsSubmittingReply(true);
     const formattedComment = replyMention
       ? `@${replyMention} ${trimmed}`
       : trimmed;
+    const businessDealId = deal?.id ?? deal?.business_deal_id;
+    if (businessDealId == null) {
+      setIsSubmittingReply(false);
+      ToastMessage.error('Unable to identify this deal', 3000);
+      return;
+    }
 
-    const newReply = {
-      id: `reply-${Date.now()}`,
+    pendingCommentRef.current = {
       comment: formattedComment,
-      created_at: new Date().toISOString(),
-      user_details: {
-        full_name: 'You',
-        profile_image: null,
-      },
+      inputText: trimmed,
+      parentCommentId: replyingToCommentId,
     };
-
-    setComments(prev =>
-      prev.map(c => {
-        if (String(c?.id) !== String(replyingToCommentId)) return c;
-        const existingReplies = Array.isArray(c?.replies)
-          ? c.replies
-          : Array.isArray(c?.reply_comments)
-          ? c.reply_comments
-          : [];
-        return {
-          ...c,
-          replies: [...existingReplies, newReply],
-        };
+    Keyboard.dismiss();
+    dispatch(
+      addDealCommentReq({
+        business_deal_id: businessDealId,
+        comment: formattedComment,
+        parent_comment_id: replyingToCommentId,
+        media_files: [],
       }),
     );
-
-    setReplyText('');
-    setReplyMention('');
-    setReplyingToCommentId(null);
-    setIsSubmittingReply(false);
-  }, [isSubmittingReply, replyMention, replyText, replyingToCommentId]);
+  }, [
+    deal?.business_deal_id,
+    deal?.id,
+    dispatch,
+    isSubmittingComment,
+    isSubmittingReply,
+    replyMention,
+    replyText,
+    replyingToCommentId,
+  ]);
 
   const renderReplyItem = useCallback(
     reply => (
@@ -294,30 +577,36 @@ const DealDetails = ({ route }) => {
 
   const handlePostTopComment = useCallback(() => {
     const trimmed = commentInput.trim();
-    if (!trimmed || isSubmittingComment) return;
+    if (!trimmed || isSubmittingComment || isSubmittingReply) return;
+
+    const businessDealId = deal?.id ?? deal?.business_deal_id;
+    if (businessDealId == null) {
+      ToastMessage.error('Unable to identify this deal', 3000);
+      return;
+    }
 
     setIsSubmittingComment(true);
     Keyboard.dismiss();
-
-    const createdComment = {
-      id: `comment-${Date.now()}`,
+    pendingCommentRef.current = {
       comment: trimmed,
-      created_at: new Date().toISOString(),
-      user_details: {
-        full_name: 'You',
-        profile_image: null,
-      },
-      replies: [],
+      inputText: trimmed,
+      parentCommentId: null,
     };
-
-    setComments(prev => [...prev, createdComment]);
-    setCommentInput('');
-    setIsSubmittingComment(false);
-
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
-  }, [commentInput, isSubmittingComment]);
+    dispatch(
+      addDealCommentReq({
+        business_deal_id: businessDealId,
+        comment: trimmed,
+        media_files: [],
+      }),
+    );
+  }, [
+    commentInput,
+    deal?.business_deal_id,
+    deal?.id,
+    dispatch,
+    isSubmittingComment,
+    isSubmittingReply,
+  ]);
 
   const renderCarouselSlide = useCallback(
     ({ item }) => {
@@ -341,7 +630,8 @@ const DealDetails = ({ route }) => {
     [screenWidth],
   );
 
-  const canSubmitComment = Boolean(commentInput.trim()) && !isSubmittingComment;
+  const canSubmitComment =
+    Boolean(commentInput.trim()) && !isSubmittingComment && !isSubmittingReply;
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" translucent />
@@ -453,7 +743,10 @@ const DealDetails = ({ route }) => {
                   <CommentItem
                     key={commentId}
                     item={comment}
-                    isLiked={Boolean(likedCommentIds[commentId])}
+                    isLiked={
+                      likedCommentIds[commentId] ??
+                      isLikedFlag(comment?.is_liked)
+                    }
                     onToggleLike={handleToggleCommentLike}
                     onReplyPress={handleReplyPress}
                     getAvatarSource={getAvatarSource}
@@ -474,42 +767,53 @@ const DealDetails = ({ route }) => {
 
         <View
           style={[
-            styles.composerBar,
-            { paddingBottom: Math.max(insets.bottom, METRICS.ms(10)) },
+            styles.composerContainer,
+            { paddingBottom: Math.max(insets.bottom, METRICS.ms(12)) },
           ]}
         >
-          <View style={styles.composerPill}>
+          <View style={styles.inputPill}>
             <TextInput
               ref={commentInputRef}
               value={commentInput}
               onChangeText={setCommentInput}
-              placeholder="Write comment here..."
+              placeholder={t(i18nKeys.PLACEHOLDERS.WRITE_COMMENT)}
               placeholderTextColor={COLORS.TEXT_SECONDARY}
-              style={styles.composerInput}
+              style={styles.textInput}
               multiline
+              scrollEnabled
+              textAlignVertical="top"
               maxLength={500}
-              returnKeyType="send"
-              onSubmitEditing={handlePostTopComment}
             />
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handlePostTopComment}
-              disabled={!canSubmitComment}
+            <ImageBackground
+              source={IMAGES.COMMENT_BOX}
+              resizeMode="cover"
               style={[
-                styles.composerSubmitBtn,
-                !canSubmitComment && styles.composerSubmitBtnDisabled,
+                styles.submitButtonBg,
+                !canSubmitComment && styles.submitButtonDisabled,
               ]}
             >
-              <Image
-                source={ICONS.COMMENT_POST}
-                resizeMode="contain"
-                style={styles.composerBtnIcon}
-              />
-              <Text style={styles.composerSubmitText}>
-                {t(i18nKeys.LABELS.COMMENT || 'Comment')}
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handlePostTopComment}
+                disabled={!canSubmitComment}
+                style={styles.submitButton}
+              >
+                {isSubmittingComment ? (
+                  <Loader color={COLORS.WHITE} size="small" />
+                ) : (
+                  <>
+                    <Image
+                      source={ICONS.COMMENT}
+                      resizeMode="contain"
+                      style={styles.submitIcon}
+                    />
+                    <Text style={styles.submitButtonText} numberOfLines={1}>
+                      {t(i18nKeys.LABELS.COMMENT)}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </ImageBackground>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -653,54 +957,57 @@ const styles = StyleSheet.create({
     lineHeight: METRICS.ms(17),
     marginTop: METRICS.ms(2),
   },
-  composerBar: {
+  composerContainer: {
     paddingHorizontal: METRICS.ms(14),
-    paddingTop: METRICS.ms(6),
-    backgroundColor: COLORS.WHITE,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.BORDER,
+    paddingTop: METRICS.ms(8),
   },
-  composerPill: {
+  inputPill: {
+    maxHeight: METRICS.ms(80),
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: COLORS.LIGHT_BLUE_10,
-    borderRadius: METRICS.ms(18),
+    borderRadius: METRICS.ms(16),
     paddingLeft: METRICS.ms(16),
-    paddingRight: METRICS.ms(6),
-    paddingVertical: METRICS.ms(6),
-    minHeight: METRICS.s(54),
-    gap: METRICS.ms(10),
+    paddingRight: METRICS.ms(2),
+    paddingVertical: METRICS.ms(2),
+    gap: METRICS.ms(8),
   },
-  composerInput: {
+  textInput: {
     flex: 1,
     maxHeight: METRICS.s(84),
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.Medium,
-    color: COLORS.TEXT_DARK,
     paddingVertical: METRICS.ms(4),
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_DARK,
   },
-  composerSubmitBtn: {
+  submitButtonBg: {
+    minWidth: METRICS.s(100),
+    height: METRICS.s(45),
+    borderRadius: METRICS.ms(16),
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.PRIMARY,
-    borderRadius: METRICS.ms(14),
-    paddingHorizontal: METRICS.ms(16),
-    height: METRICS.s(42),
+    paddingHorizontal: METRICS.ms(12),
     gap: METRICS.ms(6),
   },
-  composerSubmitBtnDisabled: {
-    opacity: 0.45,
+  submitButtonDisabled: {
+    opacity: 0.5,
+    tintColor: COLORS.GRAY,
   },
-  composerBtnIcon: {
+  submitIcon: {
     width: METRICS.s(15),
     height: METRICS.s(15),
     tintColor: COLORS.WHITE,
   },
-  composerSubmitText: {
-    color: COLORS.WHITE,
-    fontSize: Typography.fontSizes.fs13,
+  submitButtonText: {
+    fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.WHITE,
   },
 });

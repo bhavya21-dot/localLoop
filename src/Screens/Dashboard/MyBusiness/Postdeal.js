@@ -9,12 +9,12 @@ import {
   TouchableOpacity,
   ImageBackground,
 } from 'react-native';
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { CONST, ICONS, IMAGES } from '../../../Config';
+import { ICONS, IMAGES } from '../../../Config';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
@@ -28,13 +28,14 @@ import {
   ToastMessage,
   formatDateLabel,
   formatApiDateTime,
-  goBack,
   uploadImage,
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import {
   clearPostDeal,
+  addLocalBusinessDeal,
+  postDealFailed,
   postDealRequest,
 } from '../../../Redux/Slices/BusinessSlice';
 
@@ -46,7 +47,7 @@ const Postdeal = () => {
   const insets = useSafeAreaInsets();
   const { masterDetails } = useSelector(state => state.auth);
   const { getProfileRes } = useSelector(state => state.profile);
-  const { postDealRes, deleteDealRes } = useSelector(state => state.business);
+  const { postDealRes } = useSelector(state => state.business);
   const masterData = masterDetails?.response;
   const profile = getProfileRes?.response?.data ?? getProfileRes?.response;
   const district = profile?.districts?.[0];
@@ -79,33 +80,19 @@ const Postdeal = () => {
   const today = new Date();
 
   useEffect(() => {
-    if (!postDealRes) return;
-
-    const { status, response } = postDealRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      setIsSubmitting(false);
-      dispatch(clearPostDeal());
-      goBack();
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSubmitting(false);
-      ToastMessage.error('Unable to create deal', 2500);
-      dispatch(clearPostDeal());
-      console.log(response);
+    if (!postDealRes || postDealRes.status === CONST.RESPONSES.NULL) {
+      return;
     }
-  }, [postDealRes]);
 
-  useEffect(() => {
-    if (!deleteDealRes) return;
-
-    const { status, response } = deleteDealRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success('Deal Deleted.', 2500);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Failed to delete deal.', 3000);
+    if (postDealRes.status === CONST.RESPONSES.SUCCESS) {
+    } else if (postDealRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(
+        postDealRes.response?.message || 'Unable to create deal.',
+        2500,
+      );
     }
-  }, [deleteDealRes]);
+    dispatch(clearPostDeal());
+  }, [dispatch, postDealRes]);
 
   const clearError = useCallback(key => {
     setErrors(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
@@ -114,6 +101,10 @@ const Postdeal = () => {
   const handlePhotoPress = useCallback(() => {
     Keyboard.dismiss();
     setImagePickerVisible(true);
+  }, []);
+
+  const handleRemovePhoto = useCallback(() => {
+    setSelectedImage(null);
   }, []);
 
   const openDatePicker = useCallback(
@@ -181,7 +172,7 @@ const Postdeal = () => {
     [pickDealImage],
   );
 
-  const handlePublish = useCallback(async () => {
+  const handlePublish = useCallback(() => {
     if (isSubmitting) return;
     Keyboard.dismiss();
 
@@ -219,54 +210,105 @@ const Postdeal = () => {
 
     setIsSubmitting(true);
 
-    try {
-      const uploadedMedia = selectedImage
-        ? await uploadImage({
-            image: selectedImage,
-            folder: 'post_media',
-            config: masterData?.config,
-            media: masterData?.mediaBaseUrl,
-          })
-        : null;
-
-      const mediaUrl =
-        typeof uploadedMedia === 'string'
-          ? uploadedMedia
-          : uploadedMedia?.url ?? uploadedMedia?.media_url ?? null;
-
-      const thumbnailUrl =
-        typeof uploadedMedia === 'object' && uploadedMedia?.thumbnail_image
-          ? uploadedMedia.thumbnail_image
-          : mediaUrl;
-
-      const mediaFiles = mediaUrl
+    const localDealId = `local-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+    const localImageUri = selectedImage?.path
+      ? selectedImage.path.startsWith('file://')
+        ? selectedImage.path
+        : `file://${selectedImage.path}`
+      : null;
+    const localDeal = {
+      local_id: localDealId,
+      id: localDealId,
+      business_page_id: businessPageId,
+      category_id: selectedCategory.id,
+      title: title.trim(),
+      description: description.trim(),
+      created_at: new Date().toISOString(),
+      start_date: formatApiDateTime(startDate),
+      end_date: formatApiDateTime(endDate),
+      is_local_deal: isDistrictFixed ? 'true' : 'false',
+      is_pending: true,
+      total_likes: 0,
+      total_comments: 0,
+      is_liked: 0,
+      user_id: profile?.id,
+      user_details: {
+        id: profile?.id,
+        full_name: profile?.full_name ?? 'You',
+        profile_image: profile?.profile_image,
+      },
+      districts: [district],
+      post_medias: localImageUri
         ? [
             {
               media_type: 1,
-              media_url: mediaUrl,
-              thumbnail_image: thumbnailUrl,
+              media: localImageUri,
+              thumbnail_image: localImageUri,
             },
           ]
-        : [];
+        : [],
+    };
+    const requestPayload = {
+      business_page_id: businessPageId,
+      category_id: selectedCategory.id,
+      title: title.trim(),
+      description: description.trim(),
+      start_date: formatApiDateTime(startDate),
+      end_date: formatApiDateTime(endDate),
+      is_local_deal: isDistrictFixed ? 'true' : 'false',
+      district_ids: [district.id],
+    };
 
-      const payload = {
-        business_page_id: businessPageId,
-        category_id: selectedCategory.id,
-        title: title.trim(),
-        description: description.trim(),
-        start_date: `${formatApiDateTime(startDate)}`,
-        end_date: `${formatApiDateTime(endDate)}`,
-        is_local_deal: isDistrictFixed ? 'true' : 'false',
-        media_files: mediaFiles,
-        district_ids: [district.id],
-      };
-      console.log('Payload: ', payload);
-      dispatch(postDealRequest(payload));
-    } catch (error) {
-      console.log('Error posting deal: ', error);
-      setIsSubmitting(false);
-      ToastMessage.error('Unable to create deal', 2500);
-    }
+    dispatch(addLocalBusinessDeal(localDeal));
+    dispatch(clearPostDeal());
+
+    const publishDeal = async () => {
+      try {
+        const uploadedMedia = selectedImage
+          ? await uploadImage({
+              image: selectedImage,
+              folder: 'post_media',
+              config: masterData?.config,
+              media: masterData?.mediaBaseUrl,
+            })
+          : null;
+        const mediaUrl =
+          typeof uploadedMedia === 'string'
+            ? uploadedMedia
+            : uploadedMedia?.url ?? uploadedMedia?.media_url ?? null;
+        const thumbnailUrl =
+          typeof uploadedMedia === 'object' && uploadedMedia?.thumbnail_image
+            ? uploadedMedia.thumbnail_image
+            : mediaUrl;
+        const mediaFiles = mediaUrl
+          ? [
+              {
+                media_type: 1,
+                media_url: mediaUrl,
+                thumbnail_image: thumbnailUrl,
+              },
+            ]
+          : [];
+
+        dispatch(
+          postDealRequest({
+            localDealId,
+            payload: { ...requestPayload, media_files: mediaFiles },
+          }),
+        );
+      } catch (error) {
+        dispatch(
+          postDealFailed({
+            localDealId,
+            message: error?.message || 'Unable to create deal.',
+          }),
+        );
+      }
+    };
+    publishDeal();
+    navigation.goBack();
   }, [
     businessPageId,
     description,
@@ -277,6 +319,7 @@ const Postdeal = () => {
     isSubmitting,
     masterData,
     navigation,
+    profile,
     selectedCategory,
     selectedImage,
     startDate,
@@ -314,39 +357,57 @@ const Postdeal = () => {
               <Text style={styles.photoOptionalText}>(Optional)</Text>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handlePhotoPress}
-              style={styles.photoDropzone}
-            >
-              <ImageBackground
-                source={IMAGES.ADD_PHOTO_BG}
-                resizeMode="cover"
-                style={styles.addPhotoBg}
+            <View style={styles.photoDropzone}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handlePhotoPress}
+                style={styles.photoPickerTouch}
               >
-                {photoUri ? (
-                  <Image
-                    source={{ uri: photoUri }}
-                    resizeMode="cover"
-                    style={styles.photoPreviewImage}
-                  />
-                ) : (
-                  <>
+                <ImageBackground
+                  source={IMAGES.ADD_PHOTO_BG}
+                  resizeMode="cover"
+                  style={styles.addPhotoBg}
+                >
+                  {photoUri ? (
                     <Image
-                      source={ICONS.ADD_PHOTO}
-                      resizeMode="contain"
-                      style={styles.addPhotoIcon}
+                      source={{ uri: photoUri }}
+                      resizeMode="cover"
+                      style={styles.photoPreviewImage}
                     />
-                    <Text style={styles.addPhotoText}>
-                      {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
-                    </Text>
-                    <Text style={styles.photoHintText}>
-                      {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
-                    </Text>
-                  </>
-                )}
-              </ImageBackground>
-            </TouchableOpacity>
+                  ) : (
+                    <>
+                      <Image
+                        source={ICONS.ADD_PHOTO}
+                        resizeMode="contain"
+                        style={styles.addPhotoIcon}
+                      />
+                      <Text style={styles.addPhotoText}>
+                        {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
+                      </Text>
+                      <Text style={styles.photoHintText}>
+                        {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
+                      </Text>
+                    </>
+                  )}
+                </ImageBackground>
+              </TouchableOpacity>
+              {photoUri ? (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={handleRemovePhoto}
+                  style={styles.photoRemoveButton}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove photo"
+                >
+                  <Image
+                    source={ICONS.REMOVE_MODAL}
+                    resizeMode="contain"
+                    style={styles.photoRemoveIcon}
+                  />
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
 
           <Input
@@ -633,10 +694,25 @@ const styles = StyleSheet.create({
     borderRadius: METRICS.ms(16),
     overflow: 'hidden',
   },
+  photoPickerTouch: {
+    flex: 1,
+  },
   photoPreviewImage: {
     width: '100%',
     height: '100%',
     borderRadius: METRICS.ms(16),
+  },
+  photoRemoveButton: {
+    position: 'absolute',
+    top: METRICS.ms(4),
+    right: METRICS.ms(2),
+    zIndex: 1,
+    width: METRICS.s(24),
+    height: METRICS.s(24),
+  },
+  photoRemoveIcon: {
+    width: '100%',
+    height: '100%',
   },
   addPhotoIcon: {
     width: METRICS.s(32),

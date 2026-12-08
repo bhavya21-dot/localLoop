@@ -99,6 +99,10 @@ export const API = {
   GET_BUSINESS_DEALS: '/business/getAllBusinessPageDeals',
   POST_BUSINESS_DEALS: '/business/postBusinessDeal',
   DELETE_DEAL: '/business/deleteBusinessDeal',
+  LIKE_DEAL: '/business/likeDislikeBusinessDeal',
+  GET_DEAL_COMMENTS: '/business/getAllBusinessDealComments',
+  ADD_DEAL_COMMENT: '/business/addBusinessDealComment',
+  DELETE_DEAL_COMMENT: '/business/deleteBusinessDealComment',
 };
 
 export const ApiService = {
@@ -639,6 +643,88 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while deleting deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  likeDeal(params) {
+    return apiClient
+      .post(API.LIKE_DEAL, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while liking deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  getDealComments(params) {
+    const { business_deal_id, page = 1, parent_comment_id } = params ?? {};
+    return apiClient
+      .get(API.GET_DEAL_COMMENTS, {
+        params: {
+          business_deal_id,
+          page,
+          ...(parent_comment_id != null ? { parent_comment_id } : {}),
+        },
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while fetching deal comments: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  addDealComment(params) {
+    return apiClient
+      .post(API.ADD_DEAL_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while commenting on the deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  deleteDealComment(params) {
+    return apiClient
+      .post(API.DELETE_DEAL_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while deleting comment of the deal: ',
           error,
           error?.response?.data,
           error?.code,

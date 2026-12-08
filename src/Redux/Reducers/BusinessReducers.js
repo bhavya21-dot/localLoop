@@ -47,6 +47,17 @@ const businessReducer = {
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
+    const serverDealIds = new Set(
+      (action.payload?.list ?? [])
+        .map(deal => deal?.id ?? deal?.business_deal_id)
+        .filter(id => id != null)
+        .map(String),
+    );
+    if (serverDealIds.size > 0 && Array.isArray(state.localBusinessDeals)) {
+      state.localBusinessDeals = state.localBusinessDeals.filter(
+        deal => !serverDealIds.has(String(deal?.id ?? deal?.business_deal_id)),
+      );
+    }
   },
   getBusinessDealsFailed: (state, action) => {
     state.getBusinessDealsRes = {
@@ -114,12 +125,42 @@ const businessReducer = {
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
+    const { localDealId, deal } = action.payload ?? {};
+    if (
+      localDealId == null ||
+      !deal ||
+      !Array.isArray(state.localBusinessDeals)
+    ) {
+      return;
+    }
+    state.localBusinessDeals = state.localBusinessDeals.map(localDeal =>
+      localDeal.local_id === localDealId
+        ? { ...localDeal, ...deal, local_id: localDealId, is_pending: false }
+        : localDeal,
+    );
   },
   postDealFailed: (state, action) => {
     state.postDealRes = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
+    const localDealId = action.payload?.localDealId;
+    if (localDealId != null && Array.isArray(state.localBusinessDeals)) {
+      state.localBusinessDeals = state.localBusinessDeals.filter(
+        localDeal => localDeal.local_id !== localDealId,
+      );
+    }
+  },
+  addLocalBusinessDeal: (state, action) => {
+    const deal = action.payload;
+    if (!deal?.local_id) return;
+    const localDeals = Array.isArray(state.localBusinessDeals)
+      ? state.localBusinessDeals
+      : [];
+    state.localBusinessDeals = [
+      deal,
+      ...localDeals.filter(item => item.local_id !== deal.local_id),
+    ];
   },
   clearPostDeal: state => {
     state.postDealRes = null;
@@ -142,6 +183,76 @@ const businessReducer = {
   },
   clearDeleteDealRes: state => {
     state.deleteDealRes = null;
+  },
+
+  likeDealCommentReq: state => {
+    state.likeDealCommentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  likeDealCommentSuccess: (state, action) => {
+    state.likeDealCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  likeDealCommentFailed: (state, action) => {
+    state.likeDealCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  getDealCommentsReq: state => {
+    state.getDealCommentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getDealCommentsSuccess: (state, action) => {
+    state.getDealCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getDealCommentsFailed: (state, action) => {
+    state.getDealCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  addDealCommentReq: state => {
+    state.addDealCommentRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  addDealCommentSuccess: (state, action) => {
+    state.addDealCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  addDealCommentFailed: (state, action) => {
+    state.addDealCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  deleteDealCommentReq: state => {
+    state.deleteDealCommentRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  deleteDealCommentSuccess: (state, action) => {
+    state.deleteDealCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  deleteDealCommentFailed: (state, action) => {
+    state.deleteDealCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
   },
 };
 

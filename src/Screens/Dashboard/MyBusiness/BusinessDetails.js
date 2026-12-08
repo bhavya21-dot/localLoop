@@ -26,6 +26,7 @@ import {
   clearDeleteDealRes,
   deleteDealReq,
   getBusinessDealsReq,
+  getDealCommentsReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 
@@ -33,12 +34,28 @@ const BusinessDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const { masterDetails } = useSelector(state => state.auth);
-  const { getBusinessDealsRes, lastUpdatedBusiness, deleteDealRes } =
-    useSelector(state => state.business);
+  const {
+    getBusinessDealsRes,
+    lastUpdatedBusiness,
+    deleteDealRes,
+    localBusinessDeals = [],
+  } = useSelector(state => state.business);
   const [business, setBusiness] = useState(route?.params?.business);
   const businessId = business?.id ?? route?.params?.id;
   const masterData = masterDetails?.response;
   const deals = getBusinessDealsRes?.response?.list ?? [];
+  const localDeals = localBusinessDeals.filter(
+    deal => String(deal?.business_page_id) === String(businessId),
+  );
+  const serverDealIds = new Set(
+    deals.map(deal => String(deal?.id ?? deal?.business_deal_id)),
+  );
+  const combinedDeals = [
+    ...localDeals.filter(
+      deal => !serverDealIds.has(String(deal?.id ?? deal?.business_deal_id)),
+    ),
+    ...deals,
+  ];
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = String(business?.business_image ?? '').trim();
   const imageFolder =
@@ -62,7 +79,7 @@ const BusinessDetails = ({ route }) => {
   const [deleteModal, setDeleteModal] = useState(false);
   const deleteDealRef = useRef(null);
   const [removedDealIds, setRemovedDealIds] = useState([]);
-  const visibleDeals = deals.filter(
+  const visibleDeals = combinedDeals.filter(
     deal =>
       !removedDealIds.includes(String(deal?.id ?? deal?.business_deal_id)),
   );
@@ -144,6 +161,7 @@ const BusinessDetails = ({ route }) => {
   };
 
   const handleMorePress = useCallback(deal => {
+    if (deal?.is_pending) return;
     setSelectedMoreDeal(deal);
   }, []);
 
@@ -173,7 +191,9 @@ const BusinessDetails = ({ route }) => {
   };
 
   const onCardPress = useCallback(selectedDeal => {
+    if (selectedDeal?.is_pending) return;
     const dealId = selectedDeal?.id ?? selectedDeal?.business_deal_id;
+    dispatch(getDealCommentsReq({ business_deal_id: dealId, page: 1 }));
     navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
       dealId,
       deal: selectedDeal,
@@ -239,13 +259,15 @@ const BusinessDetails = ({ route }) => {
         <View style={styles.dealsSection}>
           <Text style={styles.dealsTitle}>{t(i18nKeys.HEADERS.MY_DEALS)}</Text>
 
-          {getBusinessDealsRes?.status === CONST.RESPONSES.NULL ||
-          !getBusinessDealsRes ? (
+          {(getBusinessDealsRes?.status === CONST.RESPONSES.NULL ||
+            !getBusinessDealsRes) &&
+          visibleDeals.length === 0 ? (
             <ActivityIndicator
               color={COLORS.PRIMARY}
               style={styles.dealsLoader}
             />
-          ) : getBusinessDealsRes?.status === CONST.RESPONSES.FAILED ? (
+          ) : getBusinessDealsRes?.status === CONST.RESPONSES.FAILED &&
+            visibleDeals.length === 0 ? (
             <Text style={styles.dealsMessage}>
               {t(i18nKeys.TEXTS.FAILED_DEALS)}
             </Text>
