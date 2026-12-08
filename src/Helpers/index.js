@@ -35,5 +35,6 @@ export {
   formatVideoTime,
   formatApiDate,
   formatDateLabel,
+  formatApiDateTime,
 } from './TimeDateFormat';
 export { isNewerVersion, APP } from './VersionCheck';

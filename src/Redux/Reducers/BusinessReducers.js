@@ -67,8 +67,7 @@ const businessReducer = {
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
-    state.lastCreatedBusiness =
-      action.payload?.data ?? action.payload ?? null;
+    state.lastCreatedBusiness = action.payload?.data ?? action.payload ?? null;
   },
   createBusinessFailed: (state, action) => {
     state.createBusinessRes = {
@@ -92,8 +91,7 @@ const businessReducer = {
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
-    state.lastUpdatedBusiness =
-      action.payload?.data ?? action.payload ?? null;
+    state.lastUpdatedBusiness = action.payload?.data ?? action.payload ?? null;
   },
   updateBusinessFailed: (state, action) => {
     state.updateBusinessRes = {
@@ -106,6 +104,44 @@ const businessReducer = {
   },
   clearLastUpdatedBusiness: state => {
     state.lastUpdatedBusiness = null;
+  },
+
+  postDealRequest: state => {
+    state.postDealRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  postDealSuccess: (state, action) => {
+    state.postDealRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  postDealFailed: (state, action) => {
+    state.postDealRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearPostDeal: state => {
+    state.postDealRes = null;
+  },
+
+  deleteDealReq: state => {
+    state.deleteDealRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  deleteDealSuccess: (state, action) => {
+    state.deleteDealRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  deleteDealFailed: (state, action) => {
+    state.deleteDealRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearDeleteDealRes: state => {
+    state.deleteDealRes = null;
   },
 };
 

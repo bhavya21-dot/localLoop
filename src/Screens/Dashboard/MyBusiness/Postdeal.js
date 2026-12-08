@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { ICONS, IMAGES } from '../../../Config';
+import { CONST, ICONS, IMAGES } from '../../../Config';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
@@ -24,18 +24,19 @@ import {
   TitleHeader,
 } from '../../../Components/Common';
 import { ImagePickerModal, CalendarModal } from '../../../Components/Modals';
-import { getBusinessDealsReq } from '../../../Redux/Slices/BusinessSlice';
-import { masterDetailsReq } from '../../../Redux/Slices/AuthSlice';
-import { getProfileRequest } from '../../../Redux/Slices/ProfileSlice';
-import { ApiService } from '../../../Redux/APIs/Apis';
 import {
   ToastMessage,
-  uploadImage,
-  formatApiDate,
   formatDateLabel,
+  formatApiDateTime,
+  goBack,
+  uploadImage,
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
+import {
+  clearPostDeal,
+  postDealRequest,
+} from '../../../Redux/Slices/BusinessSlice';
 
 const Postdeal = () => {
   const navigation = useNavigation();
@@ -45,6 +46,7 @@ const Postdeal = () => {
   const insets = useSafeAreaInsets();
   const { masterDetails } = useSelector(state => state.auth);
   const { getProfileRes } = useSelector(state => state.profile);
+  const { postDealRes, deleteDealRes } = useSelector(state => state.business);
   const masterData = masterDetails?.response;
   const profile = getProfileRes?.response?.data ?? getProfileRes?.response;
   const district = profile?.districts?.[0];
@@ -65,7 +67,6 @@ const Postdeal = () => {
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
@@ -78,16 +79,33 @@ const Postdeal = () => {
   const today = new Date();
 
   useEffect(() => {
-    if (!masterDetails) {
-      dispatch(masterDetailsReq());
+    if (!postDealRes) return;
+
+    const { status, response } = postDealRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      setIsSubmitting(false);
+      dispatch(clearPostDeal());
+      goBack();
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setIsSubmitting(false);
+      ToastMessage.error('Unable to create deal', 2500);
+      dispatch(clearPostDeal());
+      console.log(response);
     }
-  }, [dispatch, masterDetails]);
+  }, [postDealRes]);
 
   useEffect(() => {
-    if (!getProfileRes) {
-      dispatch(getProfileRequest());
+    if (!deleteDealRes) return;
+
+    const { status, response } = deleteDealRes;
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success('Deal Deleted.', 2500);
+    } else if (status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Failed to delete deal.', 3000);
     }
-  }, [dispatch, getProfileRes]);
+  }, [deleteDealRes]);
 
   const clearError = useCallback(key => {
     setErrors(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
@@ -96,11 +114,6 @@ const Postdeal = () => {
   const handlePhotoPress = useCallback(() => {
     Keyboard.dismiss();
     setImagePickerVisible(true);
-  }, []);
-
-  const handleCategoryRowPress = useCallback(() => {
-    Keyboard.dismiss();
-    setCategoryMenuOpen(prev => !prev);
   }, []);
 
   const openDatePicker = useCallback(
@@ -205,58 +218,54 @@ const Postdeal = () => {
     if (Object.values(nextErrors).some(Boolean)) return;
 
     setIsSubmitting(true);
+
     try {
-      const dealImage = selectedImage
+      const uploadedMedia = selectedImage
         ? await uploadImage({
             image: selectedImage,
             folder: 'post_media',
             config: masterData?.config,
             media: masterData?.mediaBaseUrl,
           })
-        : undefined;
+        : null;
 
-      const response = await ApiService.postBusinessDeal({
+      const mediaUrl =
+        typeof uploadedMedia === 'string'
+          ? uploadedMedia
+          : uploadedMedia?.url ?? uploadedMedia?.media_url ?? null;
+
+      const thumbnailUrl =
+        typeof uploadedMedia === 'object' && uploadedMedia?.thumbnail_image
+          ? uploadedMedia.thumbnail_image
+          : mediaUrl;
+
+      const mediaFiles = mediaUrl
+        ? [
+            {
+              media_type: 1,
+              media_url: mediaUrl,
+              thumbnail_image: thumbnailUrl,
+            },
+          ]
+        : [];
+
+      const payload = {
         business_page_id: businessPageId,
-        title: title.trim(),
         category_id: selectedCategory.id,
-        category_name: selectedCategory.label,
+        title: title.trim(),
         description: description.trim(),
-        start_date: formatApiDate(startDate),
-        end_date: formatApiDate(endDate),
-        district_id: district?.id,
-        district_code: district?.district_code,
-        is_district_fixed: isDistrictFixed,
-        ...(dealImage ? { deal_image: dealImage } : {}),
-      });
-
-      if (
-        !response ||
-        response?.success === false ||
-        response?.status === 'FAILED'
-      ) {
-        throw new Error(response?.message || 'Unable to publish this deal.');
-      }
-
-      dispatch(
-        getBusinessDealsReq({
-          business_page_id: businessPageId,
-          page: '1',
-        }),
-      );
-      ToastMessage.success(
-        response?.message || 'Deal published successfully.',
-        2500,
-      );
-      navigation.goBack();
+        start_date: `${formatApiDateTime(startDate)}`,
+        end_date: `${formatApiDateTime(endDate)}`,
+        is_local_deal: isDistrictFixed ? 'true' : 'false',
+        media_files: mediaFiles,
+        district_ids: [district.id],
+      };
+      console.log('Payload: ', payload);
+      dispatch(postDealRequest(payload));
     } catch (error) {
-      ToastMessage.error(
-        error?.response?.data?.message ||
-          error?.message ||
-          'Unable to publish this deal.',
-        2500,
-      );
-    } finally {
+      console.log('Error posting deal: ', error);
       setIsSubmitting(false);
+      ToastMessage.error('Unable to create deal', 2500);
     }
   }, [
     businessPageId,
@@ -293,15 +302,15 @@ const Postdeal = () => {
           keyboardShouldPersistTaps="handled"
         >
           <View>
-            <TitleHeader title="Create a Local Post" />
+            <TitleHeader title={t(i18nKeys.HEADERS.LOCAL_DEAL)} />
             <Text style={styles.headerSubtitle}>
-              Visible only to locals in your district
+              {t(i18nKeys.TEXTS.LOCAL_SUB)}
             </Text>
           </View>
 
           <View style={[styles.sectionBlock, styles.photoSection]}>
             <View style={styles.photoLabelRow}>
-              <Text style={styles.fieldLabel}>Photo</Text>
+              <Text style={styles.fieldLabel}>{t(i18nKeys.LABELS.PHOTO)}</Text>
               <Text style={styles.photoOptionalText}>(Optional)</Text>
             </View>
 
@@ -328,7 +337,9 @@ const Postdeal = () => {
                       resizeMode="contain"
                       style={styles.addPhotoIcon}
                     />
-                    <Text style={styles.addPhotoText}>Add Photo</Text>
+                    <Text style={styles.addPhotoText}>
+                      {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
+                    </Text>
                     <Text style={styles.photoHintText}>
                       {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
                     </Text>
@@ -339,13 +350,13 @@ const Postdeal = () => {
           </View>
 
           <Input
-            label="Title"
+            label={t(i18nKeys.LABELS.TITLE)}
             value={title}
             onChangeText={val => {
               setTitle(val);
               clearError('title');
             }}
-            placeholder=""
+            placeholder={t(i18nKeys.PLACEHOLDERS.TITLE)}
             error={Boolean(errors.title)}
             erroMessage={errors.title}
             errorTextStyles={styles.errorText}
@@ -360,8 +371,8 @@ const Postdeal = () => {
 
           <View style={styles.sectionBlock}>
             <DropdownInput
-              label="Category"
-              placeholder="Select category"
+              label={t(i18nKeys.LABELS.CATEGORY)}
+              placeholder={t(i18nKeys.PLACEHOLDERS.CATEGORY)}
               data={categoryOptions.map(c => ({ ...c, value: String(c.id) }))}
               value={selectedCategory ? String(selectedCategory.id) : null}
               onChange={item => {
@@ -398,7 +409,7 @@ const Postdeal = () => {
           <View style={styles.datePairRow}>
             <View style={styles.dateColumn}>
               <Text style={styles.fieldLabel}>
-                {t(i18nKeys.LABELS.DEAL_END)}
+                {t(i18nKeys.LABELS.DEAL_START)}
               </Text>
               <TouchableOpacity
                 activeOpacity={0.75}

@@ -16,7 +16,8 @@
     "myBusiness": "My Business",
     "createBusiness": "Create Business",
     "editBusiness": "Edit Business",
-    "myDeals": "My Deals"
+    "myDeals": "My Deals",
+    "createLocalDeal": "Create a Local Post"
   },
   "labels": {
     "email": "Email ID",
@@ -44,7 +45,10 @@
     "address": "Address",
     "businessImage": "Business Image",
     "dealEnd": "Deal End Date",
-    "dealStart": "Deal Start Date"
+    "dealStart": "Deal Start Date",
+    "photo": "Photo",
+    "title": "Title",
+    "category": "Category"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
@@ -59,7 +63,10 @@
     "storeName": "ABC Clothes Store",
     "businessType": "Select business type",
     "descriptionStore": "Tell residents about your business",
-    "address": "Street, city, state, postal code"
+    "address": "Street, city, state, postal code",
+    "addPhoto": "Add Photo",
+    "title": "Enter title",
+    "category": "Select Category"
   },
   "buttonTexts": {
     "continue": "Continue",
@@ -137,6 +144,7 @@
     "connectionIssue": "Connection issue",
     "serverUnreachable": "Unable to reach the server. Check your internet connection and try again.",
     "deletePostConfirm": "Are you sure you want to delete this post?",
+    "deleteDealConfirm": "Are you sure you want to delete this deal?",
     "createPost": "Pick what you’re posting",
     "noBusiness": "You haven't established any business yet! You can craft your business profile from here",
     "createBusinessSub": "List your local business to reach nearby residents.",
@@ -146,7 +154,8 @@
     "emptyDeals": "No deals yet.",
     "optionalPhoto": "Optional - Deals with photos perform better",
     "dealsDisclaimer2": "Deals stay local to keep them relevant.",
-    "dealsDisclaimer": "No Spam. No external links. Local deals only."
+    "dealsDisclaimer": "No Spam. No external links. Local deals only.",
+    "localSub": "Visible only to locals in your district"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",
@@ -169,6 +178,7 @@
     "imageUploadFailed": "Image upload failed",
     "noNotification": "Failed to update notifications",
     "postDeleteFail": "Couldn't delete post. Try again later.",
+    "dealDeleteFail": "Couldn't delete deal. Try again later.",
     "noVideo": "Video not available",
     "noImage": "Image not available",
     "loadVideo": "Unable to load video",
@@ -182,6 +192,7 @@
     "businessDistrictRequired": "Select a district.",
     "businessImageRequired": "Select a business image."
   },
+
   "modal": {
     "delete": "Are you sure you want to delete this account?",
     "logout": "Are you sure you want to logout?",
@@ -196,6 +207,7 @@
     "newOTP": "A new verification code has been sent to your mobile number.",
     "postUploaded": "Your post has been uploaded. Refresh the page if it doesn't appear right away.",
     "postDeleted": "Post deleted",
+    "dealDeleted": "Deal deleted",
     "postReported": "Report submitted. We’ll review this post.",
     "postReportFailed": "Couldn’t report post. Please try again.",
     "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue."

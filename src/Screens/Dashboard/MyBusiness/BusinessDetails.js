@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
   ImageBackground,
@@ -22,15 +22,19 @@ import { useDispatch, useSelector } from 'react-redux';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { BusinessItem, PostCard } from '../../../Components/RenderItems';
-import { getBusinessDealsReq } from '../../../Redux/Slices/BusinessSlice';
+import {
+  clearDeleteDealRes,
+  deleteDealReq,
+  getBusinessDealsReq,
+} from '../../../Redux/Slices/BusinessSlice';
+import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 
 const BusinessDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const { masterDetails } = useSelector(state => state.auth);
-  const { getBusinessDealsRes, lastUpdatedBusiness } = useSelector(
-    state => state.business,
-  );
+  const { getBusinessDealsRes, lastUpdatedBusiness, deleteDealRes } =
+    useSelector(state => state.business);
   const [business, setBusiness] = useState(route?.params?.business);
   const businessId = business?.id ?? route?.params?.id;
   const masterData = masterDetails?.response;
@@ -52,6 +56,16 @@ const BusinessDetails = ({ route }) => {
         ? `${IMAGE_URL.replace(/\/+$/, '')}/${imageKey}`
         : null
       : null;
+
+  const [selectedMoreDeal, setSelectedMoreDeal] = useState(null);
+  const [deleteDeal, setDeleteDeal] = useState(null);
+  const [deleteModal, setDeleteModal] = useState(false);
+  const deleteDealRef = useRef(null);
+  const [removedDealIds, setRemovedDealIds] = useState([]);
+  const visibleDeals = deals.filter(
+    deal =>
+      !removedDealIds.includes(String(deal?.id ?? deal?.business_deal_id)),
+  );
 
   useEffect(() => {
     if (
@@ -81,6 +95,30 @@ const BusinessDetails = ({ route }) => {
     }
   }, [getBusinessDealsRes]);
 
+  useEffect(() => {
+    if (!deleteDealRes || deleteDealRes.status === CONST.RESPONSES.NULL) {
+      return;
+    }
+
+    const deletedDealId = deleteDealRef.current;
+    if (deleteDealRes.status === CONST.RESPONSES.SUCCESS) {
+      if (deletedDealId != null) {
+        setRemovedDealIds(current =>
+          current.includes(deletedDealId)
+            ? current
+            : [...current, deletedDealId],
+        );
+      }
+      ToastMessage.success(t(i18nKeys.TOAST.DEAL_DELETED), 3000);
+    } else if (deleteDealRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
+    }
+
+    deleteDealRef.current = null;
+    setDeleteDeal(null);
+    dispatch(clearDeleteDealRes());
+  }, [deleteDealRes, dispatch]);
+
   const openLocation = () => {
     const address = business?.address;
     const latitude = Number(address?.latitude);
@@ -103,6 +141,35 @@ const BusinessDetails = ({ route }) => {
     navigate(CONST.SCREENS.BUSINESS.MAP, {
       coords: { latitude, longitude },
     });
+  };
+
+  const handleMorePress = useCallback(deal => {
+    setSelectedMoreDeal(deal);
+  }, []);
+
+  const closeMoreModal = useCallback(() => {
+    setSelectedMoreDeal(null);
+  }, []);
+
+  const handleDeleteFromMore = () => {
+    setDeleteDeal(selectedMoreDeal);
+    setDeleteModal(true);
+    setSelectedMoreDeal(null);
+  };
+
+  const handleDeleteDeal = deal => {
+    if (!deal) return;
+    const dealId = deal?.id ?? deal?.business_deal_id;
+    if (dealId == null) {
+      ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
+      setDeleteModal(false);
+      setDeleteDeal(null);
+      return;
+    }
+    deleteDealRef.current = String(dealId);
+    dispatch(deleteDealReq({ business_deal_id: dealId }));
+    setDeleteModal(false);
+    setSelectedMoreDeal(null);
   };
 
   return (
@@ -174,17 +241,18 @@ const BusinessDetails = ({ route }) => {
             <Text style={styles.dealsMessage}>
               {t(i18nKeys.TEXTS.FAILED_DEALS)}
             </Text>
-          ) : deals.length === 0 ? (
+          ) : visibleDeals.length === 0 ? (
             <Text style={styles.dealsMessage}>
               {t(i18nKeys.TEXTS.EMPTY_DEALS)}
             </Text>
           ) : (
-            deals.map(deal => (
+            visibleDeals.map(deal => (
               <PostCard
                 key={String(deal?.id)}
                 item={deal}
                 mediaBaseUrl={masterData?.mediaBaseUrl}
                 config={masterData?.config}
+                onMorePress={handleMorePress}
               />
             ))
           )}
@@ -195,13 +263,33 @@ const BusinessDetails = ({ route }) => {
         <Button
           title={t(i18nKeys.BUTTONS.CREATE_DEAL)}
           style={styles.createDealButton}
-          onPress={() =>
+          onPress={() => {
             navigate(CONST.SCREENS.BUSINESS.POST_DEAL, {
               businessPageId: businessId,
-            })
-          }
+            });
+          }}
         />
       </SafeAreaView>
+
+      <MoreModal
+        visible={Boolean(selectedMoreDeal)}
+        post={selectedMoreDeal}
+        isUser
+        onClose={closeMoreModal}
+        onDeletePress={handleDeleteFromMore}
+      />
+
+      <DestructiveModal
+        visible={deleteModal}
+        icon={ICONS.DELETE_POST_MODAL}
+        title={t(i18nKeys.TEXTS.DELETE_DEAL_CONFIRM)}
+        onCancel={() => {
+          setDeleteModal(false);
+          setDeleteDeal(null);
+        }}
+        onAction={() => handleDeleteDeal(deleteDeal)}
+        actionText={t(i18nKeys.BUTTONS.DELETE)}
+      />
     </View>
   );
 };

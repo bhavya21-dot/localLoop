@@ -30,6 +30,14 @@ export const {
   updateBusinessSuccess,
   clearUpdateBusinessRes,
   clearLastUpdatedBusiness,
+  postDealFailed,
+  postDealRequest,
+  postDealSuccess,
+  clearPostDeal,
+  deleteDealFailed,
+  deleteDealReq,
+  deleteDealSuccess,
+  clearDeleteDealRes,
 } = BusinessSlice.actions;
 
 const businessReducer = BusinessSlice.reducer;

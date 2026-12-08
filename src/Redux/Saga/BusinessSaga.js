@@ -16,6 +16,12 @@ import {
   updateBusinessSuccess,
   updateBusinessFailed,
   updateBusinessReq,
+  postDealSuccess,
+  postDealFailed,
+  postDealRequest,
+  deleteDealSuccess,
+  deleteDealFailed,
+  deleteDealReq,
 } from '../Slices/BusinessSlice';
 
 const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
@@ -127,6 +133,36 @@ const updateBusinessSaga = function* updateBusinessWorkerSaga({ payload }) {
   }
 };
 
+const postDealSaga = function* postDealWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.postBusinessDeal, payload);
+    if (response && response?.data) {
+      yield put(postDealSuccess(response?.data));
+    } else {
+      yield put(postDealFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      postDealFailed(error?.response?.data ?? { message: error?.message }),
+    );
+  }
+};
+
+const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.deleteDeal, payload);
+    if (response && response?.status === 200) {
+      yield put(deleteDealSuccess(response));
+    } else {
+      yield put(deleteDealFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      deleteDealFailed(error?.response?.data ?? { message: error?.message }),
+    );
+  }
+};
+
 export function* watchBusinessSaga() {
   yield all([
     takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
@@ -134,5 +170,7 @@ export function* watchBusinessSaga() {
     takeEvery(getBusinessDealsReq.type, getBusinessDealsSaga),
     takeEvery(createBusinessRequest.type, createBusinessSaga),
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
+    takeEvery(postDealRequest.type, postDealSaga),
+    takeEvery(deleteDealReq.type, deleteDealSaga),
   ]);
 }
