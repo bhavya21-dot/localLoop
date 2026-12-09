@@ -512,6 +512,7 @@ const CreateBusiness = ({ route }) => {
                   ? i18nKeys.HEADERS.EDIT_BUSINESS
                   : i18nKeys.HEADERS.CREATE_BUSINESS,
               )}
+              disabled={loading}
             />
           </View>
           <Text style={styles.subtitle}>
@@ -709,6 +710,7 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     paddingHorizontal: METRICS.s(20),
+    marginTop: METRICS.ms(10),
   },
   subtitle: {
     color: COLORS.TEXT_DARK,

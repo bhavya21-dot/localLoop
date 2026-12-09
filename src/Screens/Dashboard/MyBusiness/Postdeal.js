@@ -339,18 +339,21 @@ const Postdeal = () => {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
       >
+        <View style={styles.titleBlock}>
+          <TitleHeader
+            title={t(i18nKeys.HEADERS.LOCAL_DEAL)}
+            disabled={isSubmitting}
+          />
+          <Text style={styles.headerSubtitle}>
+            {t(i18nKeys.TEXTS.LOCAL_SUB)}
+          </Text>
+        </View>
+
         <AdaptiveScrollView
           style={styles.flex}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View>
-            <TitleHeader title={t(i18nKeys.HEADERS.LOCAL_DEAL)} />
-            <Text style={styles.headerSubtitle}>
-              {t(i18nKeys.TEXTS.LOCAL_SUB)}
-            </Text>
-          </View>
-
           <View style={[styles.sectionBlock, styles.photoSection]}>
             <View style={styles.photoLabelRow}>
               <Text style={styles.fieldLabel}>{t(i18nKeys.LABELS.PHOTO)}</Text>
@@ -362,6 +365,7 @@ const Postdeal = () => {
                 activeOpacity={0.85}
                 onPress={handlePhotoPress}
                 style={styles.photoPickerTouch}
+                disabled={isSubmitting}
               >
                 <ImageBackground
                   source={IMAGES.ADD_PHOTO_BG}
@@ -397,7 +401,8 @@ const Postdeal = () => {
                 activeOpacity={0.8}
                 onPress={handleRemovePhoto}
                 style={styles.photoRemoveButton}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                disabled={isSubmitting}
+                hitSlop={styles.hitSlop}
               >
                 <Image
                   source={ICONS.REMOVE_MODAL}
@@ -426,6 +431,7 @@ const Postdeal = () => {
             inputStyles={styles.dealInputText}
             returnKeyType="next"
             autocapitalize="sentences"
+            editable={!isSubmitting}
           />
 
           <View style={styles.sectionBlock}>
@@ -463,6 +469,7 @@ const Postdeal = () => {
             inputStyles={styles.dealDescriptionText}
             autocapitalize="sentences"
             autoCorrect
+            editable={!isSubmitting}
           />
 
           <View style={styles.datePairRow}>
@@ -477,6 +484,7 @@ const Postdeal = () => {
                   styles.underlineRow,
                   errors.startDate && styles.underlineError,
                 ]}
+                disabled={isSubmitting}
               >
                 <Text style={styles.underlineRowText} numberOfLines={1}>
                   {formatDateLabel(startDate)}
@@ -503,6 +511,7 @@ const Postdeal = () => {
                   styles.underlineRow,
                   errors.endDate && styles.underlineError,
                 ]}
+                disabled={isSubmitting}
               >
                 <Text style={styles.underlineRowText} numberOfLines={1}>
                   {formatDateLabel(endDate)}
@@ -533,8 +542,9 @@ const Postdeal = () => {
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => setIsDistrictFixed(value => !value)}
-                hitSlop={8}
+                hitSlop={styles.hitSlop}
                 style={styles.districtToggle}
+                disabled={isSubmitting}
               >
                 <Image
                   source={isDistrictFixed ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}
@@ -594,6 +604,10 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+  },
+  titleBlock: {
+    paddingHorizontal: METRICS.ms(30),
+    marginTop: METRICS.s(10),
   },
   scrollContent: {
     paddingHorizontal: METRICS.ms(30),
@@ -859,5 +873,11 @@ const styles = StyleSheet.create({
     minHeight: METRICS.s(50),
     borderRadius: METRICS.ms(16),
     alignSelf: 'center',
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

@@ -372,6 +372,7 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     paddingHorizontal: METRICS.ms(24),
+    marginTop: METRICS.ms(10),
   },
   listContent: {
     flex: 1,

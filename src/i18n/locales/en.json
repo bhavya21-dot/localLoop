@@ -63,6 +63,7 @@
     "storeName": "ABC Clothes Store",
     "businessType": "Select business type",
     "descriptionStore": "Tell residents about your business",
+    "commentPlaceholder": "Type your text here...",
     "address": "Street, city, state, postal code",
     "addPhoto": "Add Photo",
     "title": "Enter title",

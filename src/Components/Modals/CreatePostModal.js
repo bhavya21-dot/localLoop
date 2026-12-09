@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Image,
   TouchableWithoutFeedback,
-  Keyboard,
 } from 'react-native';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ICONS } from '../../Config';
@@ -113,7 +112,7 @@ const CreatePostModal = ({
                     style={styles.closeButton}
                     activeOpacity={0.8}
                     onPress={onClose}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    hitSlop={styles.hitSlop}
                   >
                     <Image source={ICONS.MODAL_CLOSE} resizeMode="cover" />
                   </TouchableOpacity>
@@ -280,5 +279,11 @@ const styles = StyleSheet.create({
   continueButton: {
     borderRadius: METRICS.ms(14),
     height: METRICS.s(48),
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

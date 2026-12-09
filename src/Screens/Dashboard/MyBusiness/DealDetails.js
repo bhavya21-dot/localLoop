@@ -27,7 +27,6 @@ import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import { CONST, IMAGES, ICONS } from '../../../Config';
 import { Loader } from '../../../Components/Common';
 import {
-  clearDeleteDealRes,
   deleteDealReq,
   addDealCommentReq,
   likeDealCommentReq,
@@ -37,37 +36,15 @@ import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
 import { MoreModal, DestructiveModal } from '../../../Components/Modals';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { goBack, ToastMessage, resolveMediaUri } from '../../../Helpers';
+import {
+  goBack,
+  ToastMessage,
+  resolveMediaUri,
+  formatCommentTimestamp,
+} from '../../../Helpers';
 import { useKeyboardVisible } from '../../../Components/Hooks';
 
-const formatCommentTimestamp = isoString => {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const now = new Date();
-  const isSameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-
-  if (isSameDay) {
-    let hours = date.getHours();
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12;
-    return `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
-  }
-
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${mm}/${dd}/${yyyy}`;
-};
-
 const isLikedFlag = value => value === true || Number(value) === 1;
-const COMMENT_LIKE_SYNC_DELAY_MS = 400;
-const DEAL_LIKE_SYNC_DELAY_MS = 400;
 
 const DealDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
@@ -77,15 +54,17 @@ const DealDetails = ({ route }) => {
 
   const { masterDetails } = useSelector(state => state.auth);
   const {
-    deleteDealRes,
     getDealCommentRes,
     addDealCommentRes,
     likeDealCommentRes,
     likeBusinessDealRes,
   } = useSelector(state => state.business);
+  const { getProfileRes } = useSelector(state => state.profile);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
+  const currentUser =
+    getProfileRes?.response?.data ?? getProfileRes?.response ?? {};
 
   const initialDeal = route?.params?.deal;
   const [deal, setDeal] = useState(initialDeal);
@@ -110,6 +89,7 @@ const DealDetails = ({ route }) => {
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const commentInputRef = useRef(null);
   const scrollViewRef = useRef(null);
+  const commentSectionRef = useRef(0);
   const pendingCommentRef = useRef(null);
   const handledAddDealCommentRes = useRef(addDealCommentRes);
   const handledLikeDealCommentRes = useRef(likeDealCommentRes);
@@ -122,7 +102,6 @@ const DealDetails = ({ route }) => {
 
   const [moreModalVisible, setMoreModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const isDeletingDealRef = useRef(false);
 
   useEffect(() => {
     if (route?.params?.deal || route?.params?.item) {
@@ -137,41 +116,78 @@ const DealDetails = ({ route }) => {
   }, [route?.params?.deal, route?.params?.item]);
 
   useEffect(() => {
-    if (
-      !isDeletingDealRef.current ||
-      !deleteDealRes ||
-      deleteDealRes.status === CONST.RESPONSES.NULL
-    ) {
-      return;
-    }
-
-    if (deleteDealRes.status === CONST.RESPONSES.SUCCESS) {
-      isDeletingDealRef.current = false;
-      setDeleteModalVisible(false);
-      ToastMessage.success(t(i18nKeys.TOAST.DEAL_DELETED), 3000);
-      dispatch(clearDeleteDealRes());
-      goBack();
-    } else if (deleteDealRes.status === CONST.RESPONSES.FAILED) {
-      isDeletingDealRef.current = false;
-      setDeleteModalVisible(false);
-      ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
-      dispatch(clearDeleteDealRes());
-    }
-  }, [deleteDealRes, dispatch]);
-
-  useEffect(() => {
     if (!getDealCommentRes) return;
 
     const { status, response } = getDealCommentRes;
-    console.log('Response: ', response);
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      setComments(response?.list);
+      const currentDealId = deal?.id ?? deal?.business_deal_id;
+      if (
+        response?.deal_id != null &&
+        currentDealId != null &&
+        String(response.deal_id) !== String(currentDealId)
+      ) {
+        return;
+      }
+
+      const fetchedComments = response?.list ?? response?.data?.list;
+      if (Array.isArray(fetchedComments)) {
+        setComments(currentComments => {
+          const pendingTopLevel = currentComments.filter(
+            comment =>
+              comment?.is_pending && comment?.parent_comment_id == null,
+          );
+          const merged = fetchedComments.map(fetchedComment => {
+            const existing = currentComments.find(
+              comment => String(comment?.id) === String(fetchedComment?.id),
+            );
+            const fetchedReplies = Array.isArray(fetchedComment?.replies)
+              ? fetchedComment.replies
+              : Array.isArray(fetchedComment?.reply_comments)
+              ? fetchedComment.reply_comments
+              : [];
+            const existingReplies = Array.isArray(existing?.replies)
+              ? existing.replies
+              : Array.isArray(existing?.reply_comments)
+              ? existing.reply_comments
+              : [];
+            const pendingReplies = existingReplies.filter(
+              reply =>
+                reply?.is_pending &&
+                reply?.parent_comment_id != null &&
+                String(reply.parent_comment_id) === String(fetchedComment?.id),
+            );
+            const fetchedReplyIds = new Set(
+              fetchedReplies.map(reply => String(reply?.id)),
+            );
+
+            return {
+              ...fetchedComment,
+              replies: [
+                ...fetchedReplies,
+                ...pendingReplies.filter(
+                  reply => !fetchedReplyIds.has(String(reply?.id)),
+                ),
+              ],
+            };
+          });
+          const fetchedIds = new Set(
+            merged.map(comment => String(comment?.id)),
+          );
+          return [
+            ...pendingTopLevel.filter(
+              comment => !fetchedIds.has(String(comment?.id)),
+            ),
+            ...merged,
+          ];
+        });
+      }
     } else if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Failed to get comments', 25000);
-      return;
+      if (Number(response?.status) !== 401) {
+        ToastMessage.error(response?.message || 'Failed to get comments', 3000);
+      }
     }
-  }, [getDealCommentRes]);
+  }, [deal?.business_deal_id, deal?.id, getDealCommentRes]);
 
   useEffect(() => {
     if (
@@ -205,19 +221,24 @@ const DealDetails = ({ route }) => {
             ? response
             : {};
         const createdComment = {
+          ...pendingComment.optimisticComment,
           ...responseDetails,
+          id:
+            responseDetails?.id ??
+            responseDetails?.business_deal_comment_id ??
+            pendingComment.tempId,
+          is_pending: false,
           comment: responseComment || pendingComment.comment,
           created_at:
             response?.comment?.created_at ??
             response?.data?.created_at ??
             response?.created_at ??
             new Date().toISOString(),
-          user_details: response?.comment?.user_details ??
+          user_details:
+            response?.comment?.user_details ??
             response?.data?.user_details ??
-            response?.user_details ?? {
-              full_name: 'You',
-              profile_image: null,
-            },
+            response?.user_details ??
+            pendingComment.optimisticComment.user_details,
           replies: [],
         };
 
@@ -235,9 +256,24 @@ const DealDetails = ({ route }) => {
                 : Array.isArray(existingComment?.reply_comments)
                 ? existingComment.reply_comments
                 : [];
+              const optimisticReplyIndex = replies.findIndex(
+                reply => String(reply?.id) === String(pendingComment.tempId),
+              );
+              if (optimisticReplyIndex >= 0) {
+                const nextReplies = [...replies];
+                nextReplies[optimisticReplyIndex] = createdComment;
+                return { ...existingComment, replies: nextReplies };
+              }
+              if (
+                replies.some(
+                  reply => String(reply?.id) === String(createdComment.id),
+                )
+              ) {
+                return existingComment;
+              }
               return {
                 ...existingComment,
-                replies: [...replies, createdComment],
+                replies: [createdComment, ...replies],
               };
             }),
           );
@@ -245,20 +281,64 @@ const DealDetails = ({ route }) => {
           setReplyMention('');
           if (replyText.trim() === pendingComment.inputText) setReplyText('');
         } else {
-          setComments(prev => [...prev, createdComment]);
+          setComments(prev => {
+            const optimisticIndex = prev.findIndex(
+              comment => String(comment?.id) === String(pendingComment.tempId),
+            );
+            if (optimisticIndex >= 0) {
+              const nextComments = [...prev];
+              nextComments[optimisticIndex] = createdComment;
+              return nextComments;
+            }
+            if (
+              prev.some(
+                comment => String(comment?.id) === String(createdComment.id),
+              )
+            ) {
+              return prev;
+            }
+            return [createdComment, ...prev];
+          });
           if (commentInput.trim() === pendingComment.inputText) {
             setCommentInput('');
           }
         }
 
-        setTimeout(() => {
-          scrollViewRef.current?.scrollToEnd({ animated: true });
-        }, 100);
+        // setTimeout(() => {
+        //   scrollViewRef.current?.scrollToEnd({ animated: true });
+        // }, 100);
       }
       pendingCommentRef.current = null;
     } else if (addDealCommentRes.status === CONST.RESPONSES.FAILED) {
       setIsSubmittingComment(false);
       setIsSubmittingReply(false);
+      if (pendingComment) {
+        setComments(prev => {
+          if (pendingComment.parentCommentId == null) {
+            return prev.filter(
+              comment => String(comment?.id) !== String(pendingComment.tempId),
+            );
+          }
+          return prev.map(comment => {
+            if (
+              String(comment?.id) !== String(pendingComment.parentCommentId)
+            ) {
+              return comment;
+            }
+            const replies = Array.isArray(comment?.replies)
+              ? comment.replies
+              : Array.isArray(comment?.reply_comments)
+              ? comment.reply_comments
+              : [];
+            return {
+              ...comment,
+              replies: replies.filter(
+                reply => String(reply?.id) !== String(pendingComment.tempId),
+              ),
+            };
+          });
+        });
+      }
       pendingCommentRef.current = null;
       ToastMessage.error(
         addDealCommentRes.response?.message || 'Failed to add comment',
@@ -307,17 +387,26 @@ const DealDetails = ({ route }) => {
     [deal, helpfulCount, isHelpful],
   );
 
+  const avatarCache = useMemo(() => new Map(), [mediaBaseUrl, config]);
+
   const getAvatarSource = useCallback(
     profileImg => {
-      const uri = resolveMediaUri(
-        profileImg,
-        mediaBaseUrl,
-        config,
-        'profile_image',
-      );
-      return uri ? { uri } : ICONS.PROFILE_PLACEHOLDER;
+      if (!profileImg) return ICONS.PROFILE_PLACEHOLDER;
+
+      const key = String(profileImg);
+
+      if (!avatarCache.has(key)) {
+        const uri = resolveMediaUri(
+          profileImg,
+          mediaBaseUrl,
+          config,
+          'profile_image',
+        );
+        avatarCache.set(key, uri ? { uri } : ICONS.PROFILE_PLACEHOLDER);
+      }
+      return avatarCache.get(key);
     },
-    [config, mediaBaseUrl],
+    [config, mediaBaseUrl, avatarCache],
   );
 
   const handleCarouselScroll = useCallback(
@@ -417,10 +506,7 @@ const DealDetails = ({ route }) => {
       setDealLikeDisplay(entry);
 
       if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = setTimeout(
-        () => flushDealLike(dealId),
-        DEAL_LIKE_SYNC_DELAY_MS,
-      );
+      entry.timer = setTimeout(() => flushDealLike(dealId), 100);
     },
     [
       deal?.business_deal_id,
@@ -534,8 +620,9 @@ const DealDetails = ({ route }) => {
       setDeleteModalVisible(false);
       return;
     }
-    isDeletingDealRef.current = true;
     dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
+    setDeleteModalVisible(false);
+    goBack();
   }, [deal, dispatch]);
 
   const setCommentLiked = useCallback((commentId, liked) => {
@@ -544,6 +631,56 @@ const DealDetails = ({ route }) => {
       [String(commentId)]: liked,
     }));
   }, []);
+
+  const addOptimisticComment = useCallback(
+    ({ comment, inputText, parentCommentId }) => {
+      const tempId = `local-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}`;
+      const optimisticComment = {
+        id: tempId,
+        comment,
+        created_at: new Date().toISOString(),
+        user_details: {
+          full_name: currentUser?.full_name || 'You',
+          profile_image: currentUser?.profile_image || null,
+        },
+        parent_comment_id: parentCommentId,
+        replies: [],
+        is_pending: true,
+      };
+
+      pendingCommentRef.current = {
+        comment,
+        inputText,
+        parentCommentId,
+        tempId,
+        optimisticComment,
+      };
+
+      if (parentCommentId != null) {
+        setComments(prev =>
+          prev.map(existingComment => {
+            if (String(existingComment?.id) !== String(parentCommentId)) {
+              return existingComment;
+            }
+            const replies = Array.isArray(existingComment?.replies)
+              ? existingComment.replies
+              : Array.isArray(existingComment?.reply_comments)
+              ? existingComment.reply_comments
+              : [];
+            return {
+              ...existingComment,
+              replies: [optimisticComment, ...replies],
+            };
+          }),
+        );
+      } else {
+        setComments(prev => [optimisticComment, ...prev]);
+      }
+    },
+    [currentUser?.full_name, currentUser?.profile_image],
+  );
 
   const pumpDealCommentLikeQueue = useCallback(() => {
     if (inflightDealCommentLikeRef.current) return;
@@ -610,10 +747,7 @@ const DealDetails = ({ route }) => {
       setCommentLiked(commentId, entry.desiredLiked);
 
       if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = setTimeout(
-        () => flushDealCommentLike(commentId),
-        COMMENT_LIKE_SYNC_DELAY_MS,
-      );
+      entry.timer = setTimeout(() => flushDealCommentLike(commentId), 100);
     },
     [flushDealCommentLike, setCommentLiked],
   );
@@ -704,11 +838,11 @@ const DealDetails = ({ route }) => {
       return;
     }
 
-    pendingCommentRef.current = {
+    addOptimisticComment({
       comment: formattedComment,
       inputText: trimmed,
       parentCommentId: replyingToCommentId,
-    };
+    });
     Keyboard.dismiss();
     dispatch(
       addDealCommentReq({
@@ -724,6 +858,7 @@ const DealDetails = ({ route }) => {
     dispatch,
     isSubmittingComment,
     isSubmittingReply,
+    addOptimisticComment,
     replyMention,
     replyText,
     replyingToCommentId,
@@ -762,11 +897,18 @@ const DealDetails = ({ route }) => {
 
     setIsSubmittingComment(true);
     Keyboard.dismiss();
-    pendingCommentRef.current = {
+    addOptimisticComment({
       comment: trimmed,
       inputText: trimmed,
       parentCommentId: null,
-    };
+    });
+
+    setTimeout(() => {
+      scrollViewRef.current?.scrollTo({
+        y: Math.max(0, commentSectionRef.current - METRICS.ms(8)),
+        animated: true,
+      });
+    }, 100);
     dispatch(
       addDealCommentReq({
         business_deal_id: businessDealId,
@@ -781,6 +923,7 @@ const DealDetails = ({ route }) => {
     dispatch,
     isSubmittingComment,
     isSubmittingReply,
+    addOptimisticComment,
   ]);
 
   const renderCarouselSlide = useCallback(
@@ -844,7 +987,7 @@ const DealDetails = ({ route }) => {
             >
               <TouchableOpacity
                 onPress={goBack}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={styles.hitSlop}
                 style={styles.heroIconBtn}
               >
                 <Image
@@ -860,7 +1003,7 @@ const DealDetails = ({ route }) => {
 
               <TouchableOpacity
                 onPress={() => setDeleteModalVisible(true)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={styles.hitSlop}
                 style={styles.heroIconBtn}
               >
                 <Image
@@ -902,7 +1045,12 @@ const DealDetails = ({ route }) => {
             />
           </View>
 
-          <View style={styles.commentsSection}>
+          <View
+            style={styles.commentsSection}
+            onLayout={e => {
+              commentSectionRef.current = e.nativeEvent.layout.y;
+            }}
+          >
             <Text style={styles.commentsHeading}>
               {t(i18nKeys.HEADERS.COMMENTS)}
             </Text>
@@ -1188,5 +1336,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.WHITE,
+  },
+  hitSlop: {
+    top: 10,
+    bottom: 10,
+    left: 10,
+    right: 10,
   },
 });

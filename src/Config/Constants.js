@@ -31,6 +31,9 @@ export const CONST = {
       BUSINESS_DETAILS: 'businessDetails',
       POST_DEAL: 'postDeal',
     },
+    DEAL: {
+      DEALS: 'deals',
+    },
     MAIN: 'Main',
     AUTHENTICATION: 'Auth',
   },

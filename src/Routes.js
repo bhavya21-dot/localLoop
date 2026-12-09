@@ -28,6 +28,7 @@ import {
   BusinessDetails,
   Postdeal,
 } from './Screens/Dashboard/MyBusiness';
+import { Deals } from './Screens/Dashboard/Deals';
 import { CONST, IMAGES } from './Config';
 import { GLOBAL, navigationRef, reduxStorage } from './Helpers';
 import { TabBar } from './Components/Common';
@@ -69,7 +70,7 @@ const BottomTabs = () => (
     tabBar={props => <TabBar {...props} />}
   >
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.HOME} component={Dashboard} />
-    <Tab.Screen name={CONST.SCREENS.DASHBOARD.DEALS} component={Placeholder} />
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.DEALS} component={Deals} />
     <Tab.Screen name="Add" component={Placeholder} />
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.CHAT} component={Placeholder} />
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.PROFILE} component={Profile} />

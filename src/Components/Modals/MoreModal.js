@@ -64,7 +64,7 @@ const MoreModal = ({
               <TouchableOpacity
                 activeOpacity={0.75}
                 onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                hitSlop={styles.hitSlop}
               >
                 <Image source={ICONS.REPORT_CLOSE} resizeMode="contain" />
               </TouchableOpacity>
@@ -214,5 +214,11 @@ const styles = StyleSheet.create({
   },
   rightArrow: {
     marginTop: 0,
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

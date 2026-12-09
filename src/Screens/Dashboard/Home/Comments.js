@@ -30,6 +30,7 @@ import {
   goBack,
   navigate,
   ToastMessage,
+  formatCommentTimestamp,
 } from '../../../Helpers';
 import {
   getPostCommentReq,
@@ -40,33 +41,8 @@ import { CommentItem } from '../../../Components/RenderItems';
 import { useKeyboardVisible } from '../../../Components/Hooks';
 
 /* ----------------------------------------------------------------
-FORMATTING & CACHE STORAGE
+CACHE STORAGE
 -------------------------------------------------------------------*/
-
-const formatCommentTimestamp = isoString => {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const now = new Date();
-  const isSameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-
-  if (isSameDay) {
-    let hours = date.getHours();
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12;
-    return `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
-  }
-
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${mm}/${dd}/${yyyy}`;
-};
 
 const commentsCache = new Map();
 const LIKE_SYNC_DEBOUNCE_MS = 400;
@@ -624,7 +600,7 @@ NAVIGATION / RENDER ITEMS
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={handleBackPress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={styles.hitSlop}
             style={styles.headerSideBtn}
           >
             <Image
@@ -883,5 +859,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.WHITE,
+  },
+  hitSlop: {
+    top: 10,
+    bottom: 10,
+    left: 10,
+    right: 10,
   },
 });

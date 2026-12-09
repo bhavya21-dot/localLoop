@@ -36,5 +36,6 @@ export {
   formatApiDate,
   formatDateLabel,
   formatApiDateTime,
+  formatCommentTimestamp,
 } from './TimeDateFormat';
 export { isNewerVersion, APP } from './VersionCheck';

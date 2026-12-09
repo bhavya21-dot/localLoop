@@ -145,7 +145,7 @@ const PostCard = ({
   }, [item?.is_local_deal, item?.post_type, isAdminPost, isDeal]);
 
   const authorName = item?.user_details?.full_name || 'User';
-  const districtLabel = item?.districts?.[0]?.district_code || 'M1';
+  const districtLabel = item?.districts?.[0]?.district_code || '-';
   const timeAgo = useMemo(
     () => formatRelativeTime(item?.created_at),
     [item?.created_at],

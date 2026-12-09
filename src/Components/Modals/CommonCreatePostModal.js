@@ -11,7 +11,6 @@ import {
   Platform,
   Keyboard,
   StatusBar,
-  useWindowDimensions,
 } from 'react-native';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import ImagePickerModal from './ImagePickerModal';
@@ -423,7 +422,7 @@ FORM SUBMISSION
                         style={styles.removeBadge}
                         activeOpacity={0.85}
                         onPress={() => handleRemoveMedia(index)}
-                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        hitSlop={styles.hitSlop}
                         disabled={loading}
                       >
                         <Image
@@ -724,5 +723,11 @@ const styles = StyleSheet.create({
   submitButton: {
     borderRadius: METRICS.ms(14),
     height: METRICS.s(52),
+  },
+  hitSlop: {
+    top: 6,
+    bottom: 6,
+    left: 6,
+    right: 6,
   },
 });

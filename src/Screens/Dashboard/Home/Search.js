@@ -374,7 +374,7 @@ const Search = ({ navigation }) => {
                 <TouchableOpacity
                   activeOpacity={0.75}
                   onPress={handleSearch}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={styles.hitSlop}
                 >
                   <Image
                     source={ICONS.SEARCH}
@@ -403,7 +403,7 @@ const Search = ({ navigation }) => {
                   <TouchableOpacity
                     activeOpacity={0.75}
                     onPress={handleClearSearch}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    hitSlop={styles.hitSlop}
                     style={styles.clearButton}
                   >
                     <Image source={ICONS.SEARCH_CLOSE} resizeMode="cover" />
@@ -595,5 +595,11 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'center',
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

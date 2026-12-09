@@ -274,9 +274,12 @@ const BusinessDetails = ({ route }) => {
 
   const handleToggleDealLike = useCallback(
     likeTarget => {
-      if (likeTarget?.is_pending || likeTarget?.local_id != null) return;
+      //if (likeTarget?.is_pending || likeTarget?.local_id != null) return;
       const apiDealId = likeTarget?.id ?? likeTarget?.business_deal_id;
       if (apiDealId == null) return;
+
+      if (likeTarget?.is_pending || String(apiDealId).startsWith('local-'))
+        return;
 
       const dealId = String(apiDealId);
       let entry = dealLikeSyncRef.current[dealId];
@@ -413,7 +416,7 @@ const BusinessDetails = ({ route }) => {
             <TouchableOpacity
               onPress={goBack}
               style={styles.headerSide}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={styles.hitSlop}
             >
               <Image
                 source={ICONS.BACK_WHITE}
@@ -614,5 +617,11 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: METRICS.s(56),
     borderRadius: 0,
+  },
+  hitSlop: {
+    top: 10,
+    bottom: 10,
+    left: 10,
+    right: 10,
   },
 });

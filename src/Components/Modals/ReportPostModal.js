@@ -142,7 +142,7 @@ const ReportPostModal = ({
             <TouchableOpacity
               activeOpacity={0.75}
               onPress={onClose}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={styles.hitSlop}
               style={styles.closeCircle}
             >
               <Text style={styles.closeFallbackText}>✕</Text>
@@ -342,5 +342,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.WHITE,
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

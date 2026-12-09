@@ -68,6 +68,7 @@ export const i18nKeys = {
     ADD_PHOTO: 'placeholders:addPhoto',
     TITLE: 'placeholders:title',
     CATEGORY: 'placeholders:category',
+    COMMENT: 'placeholders:commentPlaceholder',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',

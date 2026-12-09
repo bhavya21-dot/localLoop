@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
-
-const HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
+import { t } from 'i18next';
+import { i18nKeys } from '../../i18n/locales/keys';
 
 const CommentItem = ({
   item,
@@ -68,7 +68,7 @@ const CommentItem = ({
             <TouchableOpacity
               activeOpacity={0.75}
               onPress={() => onToggleLike(item)}
-              hitSlop={HIT_SLOP}
+              hitSlop={styles.hitSlop}
               style={styles.commentActionBtn}
             >
               <Image
@@ -85,7 +85,7 @@ const CommentItem = ({
             <TouchableOpacity
               activeOpacity={0.75}
               onPress={() => onReplyPress(item)}
-              hitSlop={HIT_SLOP}
+              hitSlop={styles.hitSlop}
               style={styles.commentActionBtn}
             >
               <Image source={ICONS.REPLY_ICON} resizeMode="contain" />
@@ -103,7 +103,7 @@ const CommentItem = ({
                 <TextInput
                   value={replyText}
                   onChangeText={onChangeReplyText}
-                  placeholder="Type your text here..."
+                  placeholder={t(i18nKeys.PLACEHOLDERS.COMMENT)}
                   placeholderTextColor={COLORS.TEXT_SECONDARY}
                   style={styles.inlineTextInput}
                   multiline={true}
@@ -118,7 +118,7 @@ const CommentItem = ({
                 <TouchableOpacity
                   activeOpacity={0.75}
                   onPress={onPickReplyMedia}
-                  hitSlop={HIT_SLOP}
+                  hitSlop={styles.hitSlop}
                   style={styles.mediaPickerCircle}
                 >
                   <Image
@@ -288,5 +288,11 @@ const styles = StyleSheet.create({
   repliesContainer: {
     marginTop: METRICS.ms(12),
     gap: METRICS.ms(10),
+  },
+  hitSlop: {
+    top: 6,
+    bottom: 6,
+    left: 6,
+    right: 6,
   },
 });

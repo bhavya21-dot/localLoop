@@ -559,7 +559,7 @@ const MediaPreviewModal = ({
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={handleClose}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={styles.hitSlop}
             style={styles.closeBtn}
           >
             <Text style={styles.closeText}>✕</Text>
@@ -750,5 +750,11 @@ const styles = StyleSheet.create({
   playPauseText: {
     color: COLORS.WHITE,
     fontSize: Typography.fontSizes.fs14,
+  },
+  hitSlop: {
+    top: 10,
+    bottom: 10,
+    left: 10,
+    right: 10,
   },
 });

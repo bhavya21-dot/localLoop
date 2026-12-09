@@ -25,11 +25,8 @@ import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
   const dispatch = useDispatch();
-  const {
-    getAllBusinessRes,
-    lastCreatedBusiness,
-    lastUpdatedBusiness,
-  } = useSelector(state => state.business);
+  const { getAllBusinessRes, lastCreatedBusiness, lastUpdatedBusiness } =
+    useSelector(state => state.business);
 
   const [businessList, setBusinessList] = useState([]);
   //console.log('Business List: ', businessList);
@@ -73,8 +70,7 @@ const MyBusiness = () => {
     if (!lastUpdatedBusiness) return;
 
     const alreadyListed = businessList.some(
-      business =>
-        String(business?.id) === String(lastUpdatedBusiness.id),
+      business => String(business?.id) === String(lastUpdatedBusiness.id),
     );
     setBusinessList(previous => {
       const updatedList = previous.map(business =>
@@ -82,7 +78,9 @@ const MyBusiness = () => {
           ? lastUpdatedBusiness
           : business,
       );
-      return alreadyListed ? updatedList : [lastUpdatedBusiness, ...updatedList];
+      return alreadyListed
+        ? updatedList
+        : [lastUpdatedBusiness, ...updatedList];
     });
     if (!alreadyListed) {
       setTotalCount(count => count + 1);
@@ -213,7 +211,10 @@ const MyBusiness = () => {
     <SafeAreaView style={styles.safeContainer}>
       <View style={styles.container}>
         <View style={styles.titleContainer}>
-          <TitleHeader title={t(i18nKeys.HEADERS.MY_BUSINESS)} />
+          <TitleHeader
+            title={t(i18nKeys.HEADERS.MY_BUSINESS)}
+            disabled={isLoading}
+          />
         </View>
         <FlatList
           data={businessList}
@@ -281,6 +282,7 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     paddingHorizontal: METRICS.ms(20),
+    marginTop: METRICS.ms(10),
   },
   listContent: {
     flexGrow: 1,

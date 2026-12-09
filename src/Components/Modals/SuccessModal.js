@@ -50,7 +50,7 @@ const SuccessModal = ({ visible, dismissOnBackdrop = false, onClose }) => {
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={onClose}
-            hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }}
+            hitSlop={styles.hitSlop}
             style={styles.actionButton}
           >
             <Text style={styles.actionText}>{t(i18nKeys.BUTTONS.OKAY)}</Text>
@@ -131,5 +131,11 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.GREEN,
     letterSpacing: 0.4,
+  },
+  hitSlop: {
+    top: 6,
+    bottom: 6,
+    left: 12,
+    right: 12,
   },
 });

@@ -3,13 +3,14 @@ import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { goBack } from '../../Helpers';
 import { ICONS } from '../../Config';
 
-const TitleHeader = ({ title, containerStyles }) => {
+const TitleHeader = ({ title, containerStyles, disabled }) => {
   return (
     <View style={[styles.headerRow, containerStyles]}>
       <TouchableOpacity
         style={styles.backButton}
         onPress={goBack}
         activeOpacity={0.8}
+        disabled={disabled}
       >
         <Image
           source={ICONS.BACK_BLACK}

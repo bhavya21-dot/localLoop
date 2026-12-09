@@ -669,7 +669,7 @@ RENDER ITEMS
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={handleSearchPress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={styles.hitSlop}
             style={styles.iconButton}
           >
             <Image
@@ -681,7 +681,7 @@ RENDER ITEMS
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={handleNotificationPress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={styles.hitSlop}
             style={styles.iconButton}
           >
             <Image
@@ -901,5 +901,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.WHITE,
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

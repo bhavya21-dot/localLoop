@@ -60,7 +60,7 @@ const EditProfile = () => {
 
   // Track changes in form
   const initialFullName = (profileData?.full_name ?? '').trim();
-  const nameChanged = fullName.trim() !== initialFullName;
+  const nameChanged = fullName?.trim() !== initialFullName;
   const profileChanged = Boolean(selectedImage?.path);
   const changed = nameChanged || profileChanged;
 
@@ -136,7 +136,7 @@ SAVE PROFILE & RESPONSE HANDLING
 
   const handleSave = async () => {
     if (loading) return;
-    const updatedFullName = fullName.trim();
+    const updatedFullName = fullName?.trim();
     if (!updatedFullName) {
       setNameError(true);
       setNameErrorMsg(t(i18nKeys.ERROR.FULLNAME_ERROR));
@@ -242,6 +242,7 @@ PHONE NUMBER CHANGE NAVIGATION
           <TitleHeader
             title={t(i18nKeys.HEADERS.EDIT_PROFILE)}
             containerStyles={isCompact && styles.compactTitleHeader}
+            disabled={loading}
           />
           <View
             style={[
