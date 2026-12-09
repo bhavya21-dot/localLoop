@@ -77,7 +77,7 @@ const Deals = () => {
       setIsInitialLoading(dealsRef.current.length === 0);
       setRefreshing(false);
       setIsLoadingMore(false);
-      requestDeals(1);
+      //requestDeals(1);
     }, [requestDeals]),
   );
 

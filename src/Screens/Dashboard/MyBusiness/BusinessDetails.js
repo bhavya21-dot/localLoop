@@ -33,6 +33,7 @@ import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 
 const DEAL_LIKE_SYNC_DELAY_MS = 400;
 const isLikedFlag = value => value === true || Number(value) === 1;
+const EMPTY_DEALS = [];
 
 const BusinessDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
@@ -42,13 +43,13 @@ const BusinessDetails = ({ route }) => {
     getBusinessDealsRes,
     lastUpdatedBusiness,
     deleteDealRes,
-    localBusinessDeals = [],
+    localBusinessDeals = EMPTY_DEALS,
     likeBusinessDealRes,
   } = useSelector(state => state.business);
   const [business, setBusiness] = useState(route?.params?.business);
   const businessId = business?.id ?? route?.params?.id;
   const masterData = masterDetails?.response;
-  const deals = getBusinessDealsRes?.response?.list ?? [];
+  const deals = getBusinessDealsRes?.response?.list ?? EMPTY_DEALS;
   const localDeals = localBusinessDeals.filter(
     deal => String(deal?.business_page_id) === String(businessId),
   );
@@ -328,12 +329,53 @@ const BusinessDetails = ({ route }) => {
     }
 
     const active = inflightDealLikeRef.current;
+    const response = likeBusinessDealRes.response;
     if (
       !active ||
-      String(likeBusinessDealRes.response?.business_deal_id) !==
-        String(active.dealId) ||
-      likeBusinessDealRes.response?.request_id !== active.requestId
+      String(response?.business_deal_id) !== String(active.dealId) ||
+      response?.request_id !== active.requestId
     ) {
+      if (
+        likeBusinessDealRes.status === CONST.RESPONSES.SUCCESS &&
+        response?.business_deal_id != null &&
+        response?.is_liked != null
+      ) {
+        const responseDealId = String(response.business_deal_id);
+        const responseDeal = [...deals, ...localBusinessDeals].find(
+          deal =>
+            String(deal?.id ?? deal?.business_deal_id ?? deal?.local_id) ===
+            responseDealId,
+        );
+        if (responseDeal) {
+          const nextLiked = isLikedFlag(response.is_liked);
+          const responseCount = Number(response.total_likes);
+          setDealLikeState(current => {
+            const previousState = current[responseDealId];
+            const previousLiked = isLikedFlag(
+              previousState?.is_liked ?? responseDeal.is_liked,
+            );
+            const previousCount =
+              Number(previousState?.total_likes ?? responseDeal.total_likes) ||
+              0;
+            const totalLikes =
+              response.total_likes != null && Number.isFinite(responseCount)
+                ? Math.max(0, responseCount)
+                : Math.max(
+                    0,
+                    previousCount +
+                      (nextLiked === previousLiked ? 0 : nextLiked ? 1 : -1),
+                  );
+
+            return {
+              ...current,
+              [responseDealId]: {
+                is_liked: nextLiked,
+                total_likes: totalLikes,
+              },
+            };
+          });
+        }
+      }
       return;
     }
     inflightDealLikeRef.current = null;
@@ -371,7 +413,13 @@ const BusinessDetails = ({ route }) => {
     }
 
     pumpDealLikeQueue();
-  }, [likeBusinessDealRes, pumpDealLikeQueue, setDealLikeDisplay]);
+  }, [
+    deals,
+    likeBusinessDealRes,
+    localBusinessDeals,
+    pumpDealLikeQueue,
+    setDealLikeDisplay,
+  ]);
 
   useEffect(
     () => () => {
@@ -382,15 +430,18 @@ const BusinessDetails = ({ route }) => {
     [],
   );
 
-  const onCardPress = useCallback(selectedDeal => {
-    if (selectedDeal?.is_pending) return;
-    const dealId = selectedDeal?.id ?? selectedDeal?.business_deal_id;
-    dispatch(getDealCommentsReq({ business_deal_id: dealId, page: 1 }));
-    navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
-      dealId,
-      deal: selectedDeal,
-    });
-  }, []);
+  const onCardPress = useCallback(
+    selectedDeal => {
+      if (selectedDeal?.is_pending) return;
+      const dealId = selectedDeal?.id ?? selectedDeal?.business_deal_id;
+      dispatch(getDealCommentsReq({ business_deal_id: dealId, page: 1 }));
+      navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
+        dealId,
+        deal: selectedDeal,
+      });
+    },
+    [dispatch],
+  );
 
   return (
     <View style={styles.screen}>
