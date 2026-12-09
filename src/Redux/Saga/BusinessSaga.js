@@ -1,6 +1,9 @@
 import { put, all, takeEvery, call } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
+  getDealsReq,
+  getDealsSuccess,
+  getDealsFailed,
   getAllBusinessFailed,
   getAllBusinessReq,
   getAllBusinessSuccess,
@@ -38,6 +41,43 @@ import {
   deleteDealCommentSuccess,
   deleteDealCommentFailed,
 } from '../Slices/BusinessSlice';
+
+const getDealsSaga = function* getDealsWorkerSaga({ payload = {} }) {
+  const { page = 1, requestId } = payload;
+  try {
+    const response = yield call(ApiService.getDeals, { page });
+    if ((response && response?.data) || Array.isArray(response?.list)) {
+      yield put(
+        getDealsSuccess({
+          data: response?.data,
+          page,
+          requestId,
+        }),
+      );
+    } else {
+      yield put(
+        getDealsFailed({
+          data: response ?? { message: 'No deals data returned by the API.' },
+          page,
+          requestId,
+        }),
+      );
+    }
+  } catch (error) {
+    const errorData = error?.response?.data;
+    yield put(
+      getDealsFailed({
+        data: {
+          ...(errorData && typeof errorData === 'object' ? errorData : {}),
+          status: error?.response?.status ?? errorData?.status,
+          message: errorData?.message ?? error?.message,
+        },
+        page,
+        requestId,
+      }),
+    );
+  }
+};
 
 const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
   try {
@@ -333,6 +373,7 @@ const deleteDealCommentSaga = function* deleteDealCommentWorkerSaga({
 
 export function* watchBusinessSaga() {
   yield all([
+    takeEvery(getDealsReq.type, getDealsSaga),
     takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
     takeEvery(getBusinessDetailsReq.type, getBusinessDetailsSaga),
     takeEvery(getBusinessDealsReq.type, getBusinessDealsSaga),

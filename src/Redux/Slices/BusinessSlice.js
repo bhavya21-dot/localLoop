@@ -11,6 +11,9 @@ const BusinessSlice = createSlice({
 });
 
 export const {
+  getDealsReq,
+  getDealsSuccess,
+  getDealsFailed,
   getAllBusinessFailed,
   getAllBusinessReq,
   getAllBusinessSuccess,

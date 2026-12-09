@@ -104,6 +104,10 @@ export const API = {
   GET_DEAL_COMMENTS: '/business/getAllBusinessDealComments',
   ADD_DEAL_COMMENT: '/business/addBusinessDealComment',
   DELETE_DEAL_COMMENT: '/business/deleteBusinessDealComment',
+
+  // Deals
+
+  GET_ALL_DEALS: '/business/getAllDeals',
 };
 
 export const ApiService = {
@@ -745,6 +749,26 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while deleting comment of the deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  getDeals(data = {}) {
+    return apiClient
+      .get(API.GET_ALL_DEALS, {
+        params: { ...data, page: data.page ?? 1 },
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while fetching deals: ',
           error,
           error?.response?.data,
           error?.code,

@@ -1,6 +1,22 @@
 import { CONST } from '../../Config';
 
 const businessReducer = {
+  getDealsReq: state => {
+    state.getDealsRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getDealsSuccess: (state, action) => {
+    state.getDealsRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getDealsFailed: (state, action) => {
+    state.getDealsRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
   getAllBusinessReq: state => {
     state.getAllBusinessRes = { status: CONST.RESPONSES.NULL, response: null };
   },

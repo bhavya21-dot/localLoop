@@ -9,9 +9,15 @@ import {
   TouchableOpacity,
   ImageBackground,
 } from 'react-native';
-import React, { useCallback, useState, useMemo, useEffect } from 'react';
+import React, {
+  useCallback,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+} from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ImageCropPicker from 'react-native-image-crop-picker';
+import { createThumbnail } from 'react-native-create-thumbnail';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { ICONS, IMAGES, CONST } from '../../../Config';
@@ -28,7 +34,10 @@ import {
   ToastMessage,
   formatDateLabel,
   formatApiDateTime,
-  uploadImage,
+  pickFromCamera,
+  pickFromGallery,
+  cameraVideo,
+  preparePostMediaFiles,
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -38,6 +47,10 @@ import {
   postDealFailed,
   postDealRequest,
 } from '../../../Redux/Slices/BusinessSlice';
+
+const MAX_MEDIA_COUNT = 5;
+const isVideoMedia = item =>
+  item?.type === 'video' || item?.mime?.startsWith('video/');
 
 const Postdeal = () => {
   const navigation = useNavigation();
@@ -64,7 +77,7 @@ const Postdeal = () => {
         })),
     [masterData?.categories],
   );
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedMedia, setSelectedMedia] = useState([]);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -75,8 +88,8 @@ const Postdeal = () => {
   const [isDistrictFixed, setIsDistrictFixed] = useState(true);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const photoUri = selectedImage?.path ?? null;
-
+  const [isSelectingMedia, setIsSelectingMedia] = useState(false);
+  const mediaSelectionInProgressRef = useRef(false);
   const today = new Date();
 
   useEffect(() => {
@@ -100,11 +113,17 @@ const Postdeal = () => {
 
   const handlePhotoPress = useCallback(() => {
     Keyboard.dismiss();
+    if (selectedMedia.length >= MAX_MEDIA_COUNT) {
+      ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
+      return;
+    }
     setImagePickerVisible(true);
-  }, []);
+  }, [selectedMedia.length]);
 
-  const handleRemovePhoto = useCallback(() => {
-    setSelectedImage(null);
+  const handleRemoveMedia = useCallback(index => {
+    setSelectedMedia(current =>
+      current.filter((_, itemIndex) => itemIndex !== index),
+    );
   }, []);
 
   const openDatePicker = useCallback(
@@ -139,41 +158,75 @@ const Postdeal = () => {
     [clearError, datePickerField, endDate],
   );
 
-  const pickDealImage = useCallback(async picker => {
-    try {
-      const image = await picker({
-        width: 1200,
-        height: 1200,
-        cropping: true,
-        compressImageQuality: 0.8,
-        mediaType: 'photo',
-      });
-      setSelectedImage(image);
-    } catch (error) {
-      if (
-        error?.code !== 'E_PICKER_CANCELLED' &&
-        error?.code !== 'E_CAMERA_CANCELLED'
-      ) {
-        ToastMessage.error(
-          error?.message || 'Unable to select a deal photo.',
-          2500,
-        );
+  const addPickedMedia = useCallback(
+    async picker => {
+      const remainingSlots = MAX_MEDIA_COUNT - selectedMedia.length;
+      if (remainingSlots <= 0 || mediaSelectionInProgressRef.current) {
+        if (remainingSlots <= 0) {
+          ToastMessage.error(t(i18nKeys.ERROR.MAX_MEDIA), 2500);
+        }
+        return;
       }
-    }
-  }, []);
+
+      mediaSelectionInProgressRef.current = true;
+      setIsSelectingMedia(true);
+      try {
+        const pickedMedia = await picker({ remainingSlots });
+        if (!Array.isArray(pickedMedia) || pickedMedia.length === 0) return;
+
+        const mediaWithThumbnails = await Promise.all(
+          pickedMedia.map(async item => {
+            if (!isVideoMedia(item)) return item;
+            try {
+              const thumbnail = await createThumbnail({
+                url: item.uri,
+                timeStamp: 1000,
+                format: 'jpeg',
+              });
+              const thumbnailPath = thumbnail?.path;
+              return thumbnailPath
+                ? {
+                    ...item,
+                    thumbnailUri: thumbnailPath.startsWith('file://')
+                      ? thumbnailPath
+                      : `file://${thumbnailPath}`,
+                  }
+                : item;
+            } catch (error) {
+              console.log('Deal video thumbnail error:', error);
+              return item;
+            }
+          }),
+        );
+
+        setSelectedMedia(current =>
+          [...current, ...mediaWithThumbnails].slice(0, MAX_MEDIA_COUNT),
+        );
+      } finally {
+        mediaSelectionInProgressRef.current = false;
+        setIsSelectingMedia(false);
+      }
+    },
+    [selectedMedia.length],
+  );
 
   const handleOpenCamera = useCallback(
-    () => pickDealImage(ImageCropPicker.openCamera),
-    [pickDealImage],
+    () => addPickedMedia(pickFromCamera),
+    [addPickedMedia],
+  );
+
+  const handleOpenVideoCamera = useCallback(
+    () => addPickedMedia(cameraVideo),
+    [addPickedMedia],
   );
 
   const handleOpenGallery = useCallback(
-    () => pickDealImage(ImageCropPicker.openPicker),
-    [pickDealImage],
+    () => addPickedMedia(pickFromGallery),
+    [addPickedMedia],
   );
 
   const handlePublish = useCallback(() => {
-    if (isSubmitting) return;
+    if (isSubmitting || isSelectingMedia) return;
     Keyboard.dismiss();
 
     if (!businessPageId) {
@@ -213,11 +266,6 @@ const Postdeal = () => {
     const localDealId = `local-${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 8)}`;
-    const localImageUri = selectedImage?.path
-      ? selectedImage.path.startsWith('file://')
-        ? selectedImage.path
-        : `file://${selectedImage.path}`
-      : null;
     const localDeal = {
       local_id: localDealId,
       id: localDealId,
@@ -240,15 +288,12 @@ const Postdeal = () => {
         profile_image: profile?.profile_image,
       },
       districts: [district],
-      post_medias: localImageUri
-        ? [
-            {
-              media_type: 1,
-              media: localImageUri,
-              thumbnail_image: localImageUri,
-            },
-          ]
-        : [],
+      post_medias: selectedMedia.map(item => ({
+        media_type: isVideoMedia(item) ? 2 : 1,
+        media: item?.thumbnailUri ?? item?.uri,
+        media_url: item?.uri,
+        thumbnail_image: item?.thumbnailUri ?? item?.uri,
+      })),
     };
     const requestPayload = {
       business_page_id: businessPageId,
@@ -266,31 +311,10 @@ const Postdeal = () => {
 
     const publishDeal = async () => {
       try {
-        const uploadedMedia = selectedImage
-          ? await uploadImage({
-              image: selectedImage,
-              folder: 'post_media',
-              config: masterData?.config,
-              media: masterData?.mediaBaseUrl,
-            })
-          : null;
-        const mediaUrl =
-          typeof uploadedMedia === 'string'
-            ? uploadedMedia
-            : uploadedMedia?.url ?? uploadedMedia?.media_url ?? null;
-        const thumbnailUrl =
-          typeof uploadedMedia === 'object' && uploadedMedia?.thumbnail_image
-            ? uploadedMedia.thumbnail_image
-            : mediaUrl;
-        const mediaFiles = mediaUrl
-          ? [
-              {
-                media_type: 1,
-                media_url: mediaUrl,
-                thumbnail_image: thumbnailUrl,
-              },
-            ]
-          : [];
+        const mediaFiles = await preparePostMediaFiles(
+          selectedMedia,
+          masterData,
+        );
 
         dispatch(
           postDealRequest({
@@ -317,14 +341,20 @@ const Postdeal = () => {
     endDate,
     isDistrictFixed,
     isSubmitting,
+    isSelectingMedia,
     masterData,
     navigation,
     profile,
     selectedCategory,
-    selectedImage,
+    selectedMedia,
     startDate,
     title,
   ]);
+
+  const primaryMedia = selectedMedia[0] ?? null;
+  const primaryIsVideo = primaryMedia ? isVideoMedia(primaryMedia) : false;
+  const primaryPreviewUri =
+    primaryMedia?.thumbnailUri ?? (primaryIsVideo ? null : primaryMedia?.uri);
   return (
     <View
       style={[
@@ -356,8 +386,12 @@ const Postdeal = () => {
         >
           <View style={[styles.sectionBlock, styles.photoSection]}>
             <View style={styles.photoLabelRow}>
-              <Text style={styles.fieldLabel}>{t(i18nKeys.LABELS.PHOTO)}</Text>
-              <Text style={styles.photoOptionalText}>(Optional)</Text>
+              <Text style={styles.fieldLabel}>
+                {t(i18nKeys.TEXTS.ADD_MEDIA)}
+              </Text>
+              <Text style={styles.photoOptionalText}>
+                {t(i18nKeys.TEXTS.OPTIONAL)}
+              </Text>
             </View>
 
             <View style={styles.photoDropzone}>
@@ -365,52 +399,128 @@ const Postdeal = () => {
                 activeOpacity={0.85}
                 onPress={handlePhotoPress}
                 style={styles.photoPickerTouch}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isSelectingMedia}
               >
-                <ImageBackground
-                  source={IMAGES.ADD_PHOTO_BG}
-                  resizeMode="cover"
-                  style={styles.addPhotoBg}
-                >
-                  {photoUri ? (
+                {primaryMedia ? (
+                  primaryPreviewUri ? (
                     <Image
-                      source={{ uri: photoUri }}
+                      source={{ uri: primaryPreviewUri }}
                       resizeMode="cover"
                       style={styles.photoPreviewImage}
                     />
                   ) : (
-                    <>
-                      <Image
-                        source={ICONS.ADD_PHOTO}
-                        resizeMode="contain"
-                        style={styles.addPhotoIcon}
-                      />
-                      <Text style={styles.addPhotoText}>
-                        {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
-                      </Text>
-                      <Text style={styles.photoHintText}>
-                        {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
-                      </Text>
-                    </>
-                  )}
-                </ImageBackground>
+                    <View
+                      style={[
+                        styles.photoPreviewImage,
+                        styles.videoPreviewFallback,
+                      ]}
+                    >
+                      <Text style={styles.videoPreviewText}>VIDEO</Text>
+                    </View>
+                  )
+                ) : (
+                  <ImageBackground
+                    source={IMAGES.ADD_PHOTO_BG}
+                    resizeMode="cover"
+                    style={styles.addPhotoBg}
+                  >
+                    <Image
+                      source={ICONS.ADD_PHOTO}
+                      resizeMode="contain"
+                      style={styles.addPhotoIcon}
+                    />
+                    <Text style={styles.addPhotoText}>
+                      {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
+                    </Text>
+                  </ImageBackground>
+                )}
               </TouchableOpacity>
+
+              {primaryMedia ? (
+                <>
+                  {primaryIsVideo ? (
+                    <View style={styles.videoBadge}>
+                      <Text style={styles.videoBadgeText}>VIDEO</Text>
+                    </View>
+                  ) : null}
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => handleRemoveMedia(0)}
+                    style={styles.photoRemoveButton}
+                    disabled={isSubmitting || isSelectingMedia}
+                    hitSlop={styles.hitSlop}
+                  >
+                    <Image
+                      source={ICONS.REMOVE_MODAL}
+                      resizeMode="contain"
+                      style={styles.photoRemoveIcon}
+                    />
+                  </TouchableOpacity>
+                </>
+              ) : null}
             </View>
-            {photoUri ? (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleRemovePhoto}
-                style={styles.photoRemoveButton}
-                disabled={isSubmitting}
-                hitSlop={styles.hitSlop}
-              >
-                <Image
-                  source={ICONS.REMOVE_MODAL}
-                  resizeMode="contain"
-                  style={styles.photoRemoveIcon}
-                />
-              </TouchableOpacity>
+
+            {selectedMedia.length > 0 ? (
+              <View style={styles.mediaGrid}>
+                {selectedMedia.slice(1).map((item, index) => {
+                  const i = index + 1;
+                  const isVideo = isVideoMedia(item);
+                  const previewUri = item?.thumbnailUri ?? item?.uri;
+                  return (
+                    <View
+                      key={`${item?.uri ?? 'media'}-${index}`}
+                      style={styles.mediaThumbWrapper}
+                    >
+                      {previewUri && (!isVideo || item?.thumbnailUri) ? (
+                        <Image
+                          source={{ uri: previewUri }}
+                          resizeMode="cover"
+                          style={styles.mediaThumb}
+                        />
+                      ) : (
+                        <View style={styles.videoPreviewFallback}>
+                          <Text style={styles.videoPreviewText}>VIDEO</Text>
+                        </View>
+                      )}
+                      {isVideo ? (
+                        <View style={styles.videoBadge}>
+                          <Text style={styles.videoBadgeText}>VIDEO</Text>
+                        </View>
+                      ) : null}
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={() => handleRemoveMedia(index)}
+                        style={styles.mediaRemoveButton}
+                        disabled={isSubmitting || isSelectingMedia}
+                        hitSlop={styles.hitSlop}
+                      >
+                        <Image
+                          source={ICONS.REMOVE_MODAL}
+                          resizeMode="contain"
+                          style={styles.mediaRemoveIcon}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+
+                {selectedMedia.length < MAX_MEDIA_COUNT ? (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={handlePhotoPress}
+                    style={styles.addMediaBox}
+                    disabled={isSubmitting || isSelectingMedia}
+                  >
+                    <Image
+                      source={ICONS.IMAGE_SELECTION_MODAL}
+                      resizeMode="contain"
+                      style={styles.addMediaIcon}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             ) : null}
+            <Text style={styles.mediaHint}>{t(i18nKeys.TEXTS.MEDIA_HINT)}</Text>
           </View>
 
           <Input
@@ -573,7 +683,7 @@ const Postdeal = () => {
           }
           onPress={handlePublish}
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isSelectingMedia}
           style={styles.publishButton}
         />
       </View>
@@ -582,6 +692,7 @@ const Postdeal = () => {
         visible={imagePickerVisible}
         onClose={() => setImagePickerVisible(false)}
         onCameraPress={handleOpenCamera}
+        onCameraVideoPress={handleOpenVideoCamera}
         onGalleryPress={handleOpenGallery}
       />
       <CalendarModal
@@ -685,14 +796,6 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
     paddingTop: METRICS.ms(5),
   },
-  addPhotoBg: {
-    width: '100%',
-    height: '100%',
-    borderRadius: METRICS.ms(16),
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   photoOptionalText: {
     fontSize: Typography.fontSizes.fs11,
     fontFamily: Typography.fontFamily.Primary.Regular,
@@ -702,27 +805,19 @@ const styles = StyleSheet.create({
   photoDropzone: {
     height: METRICS.s(168),
     borderRadius: METRICS.ms(16),
-    overflow: 'hidden',
+    //overflow: 'hidden',
+    marginBottom: METRICS.ms(8),
   },
   photoPickerTouch: {
     flex: 1,
   },
-  photoPreviewImage: {
+  addPhotoBg: {
     width: '100%',
     height: '100%',
     borderRadius: METRICS.ms(16),
-  },
-  photoRemoveButton: {
-    position: 'absolute',
-    top: METRICS.ms(18),
-    right: METRICS.ms(-6),
-    zIndex: 999,
-    width: METRICS.s(24),
-    height: METRICS.s(24),
-  },
-  photoRemoveIcon: {
-    width: '100%',
-    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   addPhotoIcon: {
     width: METRICS.s(32),
@@ -735,12 +830,76 @@ const styles = StyleSheet.create({
     color: COLORS.PRIMARY,
     lineHeight: METRICS.ms(18),
   },
-  photoHintText: {
-    fontSize: Typography.fontSizes.fs11,
-    fontFamily: Typography.fontFamily.Primary.Regular,
-    color: COLORS.TEXT_MUTED,
-    textAlign: 'center',
-    lineHeight: METRICS.ms(18),
+  mediaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: METRICS.ms(8),
+  },
+  mediaThumbWrapper: {
+    position: 'relative',
+    width: METRICS.s(50),
+    height: METRICS.s(50),
+  },
+  mediaThumb: {
+    width: '100%',
+    height: '100%',
+    borderRadius: METRICS.ms(10),
+  },
+  videoPreviewFallback: {
+    flex: 1,
+    borderRadius: METRICS.ms(10),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.TEXT_DARK,
+  },
+  videoPreviewText: {
+    color: COLORS.WHITE,
+    fontSize: Typography.fontSizes.fs10,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+  },
+  videoBadge: {
+    position: 'absolute',
+    bottom: METRICS.ms(4),
+    left: METRICS.ms(4),
+    borderRadius: METRICS.ms(4),
+    paddingHorizontal: METRICS.ms(4),
+    paddingVertical: METRICS.ms(2),
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+  },
+  videoBadgeText: {
+    color: COLORS.WHITE,
+    fontSize: Typography.fontSizes.fs8,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+  },
+  mediaRemoveButton: {
+    position: 'absolute',
+    top: METRICS.ms(-5),
+    right: METRICS.ms(-6),
+    zIndex: 1,
+    width: METRICS.s(15),
+    height: METRICS.s(15),
+  },
+  mediaRemoveIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  addMediaBox: {
+    width: METRICS.s(50),
+    height: METRICS.s(50),
+    borderRadius: METRICS.ms(10),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addMediaIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  mediaHint: {
+    fontSize: Typography.fontSizes.fs10,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.TEXT_SECONDARY,
+    marginTop: METRICS.s(4),
   },
   underlineRow: {
     flexDirection: 'row',
@@ -879,5 +1038,22 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     right: 8,
+  },
+  photoPreviewImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: METRICS.ms(16),
+  },
+  photoRemoveButton: {
+    position: 'absolute',
+    top: METRICS.ms(-5),
+    right: METRICS.ms(-6),
+    zIndex: 1,
+    width: METRICS.s(20),
+    height: METRICS.s(20),
+  },
+  photoRemoveIcon: {
+    width: '100%',
+    height: '100%',
   },
 });

@@ -79,7 +79,6 @@ const DealDetails = ({ route }) => {
   const [comments, setComments] = useState(() =>
     Array.isArray(initialDeal?.comments) ? initialDeal.comments : [],
   );
-  const [likedCommentIds, setLikedCommentIds] = useState({});
   const [replyingToCommentId, setReplyingToCommentId] = useState(null);
   const [replyMention, setReplyMention] = useState('');
   const [replyText, setReplyText] = useState('');
@@ -625,11 +624,26 @@ const DealDetails = ({ route }) => {
     goBack();
   }, [deal, dispatch]);
 
+  const setCommentLikedState = (comment, liked) => {
+    if (isLikedFlag(comment?.is_liked) === liked) return comment;
+    const updated = { ...comment, is_liked: liked ? 1 : 0 };
+    if (comment?.total_likes != null) {
+      updated.total_likes = Math.max(
+        0,
+        Number(comment.total_likes || 0) + (liked ? 1 : -1),
+      );
+    }
+    return updated;
+  };
+
   const setCommentLiked = useCallback((commentId, liked) => {
-    setLikedCommentIds(prev => ({
-      ...prev,
-      [String(commentId)]: liked,
-    }));
+    setComments(prev =>
+      prev.map(comment =>
+        String(comment?.id) === String(commentId)
+          ? setCommentLikedState(comment, liked)
+          : comment,
+      ),
+    );
   }, []);
 
   const addOptimisticComment = useCallback(
@@ -726,6 +740,8 @@ const DealDetails = ({ route }) => {
 
   const handleToggleCommentLike = useCallback(
     commentItem => {
+      if (commentItem?.is_pending || String(apiCommentId).startsWith('local-'))
+        return;
       const apiCommentId =
         commentItem?.id ?? commentItem?.business_deal_comment_id;
       if (apiCommentId == null) return;
@@ -1066,10 +1082,7 @@ const DealDetails = ({ route }) => {
                   <CommentItem
                     key={commentId}
                     item={comment}
-                    isLiked={
-                      likedCommentIds[commentId] ??
-                      isLikedFlag(comment?.is_liked)
-                    }
+                    isLiked={isLikedFlag(comment?.is_liked)}
                     onToggleLike={handleToggleCommentLike}
                     onReplyPress={handleReplyPress}
                     getAvatarSource={getAvatarSource}
