@@ -622,7 +622,7 @@ const CreateBusiness = ({ route }) => {
               labelStyles={styles.fieldLabel}
               multiline={true}
               numberOfLines={5}
-              wrapperStyles={styles.inputWrapper}
+              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(60) }]}
               rowStyles={styles.inputRow}
               error={!!errors.description}
               erroMessage={errors.description}
@@ -643,7 +643,7 @@ const CreateBusiness = ({ route }) => {
               labelStyles={styles.fieldLabel}
               multiline={true}
               numberOfLines={5}
-              wrapperStyles={styles.inputWrapper}
+              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(40) }]}
               rowStyles={styles.inputRow}
               error={!!errors.address}
               erroMessage={errors.address}

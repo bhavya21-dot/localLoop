@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,7 +23,12 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { TitleHeader } from '../../../Components/Common';
 import { PostCard } from '../../../Components/RenderItems';
-import { DestructiveModal, MoreModal } from '../../../Components/Modals';
+import {
+  DestructiveModal,
+  MediaPreviewModal,
+  MoreModal,
+  ReportPostModal,
+} from '../../../Components/Modals';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import {
@@ -26,6 +37,8 @@ import {
   likeBusinessDealReq,
   deleteDealReq,
   clearDeleteDealRes,
+  reportDealReq,
+  clearReportDealRes,
 } from '../../../Redux/Slices/BusinessSlice';
 
 const isLikedFlag = value => value === true || Number(value) === 1;
@@ -35,12 +48,25 @@ const Deals = () => {
   const isFocused = useIsFocused();
   const { masterDetails } = useSelector(state => state.auth);
   const { getProfileRes } = useSelector(state => state.profile);
-  const { getDealsRes, likeBusinessDealRes, deleteDealRes } = useSelector(
-    state => state.business,
-  );
+  const { getDealsRes, likeBusinessDealRes, deleteDealRes, reportDealRes } =
+    useSelector(state => state.business);
   const masterData = masterDetails?.response;
   const currentUser = getProfileRes?.response?.data ?? getProfileRes?.response;
   const currentUserId = currentUser?.id;
+
+  const reportOptions = useMemo(() => {
+    const rawOptions =
+      masterData?.report_options ??
+      masterData?.reportOptions ??
+      masterData?.data?.report_options;
+    if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+      return rawOptions.map((option, index) => ({
+        id: option?.id ?? option?.report_option_id ?? index + 1,
+        label: option?.title ?? option?.name ?? option?.label ?? String(option),
+      }));
+    }
+    return [];
+  }, [masterData]);
 
   const [deals, setDeals] = useState([]);
   const [dealLikeState, setDealLikeState] = useState({});
@@ -54,6 +80,13 @@ const Deals = () => {
   const [selectedMoreDeal, setSelectedMoreDeal] = useState(null);
   const [deleteTargetDeal, setDeleteTargetDeal] = useState(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState({
+    visible: false,
+    items: [],
+    initialIndex: 0,
+  });
+  const [reportTargetDeal, setReportTargetDeal] = useState(null);
+  const [isReporting, setIsReporting] = useState(false);
   const dealsRef = useRef(deals);
   const activeDealsRequestRef = useRef(null);
   const dealsRequestCounterRef = useRef(0);
@@ -77,7 +110,7 @@ const Deals = () => {
       setIsInitialLoading(dealsRef.current.length === 0);
       setRefreshing(false);
       setIsLoadingMore(false);
-      //requestDeals(1);
+      requestDeals(1);
     }, [requestDeals]),
   );
 
@@ -376,6 +409,25 @@ const Deals = () => {
     [],
   );
 
+  useEffect(() => {
+    if (!reportDealRes || reportDealRes.status === CONST.RESPONSES.NULL) return;
+
+    setIsReporting(false);
+    if (reportDealRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(
+        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORTED),
+        2500,
+      );
+      setReportTargetDeal(null);
+    } else {
+      ToastMessage.error(
+        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
+        2500,
+      );
+    }
+    dispatch(clearReportDealRes());
+  }, [dispatch, reportDealRes]);
+
   const handleOpenDeal = useCallback(
     deal => {
       const dealId = deal?.id ?? deal?.business_deal_id;
@@ -406,6 +458,23 @@ const Deals = () => {
   const handleMorePress = useCallback(deal => {
     setSelectedMoreDeal(deal);
   }, []);
+
+  const handleReportFromMore = useCallback(deal => {
+    setSelectedMoreDeal(null);
+    setReportTargetDeal(deal);
+  }, []);
+
+  const handleCloseReportModal = useCallback(() => {
+    if (!isReporting) setReportTargetDeal(null);
+  }, [isReporting]);
+
+  const handleSubmitReport = useCallback(
+    payload => {
+      setIsReporting(true);
+      dispatch(reportDealReq(payload));
+    },
+    [dispatch],
+  );
 
   const handleDeleteFromMore = useCallback(deal => {
     setDeleteTargetDeal(deal);
@@ -450,6 +519,33 @@ const Deals = () => {
 
   const handleSharePress = useCallback(() => {
     ToastMessage.info(t(i18nKeys.LABELS.SHARE), 1500);
+  }, []);
+
+  const handleMediaPress = useCallback((deal, mediaItem) => {
+    const medias = Array.isArray(deal?.post_medias)
+      ? deal.post_medias
+      : Array.isArray(deal?.medias)
+      ? deal.medias
+      : [];
+    if (medias.length === 0) return;
+
+    const foundIndex = mediaItem
+      ? medias.findIndex(
+          media =>
+            (media?.id != null && media.id === mediaItem.id) ||
+            (media?.media != null && media.media === mediaItem.media),
+        )
+      : 0;
+
+    setMediaPreview({
+      visible: true,
+      items: medias,
+      initialIndex: foundIndex >= 0 ? foundIndex : 0,
+    });
+  }, []);
+
+  const handleCloseMediaPreview = useCallback(() => {
+    setMediaPreview(prev => ({ ...prev, visible: false }));
   }, []);
 
   const handleRefresh = useCallback(() => {
@@ -507,6 +603,7 @@ const Deals = () => {
           onSharePress={handleSharePress}
           onMorePress={handleMorePress}
           onPress={handleOpenDeal}
+          onMediaPress={handleMediaPress}
         />
       );
     },
@@ -518,6 +615,7 @@ const Deals = () => {
       handleSharePress,
       masterData?.config,
       masterData?.mediaBaseUrl,
+      handleMediaPress,
     ],
   );
 
@@ -600,7 +698,16 @@ const Deals = () => {
         post={selectedMoreDeal}
         isUser={isDealOwner(selectedMoreDeal)}
         onClose={() => setSelectedMoreDeal(null)}
+        onReportPress={handleReportFromMore}
         onDeletePress={handleDeleteFromMore}
+      />
+      <ReportPostModal
+        visible={Boolean(reportTargetDeal)}
+        deal={reportTargetDeal}
+        options={reportOptions}
+        isSubmitting={isReporting}
+        onClose={handleCloseReportModal}
+        onSubmit={handleSubmitReport}
       />
       <DestructiveModal
         visible={deleteModalVisible}
@@ -612,6 +719,14 @@ const Deals = () => {
         }}
         onAction={handleDeleteDeal}
         actionText={t(i18nKeys.BUTTONS.DELETE)}
+      />
+      <MediaPreviewModal
+        visible={mediaPreview.visible}
+        items={mediaPreview.items}
+        initialIndex={mediaPreview.initialIndex}
+        mediaBaseUrl={masterData?.mediaBaseUrl}
+        config={masterData?.config}
+        onClose={handleCloseMediaPreview}
       />
     </SafeAreaView>
   );

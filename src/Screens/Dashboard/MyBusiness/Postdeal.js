@@ -432,6 +432,9 @@ const Postdeal = () => {
                     <Text style={styles.addPhotoText}>
                       {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
                     </Text>
+                    <Text style={styles.photoHintText}>
+                      {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
+                    </Text>
                   </ImageBackground>
                 )}
               </TouchableOpacity>
@@ -801,6 +804,13 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_MUTED,
     marginLeft: METRICS.ms(2),
+  },
+  photoHintText: {
+    fontSize: Typography.fontSizes.fs11,
+    fontFamily: Typography.fontFamily.Primary.Regular,
+    color: COLORS.TEXT_MUTED,
+    textAlign: 'center',
+    lineHeight: METRICS.ms(18),
   },
   photoDropzone: {
     height: METRICS.s(168),

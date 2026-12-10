@@ -31,10 +31,17 @@ import {
   addDealCommentReq,
   likeDealCommentReq,
   likeBusinessDealReq,
+  reportDealReq,
+  clearReportDealRes,
 } from '../../../Redux/Slices/BusinessSlice';
 import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
-import { MoreModal, DestructiveModal } from '../../../Components/Modals';
+import {
+  MoreModal,
+  DestructiveModal,
+  MediaPreviewModal,
+  ReportPostModal,
+} from '../../../Components/Modals';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import {
   goBack,
@@ -58,13 +65,16 @@ const DealDetails = ({ route }) => {
     addDealCommentRes,
     likeDealCommentRes,
     likeBusinessDealRes,
+    reportDealRes,
   } = useSelector(state => state.business);
   const { getProfileRes } = useSelector(state => state.profile);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
-  const currentUser =
-    getProfileRes?.response?.data ?? getProfileRes?.response ?? {};
+  const currentUser = useMemo(
+    () => getProfileRes?.response?.data ?? getProfileRes?.response ?? {},
+    [getProfileRes?.response],
+  );
 
   const initialDeal = route?.params?.deal;
   const [deal, setDeal] = useState(initialDeal);
@@ -101,6 +111,13 @@ const DealDetails = ({ route }) => {
 
   const [moreModalVisible, setMoreModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [reportTargetDeal, setReportTargetDeal] = useState(null);
+  const [isReporting, setIsReporting] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState({
+    visible: false,
+    items: [],
+    initialIndex: 0,
+  });
 
   useEffect(() => {
     if (route?.params?.deal || route?.params?.item) {
@@ -346,13 +363,41 @@ const DealDetails = ({ route }) => {
     }
   }, [addDealCommentRes, commentInput, replyText]);
 
-  const mediaSlides = useMemo(() => {
-    const rawList = Array.isArray(deal?.post_medias)
-      ? deal.post_medias
-      : Array.isArray(deal?.medias)
-      ? deal.medias
-      : [];
+  const dealMediaItems = useMemo(
+    () =>
+      Array.isArray(deal?.post_medias)
+        ? deal.post_medias
+        : Array.isArray(deal?.medias)
+        ? deal.medias
+        : [],
+    [deal?.medias, deal?.post_medias],
+  );
 
+  const reportOptions = useMemo(() => {
+    const rawOptions =
+      masterData?.report_options ??
+      masterData?.reportOptions ??
+      masterData?.data?.report_options;
+    if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+      return rawOptions.map((option, index) => ({
+        id: option?.id ?? option?.report_option_id ?? index + 1,
+        label: option?.title ?? option?.name ?? option?.label ?? String(option),
+      }));
+    }
+    return [];
+  }, [masterData]);
+
+  const isDealOwner = useMemo(() => {
+    const ownerId =
+      deal?.user_id ?? deal?.user_details?.id ?? deal?.user_details?.user_id;
+    const userId = currentUser?.id ?? currentUser?.user_id;
+    return (
+      userId != null && ownerId != null && String(userId) === String(ownerId)
+    );
+  }, [currentUser, deal]);
+
+  const mediaSlides = useMemo(() => {
+    const rawList = dealMediaItems;
     const resolved = rawList
       .map((entry, idx) => {
         const uri = resolveMediaUri(
@@ -372,7 +417,7 @@ const DealDetails = ({ route }) => {
     if (resolved.length > 0) return resolved;
 
     return [{ id: 'placeholder', uri: null, isFallback: true }];
-  }, [config, deal?.medias, deal?.post_medias, mediaBaseUrl]);
+  }, [config, dealMediaItems, mediaBaseUrl]);
 
   const dealCardItem = useMemo(
     () => ({
@@ -386,7 +431,7 @@ const DealDetails = ({ route }) => {
     [deal, helpfulCount, isHelpful],
   );
 
-  const avatarCache = useMemo(() => new Map(), [mediaBaseUrl, config]);
+  const avatarCache = useMemo(() => new Map(), []);
 
   const getAvatarSource = useCallback(
     profileImg => {
@@ -416,6 +461,25 @@ const DealDetails = ({ route }) => {
     },
     [mediaSlides.length, screenWidth],
   );
+
+  const handleMediaPress = useCallback(
+    index => {
+      if (dealMediaItems.length === 0) return;
+      setMediaPreview({
+        visible: true,
+        items: dealMediaItems,
+        initialIndex: Math.max(
+          0,
+          Math.min(Number(index) || 0, dealMediaItems.length - 1),
+        ),
+      });
+    },
+    [dealMediaItems],
+  );
+
+  const handleCloseMediaPreview = useCallback(() => {
+    setMediaPreview(prev => ({ ...prev, visible: false }));
+  }, []);
 
   const setDealLikeDisplay = useCallback(entry => {
     const optimisticDelta =
@@ -606,6 +670,42 @@ const DealDetails = ({ route }) => {
   const handleCloseMoreModal = useCallback(() => {
     setMoreModalVisible(false);
   }, []);
+
+  const handleReportFromMore = useCallback(() => {
+    setMoreModalVisible(false);
+    setReportTargetDeal(deal);
+  }, [deal]);
+
+  const handleCloseReportModal = useCallback(() => {
+    if (!isReporting) setReportTargetDeal(null);
+  }, [isReporting]);
+
+  const handleSubmitReport = useCallback(
+    payload => {
+      setIsReporting(true);
+      dispatch(reportDealReq(payload));
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    if (!reportDealRes || reportDealRes.status === CONST.RESPONSES.NULL) return;
+
+    setIsReporting(false);
+    if (reportDealRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(
+        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORTED),
+        2500,
+      );
+      setReportTargetDeal(null);
+    } else {
+      ToastMessage.error(
+        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
+        2500,
+      );
+    }
+    dispatch(clearReportDealRes());
+  }, [dispatch, reportDealRes]);
 
   const handleDeleteFromMore = useCallback(() => {
     setMoreModalVisible(false);
@@ -943,25 +1043,32 @@ const DealDetails = ({ route }) => {
   ]);
 
   const renderCarouselSlide = useCallback(
-    ({ item }) => {
+    ({ item, index }) => {
       if (item?.isFallback || !item?.uri) {
         return (
-          <Image
-            source={IMAGES.NO_BUSINESS}
-            resizeMode="cover"
-            style={{ width: screenWidth, height: METRICS.s(250) }}
-          />
+          <View style={{ width: screenWidth, height: METRICS.s(250) }}>
+            <Image
+              source={IMAGES.NO_BUSINESS}
+              resizeMode="cover"
+              style={{ width: screenWidth, height: METRICS.s(250) }}
+            />
+          </View>
         );
       }
       return (
-        <FastImage
-          source={{ uri: item.uri, cache: 'immutable' }}
-          resizeMode={FastImage.resizeMode.cover}
-          style={{ width: screenWidth, height: METRICS.s(250) }}
-        />
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => handleMediaPress(index)}
+        >
+          <FastImage
+            source={{ uri: item.uri, cache: 'immutable' }}
+            resizeMode={FastImage.resizeMode.cover}
+            style={{ width: screenWidth, height: METRICS.s(250) }}
+          />
+        </TouchableOpacity>
       );
     },
-    [screenWidth],
+    [handleMediaPress, screenWidth],
   );
 
   const canSubmitComment =
@@ -1161,9 +1268,19 @@ const DealDetails = ({ route }) => {
       <MoreModal
         visible={moreModalVisible}
         post={deal}
-        isUser
+        isUser={isDealOwner}
         onClose={handleCloseMoreModal}
+        onReportPress={handleReportFromMore}
         onDeletePress={handleDeleteFromMore}
+      />
+
+      <ReportPostModal
+        visible={Boolean(reportTargetDeal)}
+        deal={reportTargetDeal}
+        options={reportOptions}
+        isSubmitting={isReporting}
+        onClose={handleCloseReportModal}
+        onSubmit={handleSubmitReport}
       />
 
       <DestructiveModal
@@ -1173,6 +1290,14 @@ const DealDetails = ({ route }) => {
         onCancel={() => setDeleteModalVisible(false)}
         onAction={handleConfirmDeleteDeal}
         actionText={t(i18nKeys.BUTTONS.DELETE)}
+      />
+      <MediaPreviewModal
+        visible={mediaPreview.visible}
+        items={mediaPreview.items}
+        initialIndex={mediaPreview.initialIndex}
+        mediaBaseUrl={mediaBaseUrl}
+        config={config}
+        onClose={handleCloseMediaPreview}
       />
     </View>
   );

@@ -40,6 +40,9 @@ import {
   deleteDealCommentReq,
   deleteDealCommentSuccess,
   deleteDealCommentFailed,
+  reportDealReq,
+  reportDealSuccess,
+  reportDealFailed,
 } from '../Slices/BusinessSlice';
 
 const getDealsSaga = function* getDealsWorkerSaga({ payload = {} }) {
@@ -254,6 +257,25 @@ const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
   }
 };
 
+const reportDealSaga = function* reportDealWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.reportDeal, payload);
+    if (
+      response?.status === 200 ||
+      response?.data !== undefined ||
+      response?.success === true
+    ) {
+      yield put(reportDealSuccess(response));
+    } else {
+      yield put(reportDealFailed(response));
+    }
+  } catch (error) {
+    yield put(
+      reportDealFailed(error?.response?.data ?? { message: error?.message }),
+    );
+  }
+};
+
 const likeDealCommentSaga = function* likeDealCommentWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.likeDealComment, {
@@ -381,6 +403,7 @@ export function* watchBusinessSaga() {
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
     takeEvery(deleteDealReq.type, deleteDealSaga),
+    takeEvery(reportDealReq.type, reportDealSaga),
     takeEvery(likeBusinessDealReq.type, likeBusinessDealSaga),
     takeEvery(likeDealCommentReq.type, likeDealCommentSaga),
     takeEvery(getDealCommentsReq.type, getDealCommentsSaga),

@@ -107,6 +107,7 @@ export const API = {
   // Deals
 
   GET_ALL_DEALS: '/business/getAllDeals',
+  REPORT_DEAL: '/business/reportBusinessDeal',
 };
 
 export const ApiService = {
@@ -647,6 +648,25 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while deleting deal: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  reportDeal(params) {
+    return apiClient
+      .post(API.REPORT_DEAL, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while reporting deal: ',
           error,
           error?.response?.data,
           error?.code,

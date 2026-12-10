@@ -31,6 +31,7 @@ const DEFAULT_REPORT_OPTIONS = [
 const ReportPostModal = ({
   visible,
   post,
+  deal,
   options = DEFAULT_REPORT_OPTIONS,
   isSubmitting = false,
   onClose,
@@ -92,9 +93,23 @@ const ReportPostModal = ({
   }, []);
 
   const handleConfirm = () => {
-    if (!post?.id || isSubmitting) return;
+    const dealId = deal?.id ?? deal?.business_deal_id ?? deal?.deal_id;
+    const postId = post?.id;
+    if ((!postId && dealId == null) || isSubmitting) return;
+
+    if (dealId != null) {
+      onSubmit?.({
+        business_deal_id: Number.isNaN(Number(dealId))
+          ? dealId
+          : Number(dealId),
+        report_option_id: Number(selectedOptionId),
+        other_report: otherReport.trim(),
+      });
+      return;
+    }
+
     onSubmit?.({
-      post_id: Number.isNaN(Number(post.id)) ? post.id : Number(post.id),
+      post_id: Number.isNaN(Number(postId)) ? postId : Number(postId),
       report_option_id: Number(selectedOptionId),
       other_report: otherReport.trim(),
     });

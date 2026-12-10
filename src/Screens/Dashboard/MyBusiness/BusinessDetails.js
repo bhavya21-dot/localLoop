@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: -METRICS.s(36),
     paddingTop: METRICS.ms(10),
-    paddingBottom: METRICS.ms(6),
+    paddingBottom: METRICS.ms(8),
     alignItems: 'center',
     backgroundColor: COLORS.WHITE,
   },

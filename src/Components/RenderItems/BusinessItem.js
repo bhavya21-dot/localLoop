@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   locationIconContainer: {
     position: 'absolute',
     right: 0,
-    top: METRICS.ms(8),
+    top: METRICS.ms(2),
     width: METRICS.s(26),
     height: METRICS.s(28),
     borderRadius: 999,

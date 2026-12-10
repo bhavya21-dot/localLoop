@@ -266,6 +266,13 @@ const MyBusiness = () => {
             ) : null
           }
         />
+        <Button
+          title={t(i18nKeys.BUTTONS.CREATE_BUSINESS)}
+          onPress={() => navigate(CONST.SCREENS.BUSINESS.CREATE_BUSINESS)}
+          // loading={isSubmitting}
+          // disabled={isSubmitting || isSelectingMedia}
+          style={styles.publishButton}
+        />
       </View>
     </SafeAreaView>
   );
@@ -341,5 +348,12 @@ const styles = StyleSheet.create({
     paddingVertical: METRICS.ms(16),
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  publishButton: {
+    width: '80%',
+    height: METRICS.s(50),
+    minHeight: METRICS.s(50),
+    borderRadius: METRICS.ms(16),
+    alignSelf: 'center',
   },
 });
