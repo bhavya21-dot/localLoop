@@ -6,6 +6,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
 import React, {
   useCallback,
@@ -66,6 +67,17 @@ const applyPendingLikes = (list, entries) => {
     return entry ? setItemLiked(item, entry.desiredLiked) : item;
   });
 };
+
+const normalizePosts = (list, extra) =>
+  Array.isArray(list)
+    ? list.map(item => ({
+        ...item,
+        is_liked: isLikedFlag(item?.is_liked) ? 1 : 0,
+        ...extra,
+      }))
+    : [];
+
+const keyExtractor = (item, index) => String(item?.id ?? index);
 
 const Dashboard = () => {
   const dispatch = useDispatch();
@@ -135,13 +147,13 @@ DERIVED DATA
     return [];
   }, [masterData]);
 
-  const feedItems = useMemo(() => {
-    const pinnedList = Array.isArray(postData?.pinned_posts)
-      ? postData.pinned_posts.map(item => ({ ...item, is_pinned: 1 }))
-      : [];
-    const regularList = Array.isArray(postData?.posts) ? postData.posts : [];
-    return [...pinnedList, ...regularList];
-  }, [postData]);
+  const feedItems = useMemo(
+    () => [
+      ...(Array.isArray(postData?.pinned_posts) ? postData.pinned_posts : []),
+      ...(Array.isArray(postData?.posts) ? postData.posts : []),
+    ],
+    [postData],
+  );
 
   const districtCode = useMemo(() => {
     const profileDistricts =
@@ -198,11 +210,11 @@ REDUX RESPONSE HANDLING
       const resPage = Number(payload?.current_page ?? 1);
       const pendingLikes = likeSyncRef.current;
       const incomingPosts = applyPendingLikes(
-        Array.isArray(payload?.posts) ? payload.posts : [],
+        normalizePosts(payload?.posts),
         pendingLikes,
       );
       const incomingPinned = applyPendingLikes(
-        Array.isArray(payload?.pinned_posts) ? payload.pinned_posts : [],
+        normalizePosts(payload?.pinned_posts, { is_pinned: 1 }),
         pendingLikes,
       );
       const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
@@ -434,7 +446,7 @@ REDUX RESPONSE HANDLING
     if (!isFocused || !deletePostRes) return;
 
     const { status, response } = deletePostRes;
-    console.log('Response: ', response);
+    //console.log('Response: ', response);
 
     if (status === CONST.RESPONSES.SUCCESS) {
       const deletedId = deletingPostIdRef.current;
@@ -552,6 +564,18 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     dispatch(getPostRequest({ page: '1' }));
   }, [dispatch]);
 
+  const refreshControl = useMemo(
+    () => (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        tintColor={COLORS.PRIMARY}
+        colors={[COLORS.PRIMARY]}
+      />
+    ),
+    [refreshing, handleRefresh],
+  );
+
   const handleMorePress = useCallback(post => {
     setSelectedMorePost(post);
   }, []);
@@ -561,7 +585,7 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   }, []);
 
   const handleChatFromMore = useCallback(post => {
-    console.log('Chat with user:', post?.user_details);
+    //console.log('Chat with user:', post?.user_details);
   }, []);
 
   const handleReportFromMore = useCallback(post => {
@@ -615,6 +639,10 @@ NAVIGATION HANDLING
     navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS);
   }, []);
 
+  const handleSharePress = useCallback(post => {
+    // TODO: share
+  }, []);
+
   /* ----------------------------------------------------------------
 RENDER ITEMS
 ------------------------------------------------------------------- */
@@ -622,26 +650,26 @@ RENDER ITEMS
   const renderPost = useCallback(
     ({ item }) => (
       <PostCard
-        item={{ ...item, is_liked: isLikedFlag(item?.is_liked) ? 1 : 0 }}
+        item={item}
         mediaBaseUrl={mediaBaseUrl}
+        config={masterData?.config}
         onHelpfulPress={handleLikePress}
         onCommentPress={handleCommentPress}
-        onSharePress={post => console.log('Share:', post?.id)}
+        onSharePress={handleSharePress}
         onMorePress={handleMorePress}
-        config={masterData?.config}
         onMediaPress={handleMediaPress}
       />
     ),
     [
       mediaBaseUrl,
       masterData?.config,
-      handleCommentPress,
       handleLikePress,
+      handleCommentPress,
+      handleSharePress,
       handleMorePress,
       handleMediaPress,
     ],
   );
-
   return (
     <View
       style={[
@@ -701,19 +729,17 @@ RENDER ITEMS
         <FlatList
           ref={listRef}
           data={feedItems}
-          keyExtractor={(item, index) => String(item?.id ?? index)}
+          keyExtractor={keyExtractor}
+          initialNumToRender={4}
+          maxToRenderPerBatch={4}
+          updateCellsBatchingPeriod={50}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={COLORS.PRIMARY}
-              colors={[COLORS.PRIMARY]}
-            />
-          }
+          refreshControl={refreshControl}
           renderItem={renderPost}
           ListEmptyComponent={
             !refreshing && !isInitialLoading ? (
