@@ -43,16 +43,57 @@ import {
 
 const isLikedFlag = value => value === true || Number(value) === 1;
 
+const getDealId = deal => deal?.id ?? deal?.business_deal_id ?? deal?.local_id;
+const keyExtractor = (item, index) => String(getDealId(item) ?? index);
+
+const DealRow = React.memo(function DealRow({
+  item,
+  likeState,
+  mediaBaseUrl,
+  config,
+  onLike,
+  onComment,
+  onShare,
+  onMore,
+  onOpen,
+  onMedia,
+}) {
+  const cardItem = useMemo(
+    () => ({
+      ...item,
+      is_liked: isLikedFlag(likeState?.is_liked ?? item?.is_liked),
+      ...(likeState ? { total_likes: likeState.total_likes } : {}),
+    }),
+    [item, likeState],
+  );
+  return (
+    <PostCard
+      item={cardItem}
+      mediaBaseUrl={mediaBaseUrl}
+      config={config}
+      onHelpfulPress={onLike}
+      onCommentPress={onComment}
+      onSharePress={onShare}
+      onMorePress={onMore}
+      onPress={onOpen}
+      onMediaPress={onMedia}
+    />
+  );
+});
+
 const Deals = () => {
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
-  const { masterDetails } = useSelector(state => state.auth);
-  const { getProfileRes } = useSelector(state => state.profile);
-  const { getDealsRes, likeBusinessDealRes, deleteDealRes, reportDealRes } =
-    useSelector(state => state.business);
-  const masterData = masterDetails?.response;
-  const currentUser = getProfileRes?.response?.data ?? getProfileRes?.response;
-  const currentUserId = currentUser?.id;
+
+  const masterData = useSelector(s => s.auth.masterDetails?.response);
+  const currentUserId = useSelector(s => {
+    const p = s.profile.getProfileRes;
+    return (p?.response?.data ?? p?.response)?.id;
+  });
+  const getDealsRes = useSelector(s => s.business.getDealsRes);
+  const likeBusinessDealRes = useSelector(s => s.business.likeBusinessDealRes);
+  const deleteDealRes = useSelector(s => s.business.deleteDealRes);
+  const reportDealRes = useSelector(s => s.business.reportDealRes);
 
   const reportOptions = useMemo(() => {
     const rawOptions =
@@ -70,6 +111,8 @@ const Deals = () => {
 
   const [deals, setDeals] = useState([]);
   const [dealLikeState, setDealLikeState] = useState({});
+  const dealLikeStateRef = useRef({});
+  dealLikeStateRef.current = dealLikeState;
   const [refreshing, setRefreshing] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -105,11 +148,17 @@ const Deals = () => {
     [dispatch],
   );
 
+  const lastFetchedAtRef = useRef(0);
+  const DEALS_STALE_MS = 60 * 1000;
+
   useFocusEffect(
     useCallback(() => {
-      setIsInitialLoading(dealsRef.current.length === 0);
+      const hasData = dealsRef.current.length > 0;
       setRefreshing(false);
       setIsLoadingMore(false);
+      if (hasData && Date.now() - lastFetchedAtRef.current < DEALS_STALE_MS)
+        return;
+      setIsInitialLoading(!hasData);
       requestDeals(1);
     }, [requestDeals]),
   );
@@ -582,40 +631,29 @@ const Deals = () => {
   ]);
 
   const renderDeal = useCallback(
-    ({ item }) => {
-      const dealId = String(
-        item?.id ?? item?.business_deal_id ?? item?.local_id,
-      );
-      const likeState = dealLikeState[dealId];
-      const cardItem = {
-        ...item,
-        is_liked: isLikedFlag(likeState?.is_liked ?? item?.is_liked),
-        ...(likeState ? { total_likes: likeState.total_likes } : {}),
-      };
-
-      return (
-        <PostCard
-          item={cardItem}
-          mediaBaseUrl={masterData?.mediaBaseUrl}
-          config={masterData?.config}
-          onHelpfulPress={handleLikePress}
-          onCommentPress={handleOpenDeal}
-          onSharePress={handleSharePress}
-          onMorePress={handleMorePress}
-          onPress={handleOpenDeal}
-          onMediaPress={handleMediaPress}
-        />
-      );
-    },
+    ({ item }) => (
+      <DealRow
+        item={item}
+        likeState={dealLikeState[String(getDealId(item))]}
+        mediaBaseUrl={masterData?.mediaBaseUrl}
+        config={masterData?.config}
+        onLike={handleLikePress}
+        onComment={handleOpenDeal}
+        onShare={handleSharePress}
+        onMore={handleMorePress}
+        onOpen={handleOpenDeal}
+        onMedia={handleMediaPress}
+      />
+    ),
     [
       dealLikeState,
       handleLikePress,
       handleOpenDeal,
       handleMorePress,
       handleSharePress,
+      handleMediaPress,
       masterData?.config,
       masterData?.mediaBaseUrl,
-      handleMediaPress,
     ],
   );
 
@@ -632,11 +670,7 @@ const Deals = () => {
         <FlatList
           data={deals}
           renderItem={renderDeal}
-          keyExtractor={(item, index) =>
-            String(
-              item?.id ?? item?.business_deal_id ?? item?.local_id ?? index,
-            )
-          }
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           onEndReached={handleLoadMore}

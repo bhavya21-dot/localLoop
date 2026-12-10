@@ -60,6 +60,11 @@ const MAX_BODY_LINES = 3;
 // Room kept free on line 3 for "…  More" (in average characters).
 const SUFFIX_CHARS = 9;
 
+// rawText -> collapsed string (needs "More") | null (fits in 3 lines).
+// Lets remounted cards skip the hidden measuring pass.
+const measureCache = new Map();
+const MEASURE_CACHE_MAX = 300;
+
 const PostCard = ({
   item,
   mediaBaseUrl,
@@ -79,49 +84,66 @@ const PostCard = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [failedAvatarUri, setFailedAvatarUri] = useState(null);
 
-  const [collapsedText, setCollapsedText] = useState(null);
   const bodyWidthRef = useRef(0);
 
   const isDeal = item?.is_local_deal != null;
   const rawText = item?.post_text || item?.description || '';
   const needsMeasuring = rawText.length > 45 || rawText.includes('\n');
+
+  // undefined = not measured yet, null = fits in 3 lines, string = collapsed text
+  const [measured, setMeasured] = useState(() => measureCache.get(rawText));
+  const collapsedText = typeof measured === 'string' ? measured : null;
   const showMore = needsMeasuring && collapsedText != null;
+  const isMeasuring = needsMeasuring && measured === undefined;
 
   useEffect(() => {
     setIsExpanded(false);
-  }, [item?.id]);
+    setMeasured(measureCache.get(rawText));
+  }, [item?.id, rawText]);
 
-  const handleMeasureLayout = useCallback(e => {
-    const lines = e.nativeEvent?.lines ?? [];
-    if (lines.length <= MAX_BODY_LINES) {
-      setCollapsedText(null);
-      return;
-    }
+  const handleMeasureLayout = useCallback(
+    e => {
+      const lines = e.nativeEvent?.lines ?? [];
+      let result = null;
 
-    const kept = lines.slice(0, MAX_BODY_LINES);
-    const last = kept[MAX_BODY_LINES - 1];
-    const lastText = last.text.replace(/\s+$/, '');
-    const fullWidth =
-      bodyWidthRef.current || Math.max(...lines.map(line => line.width));
+      if (lines.length > MAX_BODY_LINES) {
+        const kept = lines.slice(0, MAX_BODY_LINES);
+        const last = kept[MAX_BODY_LINES - 1];
+        const lastText = last.text.replace(/\s+$/, '');
+        const fullWidth =
+          bodyWidthRef.current || Math.max(...lines.map(line => line.width));
 
-    const avgChar = lastText.length > 0 ? last.width / lastText.length : 0;
-    const room = fullWidth - last.width;
-    const needed = avgChar * SUFFIX_CHARS;
-    const cut =
-      avgChar > 0 && room < needed ? Math.ceil((needed - room) / avgChar) : 0;
+        const avgChar = lastText.length > 0 ? last.width / lastText.length : 0;
+        const room = fullWidth - last.width;
+        const needed = avgChar * SUFFIX_CHARS;
+        const cut =
+          avgChar > 0 && room < needed
+            ? Math.ceil((needed - room) / avgChar)
+            : 0;
 
-    const head = kept
-      .slice(0, -1)
-      .map(line => line.text)
-      .join('');
-    const tail = lastText
-      .slice(0, Math.max(0, lastText.length - cut))
-      .replace(/\s+$/, '');
-    setCollapsedText(`${head}${tail}…`);
-  }, []);
+        const head = kept
+          .slice(0, -1)
+          .map(line => line.text)
+          .join('');
+        const tail = lastText
+          .slice(0, Math.max(0, lastText.length - cut))
+          .replace(/\s+$/, '');
+        result = `${head}${tail}…`;
+      }
+
+      if (measureCache.size >= MEASURE_CACHE_MAX) measureCache.clear();
+      measureCache.set(rawText, result);
+      setMeasured(result);
+    },
+    [rawText],
+  );
 
   const handleToggleExpand = useCallback(() => {
     setIsExpanded(prev => !prev);
+  }, []);
+
+  const handleBodyLayout = useCallback(e => {
+    bodyWidthRef.current = e.nativeEvent.layout.width;
   }, []);
 
   const isPinnedPost = Number(item?.is_pinned) === 1;
@@ -163,6 +185,12 @@ const PostCard = ({
     return ICONS.PROFILE_PLACEHOLDER;
   }, [item?.user_details?.profile_image, mediaBaseUrl, config]);
 
+  const avatarImageSource = useMemo(
+    () =>
+      avatarSource?.uri ? { uri: avatarSource.uri, cache: 'immutable' } : null,
+    [avatarSource?.uri],
+  );
+
   const postMedias = Array.isArray(item?.post_medias)
     ? item.post_medias
     : Array.isArray(item?.medias)
@@ -192,6 +220,11 @@ const PostCard = ({
     thumbFailed,
   ]);
 
+  const thumbSource = useMemo(
+    () => (thumbnailUri ? { uri: thumbnailUri, cache: 'immutable' } : null),
+    [thumbnailUri],
+  );
+
   const isHelpfulActive = Boolean(item?.is_liked);
   const showShareAction = !isPinnedPost;
   const helpfulLabel = formatCountLabel(
@@ -208,7 +241,9 @@ const PostCard = ({
   }, [firstMedia, item, onMediaPress]);
 
   const handleThumbError = useCallback(e => {
-    console.log('PostCard image load error:', e.nativeEvent?.error);
+    if (__DEV__) {
+      console.log('PostCard image load error:', e.nativeEvent?.error);
+    }
     setThumbFailed(true);
   }, []);
 
@@ -245,12 +280,9 @@ const PostCard = ({
     >
       <View style={styles.topRow}>
         <View style={styles.authorLeft}>
-          {avatarSource?.uri && failedAvatarUri !== avatarSource.uri ? (
+          {avatarImageSource && failedAvatarUri !== avatarSource.uri ? (
             <FastImage
-              source={{
-                uri: avatarSource.uri,
-                cache: 'immutable',
-              }}
+              source={avatarImageSource}
               objectFit="cover"
               style={styles.avatar}
               onError={handleAvatarError}
@@ -304,17 +336,14 @@ const PostCard = ({
           </View>
         </View>
 
-        {thumbnailUri ? (
+        {thumbSource ? (
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={handleMediaPress}
             style={styles.thumbWrapper}
           >
             <FastImage
-              source={{
-                uri: thumbnailUri,
-                cache: 'immutable',
-              }}
+              source={thumbSource}
               objectFit="cover"
               style={styles.thumbImage}
               onError={handleThumbError}
@@ -329,18 +358,13 @@ const PostCard = ({
       </View>
 
       {rawText || (isDeal && item?.title) ? (
-        <View
-          style={styles.bodyContainer}
-          onLayout={e => {
-            bodyWidthRef.current = e.nativeEvent.layout.width;
-          }}
-        >
+        <View style={styles.bodyContainer} onLayout={handleBodyLayout}>
           {isDeal && item?.title ? (
             <Text style={styles.dealTitle} numberOfLines={2}>
               {item.title}
             </Text>
           ) : null}
-          {needsMeasuring ? (
+          {isMeasuring ? (
             <View
               pointerEvents="none"
               style={styles.measureWrap}

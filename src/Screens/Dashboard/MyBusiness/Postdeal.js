@@ -415,7 +415,9 @@ const Postdeal = () => {
                         styles.videoPreviewFallback,
                       ]}
                     >
-                      <Text style={styles.videoPreviewText}>VIDEO</Text>
+                      <Text style={styles.videoPreviewText}>
+                        {t(i18nKeys.LABELS.VIDEO)}
+                      </Text>
                     </View>
                   )
                 ) : (
@@ -443,7 +445,9 @@ const Postdeal = () => {
                 <>
                   {primaryIsVideo ? (
                     <View style={styles.videoBadge}>
-                      <Text style={styles.videoBadgeText}>VIDEO</Text>
+                      <Text style={styles.videoBadgeText}>
+                        {t(i18nKeys.LABELS.VIDEO)}
+                      </Text>
                     </View>
                   ) : null}
                   <TouchableOpacity
@@ -482,12 +486,16 @@ const Postdeal = () => {
                         />
                       ) : (
                         <View style={styles.videoPreviewFallback}>
-                          <Text style={styles.videoPreviewText}>VIDEO</Text>
+                          <Text style={styles.videoPreviewText}>
+                            {t(i18nKeys.LABELS.VIDEO)}
+                          </Text>
                         </View>
                       )}
                       {isVideo ? (
                         <View style={styles.videoBadge}>
-                          <Text style={styles.videoBadgeText}>VIDEO</Text>
+                          <Text style={styles.videoBadgeText}>
+                            {t(i18nKeys.LABELS.VIDEO)}
+                          </Text>
                         </View>
                       ) : null}
                       <TouchableOpacity

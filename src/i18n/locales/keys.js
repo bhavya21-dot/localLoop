@@ -50,6 +50,7 @@ export const i18nKeys = {
     PHOTO: 'labels:photo',
     TITLE: 'labels:title',
     CATEGORY: 'labels:category',
+    VIDEO: 'labels:video',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',

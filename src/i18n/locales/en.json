@@ -17,7 +17,7 @@
     "createBusiness": "Create Business",
     "editBusiness": "Edit Business",
     "myDeals": "My Deals",
-    "createLocalDeal": "Create a Local Post"
+    "createLocalDeal": "Post a Local Deal"
   },
   "labels": {
     "email": "Email ID",
@@ -48,7 +48,8 @@
     "dealStart": "Deal Start Date",
     "photo": "Photo",
     "title": "Title",
-    "category": "Category"
+    "category": "Category",
+    "video": "VIDEO"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
