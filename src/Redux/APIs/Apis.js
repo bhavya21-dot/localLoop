@@ -4,7 +4,6 @@ import axios from 'axios';
 import { GLOBAL } from '../../Helpers/Global';
 import { store } from '../store';
 import { userAutoLogout } from '../Slices/CommonSlice';
-import { error } from '../../Helpers/ToastMessage';
 
 const BASE_URL = VARIABLE.BASE_URL;
 const IS_TESTDATA = VARIABLE.IS_TESTDATA;

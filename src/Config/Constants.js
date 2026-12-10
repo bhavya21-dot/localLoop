@@ -44,5 +44,4 @@ export const CONST = {
     SUCCESS: 'SUCCESS',
     FAILED: 'FAILED',
   },
-  IMAGE_URL: 'https://teambalance-media.s3.eu-west-2.amazonaws.com/',
 };

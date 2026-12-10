@@ -685,7 +685,7 @@ RENDER ITEMS
             style={styles.iconButton}
           >
             <Image
-              source={hasNotification ? ICONS.NOTIFY : ICONS.NOTIFY_WO_DOT}
+              source={ICONS.NOTIFY}
               resizeMode="contain"
               style={styles.headerIcon}
             />

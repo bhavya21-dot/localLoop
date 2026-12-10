@@ -8,7 +8,7 @@ const development = {
 };
 
 const production = {
-  BASE_URL: Keys.BASE_URL_PRODUCTION,
+  BASE_URL: Keys.BASE_URL_PROD,
   IS_TESTDATA: '0',
 };
 
