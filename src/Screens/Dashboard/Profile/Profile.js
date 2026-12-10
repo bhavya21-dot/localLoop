@@ -8,7 +8,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
@@ -44,6 +50,45 @@ import {
   clearLogoutRes,
 } from '../../../Redux/Slices/AuthSlice';
 
+const ProfileCard = React.memo(function ProfileCard({
+  item,
+  isCompact,
+  switchValue,
+  onToggle,
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.cardItem, isCompact && styles.compactCardItem]}
+      activeOpacity={item.isSwitch ? 1 : 0.8}
+      onPress={item.onPress}
+    >
+      <View style={styles.cardIconBox}>
+        <Image
+          source={item.icon}
+          resizeMode="contain"
+          style={[styles.cardIcon, isCompact && styles.compactCardIcon]}
+        />
+      </View>
+      <Text style={styles.cardTitle}>{item.title}</Text>
+      {item.isSwitch && (
+        <TouchableOpacity
+          style={[styles.switchStyle, isCompact && styles.compactSwitchStyle]}
+          onPress={event => {
+            event.stopPropagation();
+            onToggle?.();
+          }}
+        >
+          <Image
+            source={switchValue ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}
+            resizeMode="cover"
+            style={styles.toggleButton}
+          />
+        </TouchableOpacity>
+      )}
+    </TouchableOpacity>
+  );
+});
+
 const Profile = () => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -60,15 +105,24 @@ const Profile = () => {
   //console.log('Master Data: ', masterData);
 
   // Screen States
-  const [profileData, setProfileData] = useState(null);
+  const profileData = useMemo(
+    () =>
+      getProfileRes?.status === CONST.RESPONSES.SUCCESS
+        ? getProfileRes.response?.data ?? getProfileRes.response
+        : null,
+    [getProfileRes],
+  );
   const [updatingNotification, setUpdatingNotification] = useState(false);
   //console.log('Profile Data: ', profileData);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
-  const imageSource =
-    imageName && imageName !== 'null'
-      ? { uri: `${IMAGE_URL}profile-image/${imageName}` }
-      : ICONS.PROFILE_PLACEHOLDER;
+  const imageSource = useMemo(
+    () =>
+      imageName && imageName !== 'null'
+        ? { uri: `${IMAGE_URL}profile-image/${imageName}` }
+        : ICONS.PROFILE_PLACEHOLDER,
+    [IMAGE_URL, imageName],
+  );
 
   const [notificationOn, setNotificationOn] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -98,7 +152,6 @@ PROFILE FETCHING
 
       if (status === CONST.RESPONSES.SUCCESS) {
         const data = response?.data ?? response;
-        setProfileData(data);
         setNotificationOn(data?.is_notifications_on === 1);
       } else if (status === CONST.RESPONSES.FAILED) {
         const networkFailed = isAxiosNetworkError(
@@ -122,15 +175,14 @@ PROFILE FETCHING
 NOTIFICATION TOGGLE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
+  const updatingRef = useRef(false);
+
   const handleToggling = useCallback(() => {
-    if (updatingNotification) return;
-
-    const next = !notificationOn;
-    setNotificationOn(next);
-    setUpdatingNotification(true);
-
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    setNotificationOn(prev => !prev);
     dispatch(updateNotificationReq());
-  }, [dispatch, notificationOn, updatingNotification]);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!updateNotifyRes || updateNotifyRes.status === CONST.RESPONSES.NULL) {
@@ -352,42 +404,13 @@ MODAL VISIBILITY & PROFILE ITEMS
             </View>
             <View style={styles.gridContainer}>
               {actionItems.map(item => (
-                <TouchableOpacity
+                <ProfileCard
                   key={item.id}
-                  style={[styles.cardItem, isCompact && styles.compactCardItem]}
-                  activeOpacity={item.isSwitch ? 1 : 0.8}
-                  onPress={item.onPress}
-                >
-                  <View style={styles.cardIconBox}>
-                    <Image
-                      source={item.icon}
-                      resizeMode="contain"
-                      style={[
-                        styles.cardIcon,
-                        isCompact && styles.compactCardIcon,
-                      ]}
-                    />
-                  </View>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  {item.isSwitch && (
-                    <TouchableOpacity
-                      style={[
-                        styles.switchStyle,
-                        isCompact && styles.compactSwitchStyle,
-                      ]}
-                      onPress={event => {
-                        event.stopPropagation();
-                        item.onToggle();
-                      }}
-                    >
-                      <Image
-                        source={item.value ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}
-                        resizeMode="cover"
-                        style={styles.toggleButton}
-                      />
-                    </TouchableOpacity>
-                  )}
-                </TouchableOpacity>
+                  item={item}
+                  isCompact={isCompact}
+                  switchValue={item.isSwitch ? notificationOn : undefined}
+                  onToggle={item.isSwitch ? handleToggling : undefined}
+                />
               ))}
             </View>
             <Text
