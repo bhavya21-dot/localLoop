@@ -14,6 +14,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -174,6 +175,7 @@ const Deals = () => {
     activeDealsRequestRef.current = null;
 
     if (status === CONST.RESPONSES.SUCCESS) {
+      lastFetchedAtRef.current = Date.now();
       const payload = result?.data?.data ?? result?.data;
       const list = Array.isArray(payload)
         ? payload
@@ -362,7 +364,7 @@ const Deals = () => {
       const dealId = String(apiDealId);
       let entry = dealLikeSyncRef.current[dealId];
       if (!entry) {
-        const displayedState = dealLikeState[dealId];
+        const displayedState = dealLikeStateRef.current[dealId];
         const serverLiked = isLikedFlag(
           displayedState?.is_liked ?? deal?.is_liked,
         );
@@ -382,7 +384,7 @@ const Deals = () => {
       if (entry.timer) clearTimeout(entry.timer);
       entry.timer = setTimeout(() => flushDealLike(dealId), 100);
     },
-    [dealLikeState, flushDealLike, setDealLikeDisplay],
+    [flushDealLike, setDealLikeDisplay],
   );
 
   useEffect(() => {
@@ -671,6 +673,11 @@ const Deals = () => {
           data={deals}
           renderItem={renderDeal}
           keyExtractor={keyExtractor}
+          initialNumToRender={4}
+          maxToRenderPerBatch={4}
+          updateCellsBatchingPeriod={50}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           onEndReached={handleLoadMore}
