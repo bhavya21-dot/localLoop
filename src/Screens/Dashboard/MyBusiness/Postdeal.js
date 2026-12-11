@@ -27,9 +27,9 @@ import {
   DropdownInput,
   Input,
   TitleHeader,
-  MediaPicker,
 } from '../../../Components/Common';
 import { ImagePickerModal, CalendarModal } from '../../../Components/Modals';
+import { MediaPicker } from '../../../Components/RenderItems';
 import {
   ToastMessage,
   formatDateLabel,
@@ -123,7 +123,7 @@ const Postdeal = () => {
 
     descriptionWrapRef.current?.measureInWindow((x, y, w, h) => {
       const keyboardTop = METRICS.screenHeight - keyboardHeight;
-      const overlap = y + h + 24 - keyboardTop; // 24 = breathing room
+      const overlap = y + h + 24 - keyboardTop;
       if (overlap > 0) {
         scrollRef.current?.scrollTo({
           y: scrollYRef.current + overlap,
@@ -239,8 +239,6 @@ const Postdeal = () => {
         const pickedMedia = await picker({ remainingSlots });
         if (!Array.isArray(pickedMedia) || pickedMedia.length === 0) return;
 
-        // One thumbnail at a time: several large videos decoded in parallel
-        // can spike memory.
         const mediaWithThumbnails = [];
         for (const item of pickedMedia) {
           if (!isVideoMedia(item)) {

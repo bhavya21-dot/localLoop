@@ -28,15 +28,11 @@ import {
   getPostRequest,
   searchResultReq,
 } from '../../../Redux/Slices/HomeSlice';
-import {
-  goBack,
-  navigate,
-  resolveMediaUri,
-  formatTimeLabel,
-} from '../../../Helpers';
+import { goBack, navigate } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
+import { SearchRow } from '../../../Components/RenderItems';
 
 const SEARCH_DEBOUNCE_MS = 100;
 const MIN_SEARCH_LENGTH = 1;
@@ -45,10 +41,10 @@ const Search = ({ navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 
-  const { masterDetails } = useSelector(state => state.auth);
-  const { searchRes, posts } = useSelector(state => state.home);
+  const masterData = useSelector(s => s.auth.masterDetails?.response);
+  const searchRes = useSelector(s => s.home.searchRes);
+  const posts = useSelector(s => s.home.posts);
 
-  const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
 
@@ -83,9 +79,13 @@ const Search = ({ navigation }) => {
   INITIAL POSTS & SEARCH
   -------------------------------------------------------------------*/
 
+  const requestedPostsRef = useRef(false);
   useEffect(() => {
+    if (requestedPostsRef.current) return;
+
     const rawPosts = posts?.response?.data?.posts ?? posts?.response?.posts;
     if (!Array.isArray(rawPosts)) {
+      requestedPostsRef.current = true;
       dispatch(getPostRequest());
     }
   }, [dispatch, posts]);
@@ -124,6 +124,22 @@ const Search = ({ navigation }) => {
       );
     },
     [dispatch],
+  );
+
+  const handleResultPress = useCallback(item => {
+    console.log('Selected search item: ', item?.id);
+  }, []);
+
+  const renderResultItem = useCallback(
+    ({ item }) => (
+      <SearchRow
+        item={item}
+        mediaBaseUrl={mediaBaseUrl}
+        config={config}
+        onPress={handleResultPress}
+      />
+    ),
+    [mediaBaseUrl, config, handleResultPress],
   );
 
   const handleSearch = useCallback(() => {
@@ -261,76 +277,6 @@ const Search = ({ navigation }) => {
     }
   }, [navigation]);
 
-  const renderResultItem = useCallback(
-    ({ item }) => {
-      const title = item?.user_details?.full_name || 'User';
-      const subtitle = item?.post_text || '';
-      const timeLabel = formatTimeLabel(item?.created_at);
-
-      const firstMedia = Array.isArray(item?.post_medias)
-        ? item.post_medias[0]
-        : null;
-      const mediaThumb = firstMedia
-        ? resolveMediaUri(
-            firstMedia.media_type === 'video' && firstMedia.thumbnail_image
-              ? firstMedia.thumbnail_image
-              : firstMedia.thumbnail_image || firstMedia.media,
-            mediaBaseUrl,
-            config,
-            firstMedia.media_type === 'video' && firstMedia.thumbnail_image
-              ? 'thumbnail'
-              : 'post_media',
-          )
-        : null;
-
-      const avatarUri = resolveMediaUri(
-        item?.user_details?.profile_image,
-        mediaBaseUrl,
-        config,
-        'profile_image',
-      );
-
-      const rowImageSource = mediaThumb
-        ? { uri: mediaThumb }
-        : avatarUri
-        ? { uri: avatarUri }
-        : ICONS.PROFILE_SELECTED;
-
-      return (
-        <TouchableOpacity
-          activeOpacity={0.75}
-          style={styles.resultRow}
-          onPress={() => console.log('Selected search item:', item?.id)}
-        >
-          <Image
-            source={rowImageSource}
-            resizeMode="cover"
-            style={styles.rowAvatar}
-          />
-
-          <View style={styles.rowContent}>
-            <View style={styles.rowTopLine}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {title}
-              </Text>
-              {timeLabel ? (
-                <Text style={styles.rowTime} numberOfLines={1}>
-                  {timeLabel}
-                </Text>
-              ) : null}
-            </View>
-            {subtitle ? (
-              <Text style={styles.rowSubtitle} numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-        </TouchableOpacity>
-      );
-    },
-    [mediaBaseUrl, config],
-  );
-
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -423,6 +369,7 @@ const Search = ({ navigation }) => {
             data={listData}
             keyExtractor={(item, index) => String(item?.id ?? index)}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.3}
@@ -439,14 +386,20 @@ const Search = ({ navigation }) => {
               ) : null
             }
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>
-                  {t(i18nKeys.TEXTS.NO_RESULT)}
-                </Text>
-                <Text style={styles.emptySubtitle}>
-                  {t(i18nKeys.TEXTS.NO_RESULT_SUB)}
-                </Text>
-              </View>
+              isSearching ? (
+                <View style={styles.loadingBox}>
+                  <Loader />
+                </View>
+              ) : (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>
+                    {t(i18nKeys.TEXTS.NO_RESULT)}
+                  </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t(i18nKeys.TEXTS.NO_RESULT_SUB)}
+                  </Text>
+                </View>
+              )
             }
           />
         )}
@@ -530,44 +483,6 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: METRICS.ms(16),
     paddingTop: METRICS.ms(4),
-  },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: METRICS.ms(12),
-    gap: METRICS.ms(12),
-  },
-  rowAvatar: {
-    width: METRICS.s(46),
-    height: METRICS.s(46),
-    borderRadius: 999,
-    backgroundColor: COLORS.LIGHT_BLUE,
-  },
-  rowContent: {
-    flex: 1,
-  },
-  rowTopLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: METRICS.ms(8),
-  },
-  rowTitle: {
-    flex: 1,
-    fontSize: Typography.fontSizes.fs14,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.TEXT_DARK,
-  },
-  rowTime: {
-    fontSize: Typography.fontSizes.fs11,
-    fontFamily: Typography.fontFamily.Primary.Regular,
-    color: COLORS.TEXT_SECONDARY,
-  },
-  rowSubtitle: {
-    fontSize: Typography.fontSizes.fs12,
-    fontFamily: Typography.fontFamily.Primary.Regular,
-    color: COLORS.TEXT_SECONDARY,
-    marginTop: METRICS.ms(3),
   },
   loadingBox: {
     flex: 1,
