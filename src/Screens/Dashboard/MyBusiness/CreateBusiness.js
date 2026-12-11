@@ -486,10 +486,9 @@ const CreateBusiness = ({ route }) => {
     setLoading(true);
 
     try {
-      const latestCoords =
-        isEditing || gotFixRef.current
-          ? coordsRef.current
-          : await fetchCurrentLocation({ showDeniedToast: false });
+      const latestCoords = isEditing
+        ? coordsRef.current
+        : await fetchCurrentLocation({ showDeniedToast: false });
       const addressDetails =
         typeof business?.address === 'object' && business.address !== null
           ? business.address

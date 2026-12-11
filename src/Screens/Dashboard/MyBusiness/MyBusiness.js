@@ -147,14 +147,13 @@ const MyBusiness = () => {
     if (!deleteBusinessRes || deleteBusinessRes.status === CONST.RESPONSES.NULL)
       return;
 
+    const { status, response } = deleteBusinessRes;
+
     const pending = pendingDeleteBusinessRef.current;
-    if (deleteBusinessRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(
-        deleteBusinessRes.response?.message || 'Business deleted',
-        2500,
-      );
+    if (status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(response?.message || 'Business deleted', 2500);
       pendingDeleteBusinessRef.current = null;
-    } else if (deleteBusinessRes.status === CONST.RESPONSES.FAILED) {
+    } else if (status === CONST.RESPONSES.FAILED) {
       if (pending) {
         setBusinessList(previous => {
           const exists = previous.some(
@@ -350,11 +349,13 @@ const MyBusiness = () => {
             ) : null
           }
         />
-        <Button
-          title={t(i18nKeys.BUTTONS.CREATE_BUSINESS)}
-          onPress={() => navigate(CONST.SCREENS.BUSINESS.CREATE_BUSINESS)}
-          style={styles.publishButton}
-        />
+        {businessList.length > 0 && (
+          <Button
+            title={t(i18nKeys.BUTTONS.CREATE_BUSINESS)}
+            onPress={() => navigate(CONST.SCREENS.BUSINESS.CREATE_BUSINESS)}
+            style={styles.publishButton}
+          />
+        )}
       </View>
 
       <DestructiveModal

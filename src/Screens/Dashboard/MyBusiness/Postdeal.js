@@ -514,8 +514,8 @@ const Postdeal = () => {
               label={t(i18nKeys.TEXTS.DESCRIPTION)}
               value={description}
               onChangeText={handleDescriptionChange}
-              placeholder=""
-              multiline
+              placeholder="Enter deal description"
+              multiline={true}
               numberOfLines={3}
               error={Boolean(errors.description)}
               erroMessage={errors.description}
@@ -721,12 +721,11 @@ const styles = StyleSheet.create({
   },
   dealDescriptionWrapper: {
     flex: 1,
-    //height: 'auto',
     minHeight: METRICS.s(48),
     alignItems: 'stretch',
   },
   dealDescriptionUnderline: {
-    height: 'auto',
+    //height: 'auto',
     minHeight: METRICS.s(48),
     marginLeft: 0,
     paddingBottom: 0,
@@ -734,12 +733,11 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   dealDescriptionText: {
-    height: 'auto',
     minHeight: METRICS.s(48),
     fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
-    paddingTop: METRICS.ms(5),
+    paddingTop: METRICS.ms(20),
   },
   underlineRow: {
     flexDirection: 'row',
