@@ -156,6 +156,11 @@ const CreateBusiness = ({ route }) => {
   const coordsRef = useRef(DEFAULT_COORDS);
   const isSubmittingRef = useRef(false);
   const prefilledRef = useRef(false);
+  const scrollRef = useRef(null);
+  const scrollYRef = useRef(0);
+  const keyboardHeightRef = useRef(0);
+  const descriptionWrapRef = useRef(null);
+  const addressWrapRef = useRef(null);
 
   const [name, setName] = useState('');
   const [businessType, setBusinessType] = useState(null);
@@ -177,6 +182,36 @@ const CreateBusiness = ({ route }) => {
   const imageSource = profileUrl
     ? { uri: profileUrl }
     : ICONS.STORE_PLACEHOLDER;
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return undefined;
+    const show = Keyboard.addListener('keyboardWillShow', e => {
+      keyboardHeightRef.current = e?.endCoordinates?.height ?? 0;
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', () => {
+      keyboardHeightRef.current = 0;
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const keepVisible = useCallback(wrapRef => {
+    const keyboardHeight = keyboardHeightRef.current;
+    if (Platform.OS !== 'ios' || !keyboardHeight) return;
+
+    wrapRef.current?.measureInWindow((x, y, w, h) => {
+      const keyboardTop = METRICS.screenHeight - keyboardHeight;
+      const overlap = y + h + 40 - keyboardTop;
+      if (overlap > 0) {
+        scrollRef.current?.scrollTo({
+          y: scrollYRef.current + overlap,
+          animated: true,
+        });
+      }
+    });
+  }, []);
 
   const fetchCurrentLocation = useCallback(
     async ({ showDeniedToast = false } = {}) => {
@@ -365,16 +400,19 @@ const CreateBusiness = ({ route }) => {
     v => {
       setDescription(v);
       clearFieldError('description');
+      requestAnimationFrame(() => keepVisible(descriptionWrapRef));
     },
-    [clearFieldError],
+    [clearFieldError, keepVisible],
   );
   const handleAddressChange = useCallback(
     v => {
       setAddress(v);
       clearFieldError('address');
+      requestAnimationFrame(() => keepVisible(addressWrapRef));
     },
-    [clearFieldError],
+    [clearFieldError, keepVisible],
   );
+
   const handleTypeChange = useCallback(
     item => {
       setBusinessType(item.value);
@@ -401,7 +439,6 @@ const CreateBusiness = ({ route }) => {
     setImagePickerVisible(true);
   }, []);
   const closeImagePicker = useCallback(() => setImagePickerVisible(false), []);
-  const closeSuccess = useCallback(() => setVisible(false), []);
 
   const handleSubmit = async () => {
     if (loading || isSubmittingRef.current) return;
@@ -449,9 +486,10 @@ const CreateBusiness = ({ route }) => {
     setLoading(true);
 
     try {
-      const latestCoords = isEditing
-        ? currentCoords
-        : await fetchCurrentLocation({ showDeniedToast: false });
+      const latestCoords =
+        isEditing || gotFixRef.current
+          ? coordsRef.current
+          : await fetchCurrentLocation({ showDeniedToast: false });
       const addressDetails =
         typeof business?.address === 'object' && business.address !== null
           ? business.address
@@ -559,12 +597,17 @@ const CreateBusiness = ({ route }) => {
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? undefined : 'height'}
       >
         <ScrollView
+          ref={scrollRef}
+          automaticallyAdjustKeyboardInsets={true}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          onScroll={e => {
+            scrollYRef.current = e.nativeEvent.contentOffset.y;
+          }}
         >
           <View style={styles.titleContainer}>
             <TitleHeader
@@ -658,61 +701,56 @@ const CreateBusiness = ({ route }) => {
               error={!!errors.phoneNumber}
               erroMessage={errors.phoneNumber}
               returnKeyType="next"
-              onSubmitEditing={() => descriptionRef.current?.focus()}
+              onSubmitEditing={focusDescription}
               editable={!loading}
             />
 
-            <Input
-              label={t(i18nKeys.TEXTS.DESCRIPTION)}
-              ref={descriptionRef}
-              value={description}
-              onChangeText={value => {
-                setDescription(value);
-                clearFieldError('description');
-              }}
-              placeholder={t(i18nKeys.PLACEHOLDERS.DESCRIPTION_STORE)}
-              labelStyles={styles.fieldLabel}
-              multiline={true}
-              numberOfLines={5}
-              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(60) }]}
-              rowStyles={styles.inputRow}
-              error={!!errors.description}
-              erroMessage={errors.description}
-              returnKeyType="next"
-              onSubmitEditing={() => addressRef.current?.focus()}
-              editable={!loading}
-            />
+            <View ref={descriptionWrapRef} collapsable={false}>
+              <Input
+                label={t(i18nKeys.TEXTS.DESCRIPTION)}
+                ref={descriptionRef}
+                value={description}
+                onChangeText={handleDescriptionChange}
+                placeholder={t(i18nKeys.PLACEHOLDERS.DESCRIPTION_STORE)}
+                labelStyles={styles.fieldLabel}
+                multiline={true}
+                numberOfLines={5}
+                wrapperStyles={[styles.inputWrapper, { height: METRICS.s(60) }]}
+                rowStyles={styles.inputRow}
+                error={!!errors.description}
+                erroMessage={errors.description}
+                returnKeyType="next"
+                onSubmitEditing={focusAddress}
+                editable={!loading}
+              />
+            </View>
 
-            <Input
-              label={t(i18nKeys.LABELS.ADDRESS)}
-              ref={addressRef}
-              value={address}
-              onChangeText={value => {
-                setAddress(value);
-                clearFieldError('address');
-              }}
-              placeholder={t(i18nKeys.PLACEHOLDERS.ADDRESS)}
-              labelStyles={styles.fieldLabel}
-              multiline={true}
-              numberOfLines={5}
-              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(40) }]}
-              rowStyles={styles.inputRow}
-              error={!!errors.address}
-              erroMessage={errors.address}
-              returnKeyType="done"
-              onSubmitEditing={Keyboard.dismiss}
-              editable={!loading}
-            />
+            <View ref={addressWrapRef} collapsable={false}>
+              <Input
+                label={t(i18nKeys.LABELS.ADDRESS)}
+                ref={addressRef}
+                value={address}
+                onChangeText={handleAddressChange}
+                placeholder={t(i18nKeys.PLACEHOLDERS.ADDRESS)}
+                labelStyles={styles.fieldLabel}
+                multiline={true}
+                numberOfLines={5}
+                wrapperStyles={[styles.inputWrapper, { height: METRICS.s(40) }]}
+                rowStyles={styles.inputRow}
+                error={!!errors.address}
+                erroMessage={errors.address}
+                returnKeyType="done"
+                onSubmitEditing={Keyboard.dismiss}
+                editable={!loading}
+              />
+            </View>
 
             <DropdownInput
               label={t(i18nKeys.LABELS.DISTRICT)}
               placeholder={t(i18nKeys.PLACEHOLDERS.DISTRICT)}
               data={districtOptions}
               value={district}
-              onChange={item => {
-                setDistrict(item.value);
-                clearFieldError('district');
-              }}
+              onChange={handleDistrictChange}
               containerStyles={styles.dropdownContainer}
               labelStyles={styles.fieldLabel}
               error={!!errors.district}

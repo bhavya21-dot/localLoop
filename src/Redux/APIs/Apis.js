@@ -103,6 +103,7 @@ export const API = {
   GET_DEAL_COMMENTS: '/business/getAllBusinessDealComments',
   ADD_DEAL_COMMENT: '/business/addBusinessDealComment',
   DELETE_DEAL_COMMENT: '/business/deleteBusinessDealComment',
+  DELETE_BUSINESS: '/business/deleteBusinessPage',
 
   // Deals
 
@@ -788,6 +789,25 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while fetching deals: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+  deleteBusiness(params) {
+    return apiClient
+      .post(API.DELETE_BUSINESS, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while deleting business: ',
           error,
           error?.response?.data,
           error?.code,

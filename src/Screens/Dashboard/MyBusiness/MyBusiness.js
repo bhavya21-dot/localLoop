@@ -6,18 +6,21 @@ import {
   RefreshControl,
   Image,
 } from 'react-native';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { METRICS, Typography, COLORS } from '../../../Config/AppStyling';
-import { CONST, IMAGES } from '../../../Config';
+import { CONST, IMAGES, ICONS } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
 import {
   clearLastUpdatedBusiness,
   clearLastCreatedBusiness,
   getAllBusinessReq,
+  deleteBusinessReq,
+  clearDeleteBusinessRes,
 } from '../../../Redux/Slices/BusinessSlice';
 import { Button, Loader, TitleHeader } from '../../../Components/Common';
+import { DestructiveModal } from '../../../Components/Modals';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -25,17 +28,23 @@ import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
   const dispatch = useDispatch();
-  const { getAllBusinessRes, lastCreatedBusiness, lastUpdatedBusiness } =
-    useSelector(state => state.business);
+  const {
+    getAllBusinessRes,
+    lastCreatedBusiness,
+    lastUpdatedBusiness,
+    deleteBusinessRes,
+  } = useSelector(state => state.business);
 
   const [businessList, setBusinessList] = useState([]);
   //console.log('Business List: ', businessList);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const pendingDeleteBusinessRef = useRef(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -133,6 +142,44 @@ const MyBusiness = () => {
     };
     getAllBusinesses();
   }, [getAllBusinessRes]);
+
+  useEffect(() => {
+    if (!deleteBusinessRes || deleteBusinessRes.status === CONST.RESPONSES.NULL)
+      return;
+
+    const pending = pendingDeleteBusinessRef.current;
+    if (deleteBusinessRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success(
+        deleteBusinessRes.response?.message || 'Business deleted',
+        2500,
+      );
+      pendingDeleteBusinessRef.current = null;
+    } else if (deleteBusinessRes.status === CONST.RESPONSES.FAILED) {
+      if (pending) {
+        setBusinessList(previous => {
+          const exists = previous.some(
+            business => String(business?.id) === String(pending.business?.id),
+          );
+          if (exists) return previous;
+          const restored = [...previous];
+          restored.splice(
+            Math.min(pending.index, restored.length),
+            0,
+            pending.business,
+          );
+          return restored;
+        });
+        setTotalCount(pending.totalCount);
+      }
+      ToastMessage.error(
+        deleteBusinessRes.response?.message ||
+          'Could not delete business. Try again.',
+        2500,
+      );
+      pendingDeleteBusinessRef.current = null;
+    }
+    dispatch(clearDeleteBusinessRes());
+  }, [deleteBusinessRes, dispatch]);
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setCurrentPage(1);
@@ -190,14 +237,51 @@ const MyBusiness = () => {
     });
   }, []);
 
+  const handleDeleteBusiness = useCallback(business => {
+    setDeleteTarget(business);
+  }, []);
+
+  const handleCancelDelete = useCallback(() => setDeleteTarget(null), []);
+
+  const handleConfirmDelete = useCallback(() => {
+    const business = deleteTarget;
+    const id = business?.id;
+    if (id == null) {
+      setDeleteTarget(null);
+      return;
+    }
+
+    const index = businessList.findIndex(
+      item => String(item?.id) === String(id),
+    );
+    pendingDeleteBusinessRef.current = {
+      business,
+      index: index >= 0 ? index : 0,
+      totalCount,
+    };
+    setBusinessList(previous =>
+      previous.filter(item => String(item?.id) !== String(id)),
+    );
+    if (totalCount > 0) {
+      setTotalCount(count => Math.max(0, count - 1));
+    }
+    dispatch(
+      deleteBusinessReq({
+        business_page_id: id,
+      }),
+    );
+    setDeleteTarget(null);
+  }, [businessList, deleteTarget, dispatch, totalCount]);
+
   const renderBusinessItem = useCallback(
     ({ item }) => (
       <BusinessItem
         item={item}
         onLocation={() => handleBusinessLocation(item)}
+        onDelete={handleDeleteBusiness}
       />
     ),
-    [handleBusinessLocation],
+    [handleBusinessLocation, handleDeleteBusiness],
   );
 
   if (isLoading && businessList.length === 0) {
@@ -269,11 +353,18 @@ const MyBusiness = () => {
         <Button
           title={t(i18nKeys.BUTTONS.CREATE_BUSINESS)}
           onPress={() => navigate(CONST.SCREENS.BUSINESS.CREATE_BUSINESS)}
-          // loading={isSubmitting}
-          // disabled={isSubmitting || isSelectingMedia}
           style={styles.publishButton}
         />
       </View>
+
+      <DestructiveModal
+        visible={Boolean(deleteTarget)}
+        icon={ICONS.DELETE_POST_MODAL}
+        title={t(i18nKeys.TEXTS.DELETE_BUSINESS_CONFIRM)}
+        onCancel={handleCancelDelete}
+        onAction={handleConfirmDelete}
+        actionText={t(i18nKeys.BUTTONS.DELETE)}
+      />
     </SafeAreaView>
   );
 };

@@ -150,6 +150,7 @@ export const i18nKeys = {
     SERVER_UNREACH: 'texts:serverUnreachable',
     DELETE_POST_CONFIRM: 'texts:deletePostConfirm',
     DELETE_DEAL_CONFIRM: 'texts:deleteDealConfirm',
+    DELETE_BUSINESS_CONFIRM: 'texts:deleteBusinessConfirm',
     CREATE_POST: 'texts:createPost',
     NO_BUSINESS: 'texts:noBusiness',
     CREATE_BUSINESS_SUB: 'texts:createBusinessSub',

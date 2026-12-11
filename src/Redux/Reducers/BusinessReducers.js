@@ -450,6 +450,30 @@ const businessReducer = {
       response: action.payload,
     };
   },
+
+  deleteBusinessReq: state => {
+    state.deleteBusinessRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+
+  deleteBusinessSuccess: (state, action) => {
+    state.deleteBusinessRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+
+  deleteBusinessFailed: (state, action) => {
+    state.deleteBusinessRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+  clearDeleteBusinessRes: state => {
+    state.deleteBusinessRes = null;
+  },
 };
 
 export const BusinessReducer = { ...businessReducer };

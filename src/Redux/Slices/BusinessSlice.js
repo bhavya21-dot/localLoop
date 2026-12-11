@@ -61,6 +61,10 @@ export const {
   reportDealReq,
   reportDealSuccess,
   clearReportDealRes,
+  deleteBusinessFailed,
+  deleteBusinessReq,
+  deleteBusinessSuccess,
+  clearDeleteBusinessRes,
 } = BusinessSlice.actions;
 
 const businessReducer = BusinessSlice.reducer;
