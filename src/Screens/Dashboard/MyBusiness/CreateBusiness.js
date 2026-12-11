@@ -77,9 +77,8 @@ const getBusinessImageUri = (imageName, mediaBaseUrl) => {
 
 const CreateBusiness = ({ route }) => {
   const dispatch = useDispatch();
-  const { createBusinessRes, updateBusinessRes } = useSelector(
-    state => state.business,
-  );
+  const createBusinessRes = useSelector(s => s.business.createBusinessRes);
+  const updateBusinessRes = useSelector(s => s.business.updateBusinessRes);
   const masterDetails = useSelector(state => state.auth.masterDetails);
   const masterData = masterDetails?.response;
   const business = route?.params?.business;
@@ -92,7 +91,7 @@ const CreateBusiness = ({ route }) => {
         value: String(category.id),
         id: Number(category.id),
       }));
-    const options = categories;
+    const options = categories ?? [];
     const categoryId =
       business?.business_category_id ?? business?.business_category?.id;
     if (
@@ -156,6 +155,7 @@ const CreateBusiness = ({ route }) => {
   const addressRef = useRef(null);
   const coordsRef = useRef(DEFAULT_COORDS);
   const isSubmittingRef = useRef(false);
+  const prefilledRef = useRef(false);
 
   const [name, setName] = useState('');
   const [businessType, setBusinessType] = useState(null);
@@ -176,7 +176,7 @@ const CreateBusiness = ({ route }) => {
 
   const imageSource = profileUrl
     ? { uri: profileUrl }
-    : ICONS.PROFILE_PLACEHOLDER;
+    : ICONS.STORE_PLACEHOLDER;
 
   const fetchCurrentLocation = useCallback(
     async ({ showDeniedToast = false } = {}) => {
@@ -233,7 +233,8 @@ const CreateBusiness = ({ route }) => {
   }, [fetchCurrentLocation, isEditing]);
 
   useEffect(() => {
-    if (!business) return;
+    if (!business || prefilledRef.current || !masterData?.categories) return;
+    prefilledRef.current = true;
 
     const addressDetails =
       typeof business.address === 'object' && business.address !== null
@@ -303,7 +304,6 @@ const CreateBusiness = ({ route }) => {
       setLoading(false);
       setVisible(true);
       dispatch(clearCreateBusinessRes());
-      goBack();
     } else if (status === CONST.RESPONSES.FAILED) {
       isSubmittingRef.current = false;
       setLoading(false);
@@ -335,17 +335,73 @@ const CreateBusiness = ({ route }) => {
     }
   }, [dispatch, updateBusinessRes]);
 
-  const handleCountrySelect = country => {
+  const handleCountrySelect = useCallback(country => {
     setCallingCode(country.dial_code.replace('+', ''));
     setCountryCode(country.code);
     setErrors(current => ({ ...current, phoneNumber: '' }));
-  };
+  }, []);
 
-  const clearFieldError = field => {
+  const clearFieldError = useCallback(field => {
     setErrors(current =>
       current[field] ? { ...current, [field]: '' } : current,
     );
-  };
+  }, []);
+
+  const handleNameChange = useCallback(
+    v => {
+      setName(v);
+      clearFieldError('name');
+    },
+    [clearFieldError],
+  );
+  const handlePhoneChange = useCallback(
+    v => {
+      setPhoneNumber(v);
+      clearFieldError('phoneNumber');
+    },
+    [clearFieldError],
+  );
+  const handleDescriptionChange = useCallback(
+    v => {
+      setDescription(v);
+      clearFieldError('description');
+    },
+    [clearFieldError],
+  );
+  const handleAddressChange = useCallback(
+    v => {
+      setAddress(v);
+      clearFieldError('address');
+    },
+    [clearFieldError],
+  );
+  const handleTypeChange = useCallback(
+    item => {
+      setBusinessType(item.value);
+      clearFieldError('businessType');
+    },
+    [clearFieldError],
+  );
+  const handleDistrictChange = useCallback(
+    item => {
+      setDistrict(item.value);
+      clearFieldError('district');
+    },
+    [clearFieldError],
+  );
+
+  const focusPhone = useCallback(() => phoneRef.current?.focus(), []);
+  const focusDescription = useCallback(
+    () => descriptionRef.current?.focus(),
+    [],
+  );
+  const focusAddress = useCallback(() => addressRef.current?.focus(), []);
+  const openImagePicker = useCallback(() => {
+    Keyboard.dismiss();
+    setImagePickerVisible(true);
+  }, []);
+  const closeImagePicker = useCallback(() => setImagePickerVisible(false), []);
+  const closeSuccess = useCallback(() => setVisible(false), []);
 
   const handleSubmit = async () => {
     if (loading || isSubmittingRef.current) return;
@@ -494,6 +550,11 @@ const CreateBusiness = ({ route }) => {
       });
   };
 
+  const handleClose = useCallback(() => {
+    setVisible(false);
+    goBack();
+  }, []);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -527,17 +588,14 @@ const CreateBusiness = ({ route }) => {
               ]}
             >
               <Image
-                source={imageSource ? imageSource : ICONS.STORE_PLACEHOLDER}
+                source={imageSource}
                 resizeMode="contain"
                 style={styles.image}
               />
             </View>
             <TouchableOpacity
               style={styles.cameraPlaceholder}
-              onPress={() => {
-                Keyboard.dismiss();
-                setImagePickerVisible(true);
-              }}
+              onPress={openImagePicker}
               disabled={loading}
               activeOpacity={0.85}
             >
@@ -557,10 +615,7 @@ const CreateBusiness = ({ route }) => {
               label={t(i18nKeys.LABELS.NAME)}
               ref={nameRef}
               value={name}
-              onChangeText={value => {
-                setName(value);
-                clearFieldError('name');
-              }}
+              onChangeText={handleNameChange}
               placeholder={t(i18nKeys.PLACEHOLDERS.STORE_NAME)}
               labelStyles={styles.fieldLabel}
               wrapperStyles={styles.inputWrapper}
@@ -568,7 +623,7 @@ const CreateBusiness = ({ route }) => {
               error={!!errors.name}
               erroMessage={errors.name}
               returnKeyType="next"
-              onSubmitEditing={() => phoneRef.current?.focus()}
+              onSubmitEditing={focusPhone}
               editable={!loading}
             />
 
@@ -577,10 +632,7 @@ const CreateBusiness = ({ route }) => {
               placeholder={t(i18nKeys.PLACEHOLDERS.BUSINESS_TYPE)}
               data={businessTypeOptions}
               value={businessType}
-              onChange={item => {
-                setBusinessType(item.value);
-                clearFieldError('businessType');
-              }}
+              onChange={handleTypeChange}
               containerStyles={styles.dropdownContainer}
               labelStyles={styles.fieldLabel}
               error={!!errors.businessType}
@@ -681,7 +733,7 @@ const CreateBusiness = ({ route }) => {
             onPress={handleSubmit}
           />
 
-          <SuccessModal visible={visible} onClose={() => setVisible(false)} />
+          <SuccessModal visible={visible} onClose={handleClose} />
         </ScrollView>
       </KeyboardAvoidingView>
 

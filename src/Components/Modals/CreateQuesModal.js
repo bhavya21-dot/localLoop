@@ -3,14 +3,12 @@ import {
   Text,
   View,
   Modal,
-  Keyboard,
   TouchableOpacity,
   Pressable,
   Platform,
   TextInput,
   ScrollView,
   Image,
-  useWindowDimensions,
 } from 'react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cameraVideo, ToastMessage } from '../../Helpers';

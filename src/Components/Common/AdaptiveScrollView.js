@@ -5,9 +5,12 @@ const AdaptiveScrollView = forwardRef(
   (
     {
       children,
+      onScroll,
+      scrollEventThrottle,
       contentContainerStyle,
       keyboardShouldPersistTaps = 'handled',
       style,
+      automaticallyAdjustKeyboardInsets = 'flase',
       ...props
     },
     ref,
@@ -15,12 +18,15 @@ const AdaptiveScrollView = forwardRef(
     <ScrollView
       {...props}
       ref={ref}
+      onScroll={onScroll}
       style={[styles.scrollView, style]}
       contentContainerStyle={[styles.contentContainer, contentContainerStyle]}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       bounces={false}
       alwaysBounceVertical={false}
       showsVerticalScrollIndicator={false}
+      automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}
+      scrollEventThrottle={scrollEventThrottle}
     >
       {children}
     </ScrollView>
