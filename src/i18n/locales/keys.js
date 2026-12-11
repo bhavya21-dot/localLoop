@@ -51,6 +51,8 @@ export const i18nKeys = {
     TITLE: 'labels:title',
     CATEGORY: 'labels:category',
     VIDEO: 'labels:video',
+    FIXED: 'labels:fixed',
+    FLEXIBLE: 'labels:flexible',
   },
   PLACEHOLDERS: {
     PHONE_NUMBER: 'placeholders:phoneNumber',
@@ -158,6 +160,7 @@ export const i18nKeys = {
     OPTIONAL_PHOTOS: 'texts:optionalPhoto',
     DEALS_DISCLAIMER_1: 'texts:dealsDisclaimer',
     DEALS_DISCLAIMER_2: 'texts:dealsDisclaimer2',
+    DEALS_FLEX_DISCLAIMER_2: 'texts:dealsFlexibleDisclaimer2',
     LOCAL_SUB: 'texts:localSub',
   },
   ERROR: {

@@ -64,6 +64,8 @@ export const pickFromCamera = async ({
     const result = await ImagePicker.openCamera({
       mediaType: 'any',
       compressImageQuality: 0.8,
+      compressImageMaxWidth: 1600,
+      compressImageMaxHeight: 1600,
     });
 
     const rawItems = Array.isArray(result) ? result : [result];
@@ -108,6 +110,8 @@ export const pickFromGallery = async ({
       maxFiles: remainingSlots,
       mediaType: 'any',
       compressImageQuality: 0.8,
+      compressImageMaxHeight: 1600,
+      compressImageMaxWidth: 1600,
     });
 
     const rawItems = Array.isArray(result) ? result : [result];

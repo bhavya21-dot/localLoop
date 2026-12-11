@@ -81,7 +81,7 @@ const DropdownInput = ({
   );
 };
 
-export default DropdownInput;
+export default React.memo(DropdownInput);
 
 const styles = StyleSheet.create({
   container: {

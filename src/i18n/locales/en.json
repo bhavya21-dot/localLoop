@@ -49,7 +49,9 @@
     "photo": "Photo",
     "title": "Title",
     "category": "Category",
-    "video": "VIDEO"
+    "video": "VIDEO",
+    "fixed": "Fixed",
+    "flexible": "Flexible"
   },
   "placeholders": {
     "phoneNumber": "Enter Your Phone Number",
@@ -157,6 +159,7 @@
     "optionalPhoto": "Optional - Deals with photos perform better",
     "dealsDisclaimer2": "Deals stay local to keep them relevant.",
     "dealsDisclaimer": "No Spam. No external links. Local deals only.",
+    "dealsFlexibleDisclaimer2": "Users in other districts can see this deal too.",
     "localSub": "Visible only to locals in your district"
   },
   "error": {

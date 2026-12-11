@@ -52,17 +52,183 @@ const MAX_MEDIA_COUNT = 5;
 const isVideoMedia = item =>
   item?.type === 'video' || item?.mime?.startsWith('video/');
 
+/* ----------------------------------------------------------------
+MEDIA PICKER (memoised so typing in the form doesn't re-render it)
+-------------------------------------------------------------------*/
+
+const MediaPicker = React.memo(function MediaPicker({
+  selectedMedia,
+  disabled,
+  onAddPress,
+  onRemove,
+}) {
+  const primaryMedia = selectedMedia[0] ?? null;
+  const primaryIsVideo = primaryMedia ? isVideoMedia(primaryMedia) : false;
+  const primaryPreviewUri =
+    primaryMedia?.thumbnailUri ?? (primaryIsVideo ? null : primaryMedia?.uri);
+
+  return (
+    <View style={[styles.sectionBlock, styles.photoSection]}>
+      <View style={styles.photoLabelRow}>
+        <Text style={styles.fieldLabel}>{t(i18nKeys.TEXTS.ADD_MEDIA)}</Text>
+        <Text style={styles.photoOptionalText}>
+          {t(i18nKeys.TEXTS.OPTIONAL)}
+        </Text>
+      </View>
+
+      <View style={styles.photoDropzone}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onAddPress}
+          style={styles.photoPickerTouch}
+          disabled={disabled}
+        >
+          {primaryMedia ? (
+            primaryPreviewUri ? (
+              <Image
+                source={{ uri: primaryPreviewUri }}
+                resizeMode="cover"
+                resizeMethod="resize"
+                style={styles.photoPreviewImage}
+              />
+            ) : (
+              <View
+                style={[styles.photoPreviewImage, styles.videoPreviewFallback]}
+              >
+                <Text style={styles.videoPreviewText}>
+                  {t(i18nKeys.LABELS.VIDEO)}
+                </Text>
+              </View>
+            )
+          ) : (
+            <ImageBackground
+              source={IMAGES.ADD_PHOTO_BG}
+              resizeMode="cover"
+              style={styles.addPhotoBg}
+            >
+              <Image
+                source={ICONS.ADD_PHOTO}
+                resizeMode="contain"
+                style={styles.addPhotoIcon}
+              />
+              <Text style={styles.addPhotoText}>
+                {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
+              </Text>
+              <Text style={styles.photoHintText}>
+                {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
+              </Text>
+            </ImageBackground>
+          )}
+        </TouchableOpacity>
+
+        {primaryMedia ? (
+          <>
+            {primaryIsVideo ? (
+              <View style={styles.videoBadge}>
+                <Text style={styles.videoBadgeText}>
+                  {t(i18nKeys.LABELS.VIDEO)}
+                </Text>
+              </View>
+            ) : null}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => onRemove(0)}
+              style={styles.photoRemoveButton}
+              disabled={disabled}
+              hitSlop={styles.hitSlop}
+            >
+              <Image
+                source={ICONS.REMOVE_MODAL}
+                resizeMode="contain"
+                style={styles.photoRemoveIcon}
+              />
+            </TouchableOpacity>
+          </>
+        ) : null}
+      </View>
+
+      {selectedMedia.length > 0 ? (
+        <View style={styles.mediaGrid}>
+          {selectedMedia.slice(1).map((item, index) => {
+            const i = index + 1;
+            const isVideo = isVideoMedia(item);
+            const previewUri = item?.thumbnailUri ?? item?.uri;
+            return (
+              <View
+                key={`${item?.uri ?? 'media'}-${i}`}
+                style={styles.mediaThumbWrapper}
+              >
+                {previewUri && (!isVideo || item?.thumbnailUri) ? (
+                  <Image
+                    source={{ uri: previewUri }}
+                    resizeMode="cover"
+                    resizeMethod="resize"
+                    style={styles.mediaThumb}
+                  />
+                ) : (
+                  <View style={styles.videoPreviewFallback}>
+                    <Text style={styles.videoPreviewText}>
+                      {t(i18nKeys.LABELS.VIDEO)}
+                    </Text>
+                  </View>
+                )}
+                {isVideo ? (
+                  <View style={styles.videoBadge}>
+                    <Text style={styles.videoBadgeText}>
+                      {t(i18nKeys.LABELS.VIDEO)}
+                    </Text>
+                  </View>
+                ) : null}
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => onRemove(i)}
+                  style={styles.mediaRemoveButton}
+                  disabled={disabled}
+                  hitSlop={styles.hitSlop}
+                >
+                  <Image
+                    source={ICONS.REMOVE_MODAL}
+                    resizeMode="contain"
+                    style={styles.mediaRemoveIcon}
+                  />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+
+          {selectedMedia.length < MAX_MEDIA_COUNT ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={onAddPress}
+              style={styles.addMediaBox}
+              disabled={disabled}
+            >
+              <Image
+                source={ICONS.IMAGE_SELECTION_MODAL}
+                resizeMode="contain"
+                style={styles.addMediaIcon}
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+      <Text style={styles.mediaHint}>{t(i18nKeys.TEXTS.MEDIA_HINT)}</Text>
+    </View>
+  );
+});
+
 const Postdeal = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const dispatch = useDispatch();
 
   const insets = useSafeAreaInsets();
-  const { masterDetails } = useSelector(state => state.auth);
-  const { getProfileRes } = useSelector(state => state.profile);
-  const { postDealRes } = useSelector(state => state.business);
-  const masterData = masterDetails?.response;
-  const profile = getProfileRes?.response?.data ?? getProfileRes?.response;
+  const masterData = useSelector(s => s.auth.masterDetails?.response);
+  const profile = useSelector(s => {
+    const p = s.profile.getProfileRes;
+    return p?.response?.data ?? p?.response;
+  });
+  const postDealRes = useSelector(s => s.business.postDealRes);
   const district = profile?.districts?.[0];
   const districtCode = district?.district_code ?? '-';
   const businessPageId = route?.params?.businessPageId;
@@ -77,6 +243,10 @@ const Postdeal = () => {
         })),
     [masterData?.categories],
   );
+  const categoryData = useMemo(
+    () => categoryOptions.map(c => ({ ...c, value: String(c.id) })),
+    [categoryOptions],
+  );
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [title, setTitle] = useState('');
@@ -90,15 +260,14 @@ const Postdeal = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSelectingMedia, setIsSelectingMedia] = useState(false);
   const mediaSelectionInProgressRef = useRef(false);
-  const today = new Date();
+  const today = useMemo(() => new Date(), []);
 
   useEffect(() => {
     if (!postDealRes || postDealRes.status === CONST.RESPONSES.NULL) {
       return;
     }
 
-    if (postDealRes.status === CONST.RESPONSES.SUCCESS) {
-    } else if (postDealRes.status === CONST.RESPONSES.FAILED) {
+    if (postDealRes.status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(
         postDealRes.response?.message || 'Unable to create deal.',
         2500,
@@ -110,6 +279,30 @@ const Postdeal = () => {
   const clearError = useCallback(key => {
     setErrors(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
   }, []);
+
+  const handleTitleChange = useCallback(
+    val => {
+      setTitle(val);
+      clearError('title');
+    },
+    [clearError],
+  );
+
+  const handleDescriptionChange = useCallback(
+    val => {
+      setDescription(val);
+      clearError('description');
+    },
+    [clearError],
+  );
+
+  const handleCategoryChange = useCallback(
+    item => {
+      setSelectedCategory({ id: item.id, label: item.label });
+      clearError('category');
+    },
+    [clearError],
+  );
 
   const handlePhotoPress = useCallback(() => {
     Keyboard.dismiss();
@@ -174,30 +367,36 @@ const Postdeal = () => {
         const pickedMedia = await picker({ remainingSlots });
         if (!Array.isArray(pickedMedia) || pickedMedia.length === 0) return;
 
-        const mediaWithThumbnails = await Promise.all(
-          pickedMedia.map(async item => {
-            if (!isVideoMedia(item)) return item;
-            try {
-              const thumbnail = await createThumbnail({
-                url: item.uri,
-                timeStamp: 1000,
-                format: 'jpeg',
-              });
-              const thumbnailPath = thumbnail?.path;
-              return thumbnailPath
+        // One thumbnail at a time: several large videos decoded in parallel
+        // can spike memory.
+        const mediaWithThumbnails = [];
+        for (const item of pickedMedia) {
+          if (!isVideoMedia(item)) {
+            mediaWithThumbnails.push(item);
+            continue;
+          }
+          try {
+            const thumbnail = await createThumbnail({
+              url: item.uri,
+              timeStamp: 1000,
+              format: 'jpeg',
+            });
+            const thumbnailPath = thumbnail?.path;
+            mediaWithThumbnails.push(
+              thumbnailPath
                 ? {
                     ...item,
                     thumbnailUri: thumbnailPath.startsWith('file://')
                       ? thumbnailPath
                       : `file://${thumbnailPath}`,
                   }
-                : item;
-            } catch (error) {
-              console.log('Deal video thumbnail error:', error);
-              return item;
-            }
-          }),
-        );
+                : item,
+            );
+          } catch (error) {
+            console.log('Deal video thumbnail error:', error);
+            mediaWithThumbnails.push(item);
+          }
+        }
 
         setSelectedMedia(current =>
           [...current, ...mediaWithThumbnails].slice(0, MAX_MEDIA_COUNT),
@@ -223,6 +422,16 @@ const Postdeal = () => {
   const handleOpenGallery = useCallback(
     () => addPickedMedia(pickFromGallery),
     [addPickedMedia],
+  );
+
+  const handleCloseImagePicker = useCallback(
+    () => setImagePickerVisible(false),
+    [],
+  );
+
+  const handleToggleDistrict = useCallback(
+    () => setIsDistrictFixed(value => !value),
+    [],
   );
 
   const handlePublish = useCallback(() => {
@@ -351,10 +560,6 @@ const Postdeal = () => {
     title,
   ]);
 
-  const primaryMedia = selectedMedia[0] ?? null;
-  const primaryIsVideo = primaryMedia ? isVideoMedia(primaryMedia) : false;
-  const primaryPreviewUri =
-    primaryMedia?.thumbnailUri ?? (primaryIsVideo ? null : primaryMedia?.uri);
   return (
     <View
       style={[
@@ -384,163 +589,17 @@ const Postdeal = () => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={[styles.sectionBlock, styles.photoSection]}>
-            <View style={styles.photoLabelRow}>
-              <Text style={styles.fieldLabel}>
-                {t(i18nKeys.TEXTS.ADD_MEDIA)}
-              </Text>
-              <Text style={styles.photoOptionalText}>
-                {t(i18nKeys.TEXTS.OPTIONAL)}
-              </Text>
-            </View>
-
-            <View style={styles.photoDropzone}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handlePhotoPress}
-                style={styles.photoPickerTouch}
-                disabled={isSubmitting || isSelectingMedia}
-              >
-                {primaryMedia ? (
-                  primaryPreviewUri ? (
-                    <Image
-                      source={{ uri: primaryPreviewUri }}
-                      resizeMode="cover"
-                      style={styles.photoPreviewImage}
-                    />
-                  ) : (
-                    <View
-                      style={[
-                        styles.photoPreviewImage,
-                        styles.videoPreviewFallback,
-                      ]}
-                    >
-                      <Text style={styles.videoPreviewText}>
-                        {t(i18nKeys.LABELS.VIDEO)}
-                      </Text>
-                    </View>
-                  )
-                ) : (
-                  <ImageBackground
-                    source={IMAGES.ADD_PHOTO_BG}
-                    resizeMode="cover"
-                    style={styles.addPhotoBg}
-                  >
-                    <Image
-                      source={ICONS.ADD_PHOTO}
-                      resizeMode="contain"
-                      style={styles.addPhotoIcon}
-                    />
-                    <Text style={styles.addPhotoText}>
-                      {t(i18nKeys.PLACEHOLDERS.ADD_PHOTO)}
-                    </Text>
-                    <Text style={styles.photoHintText}>
-                      {t(i18nKeys.TEXTS.OPTIONAL_PHOTOS)}
-                    </Text>
-                  </ImageBackground>
-                )}
-              </TouchableOpacity>
-
-              {primaryMedia ? (
-                <>
-                  {primaryIsVideo ? (
-                    <View style={styles.videoBadge}>
-                      <Text style={styles.videoBadgeText}>
-                        {t(i18nKeys.LABELS.VIDEO)}
-                      </Text>
-                    </View>
-                  ) : null}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => handleRemoveMedia(0)}
-                    style={styles.photoRemoveButton}
-                    disabled={isSubmitting || isSelectingMedia}
-                    hitSlop={styles.hitSlop}
-                  >
-                    <Image
-                      source={ICONS.REMOVE_MODAL}
-                      resizeMode="contain"
-                      style={styles.photoRemoveIcon}
-                    />
-                  </TouchableOpacity>
-                </>
-              ) : null}
-            </View>
-
-            {selectedMedia.length > 0 ? (
-              <View style={styles.mediaGrid}>
-                {selectedMedia.slice(1).map((item, index) => {
-                  const i = index + 1;
-                  const isVideo = isVideoMedia(item);
-                  const previewUri = item?.thumbnailUri ?? item?.uri;
-                  return (
-                    <View
-                      key={`${item?.uri ?? 'media'}-${index}`}
-                      style={styles.mediaThumbWrapper}
-                    >
-                      {previewUri && (!isVideo || item?.thumbnailUri) ? (
-                        <Image
-                          source={{ uri: previewUri }}
-                          resizeMode="cover"
-                          style={styles.mediaThumb}
-                        />
-                      ) : (
-                        <View style={styles.videoPreviewFallback}>
-                          <Text style={styles.videoPreviewText}>
-                            {t(i18nKeys.LABELS.VIDEO)}
-                          </Text>
-                        </View>
-                      )}
-                      {isVideo ? (
-                        <View style={styles.videoBadge}>
-                          <Text style={styles.videoBadgeText}>
-                            {t(i18nKeys.LABELS.VIDEO)}
-                          </Text>
-                        </View>
-                      ) : null}
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => handleRemoveMedia(index)}
-                        style={styles.mediaRemoveButton}
-                        disabled={isSubmitting || isSelectingMedia}
-                        hitSlop={styles.hitSlop}
-                      >
-                        <Image
-                          source={ICONS.REMOVE_MODAL}
-                          resizeMode="contain"
-                          style={styles.mediaRemoveIcon}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-
-                {selectedMedia.length < MAX_MEDIA_COUNT ? (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={handlePhotoPress}
-                    style={styles.addMediaBox}
-                    disabled={isSubmitting || isSelectingMedia}
-                  >
-                    <Image
-                      source={ICONS.IMAGE_SELECTION_MODAL}
-                      resizeMode="contain"
-                      style={styles.addMediaIcon}
-                    />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            ) : null}
-            <Text style={styles.mediaHint}>{t(i18nKeys.TEXTS.MEDIA_HINT)}</Text>
-          </View>
+          <MediaPicker
+            selectedMedia={selectedMedia}
+            disabled={isSubmitting || isSelectingMedia}
+            onAddPress={handlePhotoPress}
+            onRemove={handleRemoveMedia}
+          />
 
           <Input
             label={t(i18nKeys.LABELS.TITLE)}
             value={title}
-            onChangeText={val => {
-              setTitle(val);
-              clearError('title');
-            }}
+            onChangeText={handleTitleChange}
             placeholder={t(i18nKeys.PLACEHOLDERS.TITLE)}
             error={Boolean(errors.title)}
             erroMessage={errors.title}
@@ -559,12 +618,9 @@ const Postdeal = () => {
             <DropdownInput
               label={t(i18nKeys.LABELS.CATEGORY)}
               placeholder={t(i18nKeys.PLACEHOLDERS.CATEGORY)}
-              data={categoryOptions.map(c => ({ ...c, value: String(c.id) }))}
+              data={categoryData}
               value={selectedCategory ? String(selectedCategory.id) : null}
-              onChange={item => {
-                setSelectedCategory({ id: item.id, label: item.label });
-                clearError('category');
-              }}
+              onChange={handleCategoryChange}
               error={!!errors.category}
               errorMessage={errors.category}
             />
@@ -573,10 +629,7 @@ const Postdeal = () => {
           <Input
             label={t(i18nKeys.TEXTS.DESCRIPTION)}
             value={description}
-            onChangeText={val => {
-              setDescription(val);
-              clearError('description');
-            }}
+            onChangeText={handleDescriptionChange}
             placeholder=""
             multiline
             numberOfLines={3}
@@ -656,13 +709,15 @@ const Postdeal = () => {
               <View style={styles.districtLeft}>
                 <Text style={styles.districtCode}>{districtCode}</Text>
                 <Text style={styles.districtFixedText}>
-                  {isDistrictFixed ? 'Fixed' : 'Flexible'}
+                  {isDistrictFixed
+                    ? t(i18nKeys.LABELS.FIXED)
+                    : t(i18nKeys.LABELS.FLEXIBLE)}
                 </Text>
               </View>
 
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => setIsDistrictFixed(value => !value)}
+                onPress={handleToggleDistrict}
                 hitSlop={styles.hitSlop}
                 style={styles.districtToggle}
                 disabled={isSubmitting}
@@ -675,7 +730,9 @@ const Postdeal = () => {
               </TouchableOpacity>
             </View>
             <Text style={styles.districtHelperText}>
-              {t(i18nKeys.TEXTS.DEALS_DISCLAIMER_2)}
+              {isDistrictFixed
+                ? t(i18nKeys.TEXTS.DEALS_DISCLAIMER_2)
+                : t(i18nKeys.TEXTS.DEALS_FLEX_DISCLAIMER_2)}
             </Text>
           </View>
         </AdaptiveScrollView>
@@ -701,7 +758,7 @@ const Postdeal = () => {
 
       <ImagePickerModal
         visible={imagePickerVisible}
-        onClose={() => setImagePickerVisible(false)}
+        onClose={handleCloseImagePicker}
         onCameraPress={handleOpenCamera}
         onCameraVideoPress={handleOpenVideoCamera}
         onGalleryPress={handleOpenGallery}
