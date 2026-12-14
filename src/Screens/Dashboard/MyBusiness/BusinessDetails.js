@@ -10,10 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
@@ -29,7 +26,11 @@ import {
   getDealCommentsReq,
   likeBusinessDealReq,
 } from '../../../Redux/Slices/BusinessSlice';
-import { DestructiveModal, MoreModal } from '../../../Components/Modals';
+import {
+  DestructiveModal,
+  MediaPreviewModal,
+  MoreModal,
+} from '../../../Components/Modals';
 
 const DEAL_LIKE_SYNC_DELAY_MS = 400;
 const BOTTOM_GAP = METRICS.ms(8);
@@ -84,6 +85,11 @@ const BusinessDetails = ({ route }) => {
   const [selectedMoreDeal, setSelectedMoreDeal] = useState(null);
   const [deleteDeal, setDeleteDeal] = useState(null);
   const [deleteModal, setDeleteModal] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState({
+    visible: false,
+    items: [],
+    initialIndex: 0,
+  });
   const deleteDealRef = useRef(null);
   const [removedDealIds, setRemovedDealIds] = useState([]);
   const [dealLikeState, setDealLikeState] = useState({});
@@ -152,6 +158,41 @@ const BusinessDetails = ({ route }) => {
     setDeleteDeal(null);
     dispatch(clearDeleteDealRes());
   }, [deleteDealRes, dispatch]);
+
+  const handleBusinessMediaPress = useCallback(() => {
+    if (!imageUri) return;
+    setMediaPreview({
+      visible: true,
+      items: [{ id: 'business-image', media: imageUri, uri: imageUri }],
+      initialIndex: 0,
+    });
+  }, [imageUri]);
+
+  const handleDealMediaPress = useCallback((deal, mediaItem) => {
+    const medias = Array.isArray(deal?.post_medias)
+      ? deal.post_medias
+      : Array.isArray(deal?.medias)
+      ? deal.medias
+      : [];
+    if (medias.length === 0) return;
+
+    const foundIndex = mediaItem
+      ? medias.findIndex(
+          media =>
+            (media?.id != null && media.id === mediaItem.id) ||
+            (media?.media != null && media.media === mediaItem.media),
+        )
+      : 0;
+    setMediaPreview({
+      visible: true,
+      items: medias,
+      initialIndex: foundIndex >= 0 ? foundIndex : 0,
+    });
+  }, []);
+
+  const handleCloseMediaPreview = useCallback(() => {
+    setMediaPreview(previous => ({ ...previous, visible: false }));
+  }, []);
 
   const openLocation = () => {
     const address = business?.address;
@@ -467,6 +508,13 @@ const BusinessDetails = ({ route }) => {
           }}
         >
           <View style={[styles.coverOverlay, StyleSheet.absoluteFill]} />
+          {imageUri ? (
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={handleBusinessMediaPress}
+              style={[StyleSheet.absoluteFill, styles.coverMediaPress]}
+            />
+          ) : null}
           <View style={styles.header}>
             <TouchableOpacity
               onPress={goBack}
@@ -543,6 +591,7 @@ const BusinessDetails = ({ route }) => {
                   onHelpfulPress={handleToggleDealLike}
                   onMorePress={handleMorePress}
                   onPress={onCardPress}
+                  onMediaPress={handleDealMediaPress}
                 />
               );
             })
@@ -586,6 +635,15 @@ const BusinessDetails = ({ route }) => {
         onAction={() => handleDeleteDeal(deleteDeal)}
         actionText={t(i18nKeys.BUTTONS.DELETE)}
       />
+
+      <MediaPreviewModal
+        visible={mediaPreview.visible}
+        items={mediaPreview.items}
+        initialIndex={mediaPreview.initialIndex}
+        mediaBaseUrl={masterData?.mediaBaseUrl}
+        config={masterData?.config}
+        onClose={handleCloseMediaPreview}
+      />
     </View>
   );
 };
@@ -608,11 +666,15 @@ const styles = StyleSheet.create({
   coverOverlay: {
     backgroundColor: COLORS.MODAL_OVERLAY,
   },
+  coverMediaPress: {
+    zIndex: 1,
+  },
   header: {
     height: METRICS.s(42),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    zIndex: 2,
   },
   headerSide: {
     width: METRICS.s(54),

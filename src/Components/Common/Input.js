@@ -43,6 +43,7 @@ const Input = ({
   pickerStyles,
   multiline,
   numberOfLines = 1,
+  submitBehaviour,
 }) => {
   const [showPicker, setShowPicker] = useState(false);
 
@@ -140,6 +141,7 @@ const Input = ({
               returnKeyType={returnKeyType}
               multiline={multiline}
               numberOfLines={numberOfLines}
+              submitBehavior={submitBehaviour}
             />
 
             {iconSource && (

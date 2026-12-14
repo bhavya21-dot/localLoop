@@ -185,19 +185,33 @@ const CreateBusiness = ({ route }) => {
     ? { uri: profileUrl }
     : ICONS.STORE_PLACEHOLDER;
 
+  const scrollFocusedIntoView = useCallback(() => {
+    if (addressRef.current?.isFocused?.()) {
+      keepVisible(addressWrapRef);
+    } else if (descriptionRef.current?.isFocused?.()) {
+      keepVisible(descriptionWrapRef);
+    }
+  }, [keepVisible]);
+
   useEffect(() => {
     if (Platform.OS !== 'ios') return undefined;
-    const show = Keyboard.addListener('keyboardWillShow', e => {
+    const willShow = Keyboard.addListener('keyboardWillShow', e => {
       keyboardHeightRef.current = e?.endCoordinates?.height ?? 0;
     });
-    const hide = Keyboard.addListener('keyboardWillHide', () => {
+    const didShow = Keyboard.addListener('keyboardDidShow', e => {
+      keyboardHeightRef.current =
+        e?.endCoordinates?.height ?? keyboardHeightRef.current;
+      scrollFocusedIntoView();
+    });
+    const willHide = Keyboard.addListener('keyboardWillHide', () => {
       keyboardHeightRef.current = 0;
     });
     return () => {
-      show.remove();
-      hide.remove();
+      willShow.remove();
+      didShow.remove();
+      willHide.remove();
     };
-  }, []);
+  }, [scrollFocusedIntoView]);
 
   const keepVisible = useCallback(wrapRef => {
     const keyboardHeight = keyboardHeightRef.current;
@@ -412,13 +426,6 @@ const CreateBusiness = ({ route }) => {
     },
     [clearFieldError],
   );
-  const handlePhoneChange = useCallback(
-    v => {
-      setPhoneNumber(v);
-      clearFieldError('phoneNumber');
-    },
-    [clearFieldError],
-  );
   const handleDescriptionChange = useCallback(
     v => {
       setDescription(v);
@@ -435,6 +442,13 @@ const CreateBusiness = ({ route }) => {
     },
     [clearFieldError, keepVisible],
   );
+  const handleDescriptionFocus = useCallback(() => {
+    requestAnimationFrame(() => keepVisible(descriptionWrapRef));
+  }, [keepVisible]);
+
+  const handleAddressFocus = useCallback(() => {
+    requestAnimationFrame(() => keepVisible(addressWrapRef));
+  }, [keepVisible]);
 
   const handleTypeChange = useCallback(
     item => {
@@ -461,7 +475,6 @@ const CreateBusiness = ({ route }) => {
     Keyboard.dismiss();
     setImagePickerVisible(true);
   }, []);
-  const closeImagePicker = useCallback(() => setImagePickerVisible(false), []);
 
   const handleSubmit = async () => {
     if (loading || isSubmittingRef.current) return;
@@ -737,6 +750,7 @@ const CreateBusiness = ({ route }) => {
                 ref={descriptionRef}
                 value={description}
                 onChangeText={handleDescriptionChange}
+                onFocus={handleDescriptionFocus}
                 placeholder={t(i18nKeys.PLACEHOLDERS.DESCRIPTION_STORE)}
                 containerStyles={styles.fieldContainer}
                 labelStyles={styles.fieldLabel}
@@ -749,6 +763,7 @@ const CreateBusiness = ({ route }) => {
                 returnKeyType="next"
                 onSubmitEditing={focusAddress}
                 editable={!loading}
+                submitBehaviour="submit"
               />
             </View>
 
@@ -758,6 +773,7 @@ const CreateBusiness = ({ route }) => {
                 ref={addressRef}
                 value={address}
                 onChangeText={handleAddressChange}
+                onFocus={handleAddressFocus}
                 placeholder={t(i18nKeys.PLACEHOLDERS.ADDRESS)}
                 labelStyles={styles.fieldLabel}
                 containerStyles={styles.fieldContainer}
@@ -768,7 +784,7 @@ const CreateBusiness = ({ route }) => {
                 error={!!errors.address}
                 erroMessage={errors.address}
                 returnKeyType="done"
-                onSubmitEditing={Keyboard.dismiss()}
+                onSubmitEditing={Keyboard.dismiss}
                 editable={!loading}
               />
             </View>

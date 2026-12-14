@@ -173,8 +173,9 @@ CLEANUP
 -------------------------------------------------------------------*/
 
   useEffect(() => {
+    const likeSync = likeSyncRef.current;
     return () => {
-      Object.values(likeSyncRef.current).forEach(entry => {
+      Object.values(likeSync).forEach(entry => {
         if (entry?.timer) clearTimeout(entry.timer);
       });
     };
@@ -479,7 +480,7 @@ REDUX RESPONSE HANDLING
       ToastMessage.error(t(i18nKeys.TOAST.POST_REPORT_FAILED), 2500);
       dispatch(clearReportRes());
     }
-  }, [reportPostRes]);
+  }, [dispatch, reportPostRes]);
 
   /* ----------------------------------------------------------------
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
@@ -535,7 +536,11 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   );
 
   const handleMediaPress = useCallback((post, mediaItem) => {
-    const medias = Array.isArray(post?.post_medias) ? post.post_medias : [];
+    const medias = Array.isArray(post?.post_medias)
+      ? post.post_medias
+      : Array.isArray(post?.medias)
+      ? post.medias
+      : [];
     if (medias.length === 0) return;
 
     const foundIndex = mediaItem
