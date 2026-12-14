@@ -6,27 +6,13 @@ import { ICONS } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { AdaptiveScrollView } from '../../../Components/Common';
+import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
 
 const Terms = () => {
   return (
     <SafeAreaView style={styles.safeContainer}>
       <AdaptiveScrollView>
-        <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={goBack}
-            activeOpacity={0.8}
-          >
-            <Image
-              source={ICONS.BACK_BLACK}
-              resizeMode="contain"
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t(i18nKeys.TEXTS.TANDC)}</Text>
-          <View />
-        </View>
+        <TitleHeader title={t(i18nKeys.TEXTS.TANDC)} />
       </AdaptiveScrollView>
     </SafeAreaView>
   );

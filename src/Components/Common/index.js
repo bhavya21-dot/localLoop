@@ -8,3 +8,4 @@ export { default as CommentsSkeleton } from './CommentSkeleton';
 export { default as TitleHeader } from './TitleHeader';
 export { default as Loader } from './Loader';
 export { default as AdaptiveScrollView } from './AdaptiveScrollView';
+export { default as ExpandableText } from './ExpandableText';

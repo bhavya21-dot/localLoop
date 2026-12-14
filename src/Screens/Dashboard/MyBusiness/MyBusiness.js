@@ -278,6 +278,7 @@ const MyBusiness = () => {
         item={item}
         onLocation={() => handleBusinessLocation(item)}
         onDelete={handleDeleteBusiness}
+        isDetails={false}
       />
     ),
     [handleBusinessLocation, handleDeleteBusiness],

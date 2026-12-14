@@ -768,7 +768,7 @@ const CreateBusiness = ({ route }) => {
                 error={!!errors.address}
                 erroMessage={errors.address}
                 returnKeyType="done"
-                onSubmitEditing={Keyboard.dismiss}
+                onSubmitEditing={Keyboard.dismiss()}
                 editable={!loading}
               />
             </View>

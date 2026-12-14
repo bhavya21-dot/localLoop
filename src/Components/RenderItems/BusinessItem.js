@@ -16,6 +16,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { navigate, ToastMessage } from '../../Helpers';
+import { ExpandableText } from '../Common';
 
 const BUBBLE_SIZE = 48;
 const BUBBLE_LIFT = 64;
@@ -139,9 +140,13 @@ const BusinessItem = ({
         delayLongPress={350}
       >
         <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle} numberOfLines={1}>
-            {item?.business_name || t(i18nKeys.TEXTS.BRAND)}
-          </Text>
+          <ExpandableText
+            text={item?.business_name || t(i18nKeys.TEXTS.BRAND)}
+            maxLines={1}
+            style={styles.cardTitleText}
+            containerStyle={styles.cardTitle}
+            disabled={!isDetails}
+          />
           {!!phoneNumber && (
             <TouchableOpacity
               activeOpacity={0.85}
@@ -173,17 +178,20 @@ const BusinessItem = ({
         </View>
 
         {!!addressLabel && (
-          <Text style={styles.addressText} numberOfLines={isDetails ? 4 : 1}>
+          <Text
+            style={styles.addressText}
+            numberOfLines={isDetails ? undefined : 1}
+          >
             {addressLabel}
           </Text>
         )}
         {!!item?.description && (
-          <Text
+          <ExpandableText
+            text={item.description}
+            maxLines={2}
             style={styles.descriptionText}
-            numberOfLines={isDetails ? 4 : 2}
-          >
-            {item.description}
-          </Text>
+            disabled={!isDetails}
+          />
         )}
       </TouchableOpacity>
 
@@ -249,6 +257,11 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     marginRight: METRICS.ms(8),
+  },
+  cardTitleText: {
+    fontSize: Typography.fontSizes.fs15,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_DARK,
   },
   phoneNumber: {
     flexShrink: 0,

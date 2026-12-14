@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useRef,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
@@ -12,6 +6,7 @@ import { ICONS } from '../../Config';
 import { resolveMediaUri, formatRelativeTime } from '../../Helpers';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
+import { ExpandableText } from '../Common';
 
 const BADGE_STYLES = {
   1: {
@@ -56,15 +51,6 @@ const formatCountLabel = (baseLabel, count) => {
   return num > 0 ? `${baseLabel} (${num})` : baseLabel;
 };
 
-const MAX_BODY_LINES = 3;
-// Room kept free on line 3 for "…  More" (in average characters).
-const SUFFIX_CHARS = 7;
-
-// rawText -> collapsed string (needs "More") | null (fits in 3 lines).
-// Lets remounted cards skip the hidden measuring pass.
-const measureCache = new Map();
-const MEASURE_CACHE_MAX = 300;
-
 const PostCard = ({
   item,
   mediaBaseUrl,
@@ -81,87 +67,10 @@ const PostCard = ({
   -------------------------------------------------------------------*/
 
   const [thumbFailed, setThumbFailed] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
   const [failedAvatarUri, setFailedAvatarUri] = useState(null);
-
-  const bodyWidthRef = useRef(0);
 
   const isDeal = item?.is_local_deal != null;
   const rawText = item?.post_text || item?.description || '';
-  const needsMeasuring = rawText.length > 45 || rawText.includes('\n');
-
-  // undefined = not measured yet, null = fits in 3 lines, string = collapsed text
-  const [measured, setMeasured] = useState(() => measureCache.get(rawText));
-  const collapsedText = typeof measured === 'string' ? measured : null;
-  const showMore = needsMeasuring && collapsedText != null;
-  const isMeasuring = needsMeasuring && measured === undefined;
-
-  useEffect(() => {
-    setIsExpanded(false);
-    setMeasured(measureCache.get(rawText));
-  }, [item?.id, rawText]);
-
-  const handleMeasureLayout = useCallback(
-    e => {
-      const lines = e.nativeEvent?.lines ?? [];
-      let result = null;
-
-      if (lines.length > MAX_BODY_LINES) {
-        const kept = lines.slice(0, MAX_BODY_LINES);
-        const last = kept[MAX_BODY_LINES - 1];
-        const lastText = last.text.replace(/\s+$/, '');
-        const fullWidth =
-          bodyWidthRef.current || Math.max(...lines.map(line => line.width));
-
-        const avgChar = lastText.length > 0 ? last.width / lastText.length : 0;
-        const room = fullWidth - last.width;
-        const needed = avgChar * SUFFIX_CHARS;
-        const cut =
-          avgChar > 0 && room < needed
-            ? Math.ceil((needed - room) / avgChar)
-            : 0;
-
-        const head = kept
-          .slice(0, -1)
-          .map(line => line.text)
-          .join('');
-        const tail = lastText
-          .slice(0, Math.max(0, lastText.length - cut))
-          .replace(/\s+$/, '');
-        result = `${head}${tail}…`;
-      }
-
-      if (measureCache.size >= MEASURE_CACHE_MAX) measureCache.clear();
-      measureCache.set(rawText, result);
-      setMeasured(result);
-    },
-    [rawText],
-  );
-
-  const handleToggleExpand = useCallback(() => {
-    setIsExpanded(prev => !prev);
-  }, []);
-
-  // If "… More" wrapped past line 3, trim a couple of characters and re-check.
-  const handleVisibleLayout = useCallback(
-    e => {
-      if (isExpanded || typeof measured !== 'string') return;
-      const lines = e.nativeEvent?.lines ?? [];
-      if (lines.length <= MAX_BODY_LINES) return;
-
-      const body = measured.slice(0, -1).replace(/\s+$/, ''); // drop the "…"
-      if (body.length <= 2) return;
-
-      const next = `${body.slice(0, -2).replace(/\s+$/, '')}…`;
-      measureCache.set(rawText, next);
-      setMeasured(next);
-    },
-    [isExpanded, measured, rawText],
-  );
-
-  const handleBodyLayout = useCallback(e => {
-    bodyWidthRef.current = e.nativeEvent.layout.width;
-  }, []);
 
   const isPinnedPost = Number(item?.is_pinned) === 1;
   const isAdminPost =
@@ -375,49 +284,18 @@ const PostCard = ({
       </View>
 
       {rawText || (isDeal && item?.title) ? (
-        <View style={styles.bodyContainer} onLayout={handleBodyLayout}>
+        <View style={styles.bodyContainer}>
           {isDeal && item?.title ? (
             <Text style={styles.dealTitle} numberOfLines={2}>
               {item.title}
             </Text>
           ) : null}
-          {isMeasuring ? (
-            <View
-              pointerEvents="none"
-              style={styles.measureWrap}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Text style={styles.bodyText} onTextLayout={handleMeasureLayout}>
-                {rawText}
-              </Text>
-            </View>
-          ) : null}
-
-          {rawText ? (
-            <Text
-              style={styles.bodyText}
-              numberOfLines={
-                isExpanded
-                  ? undefined
-                  : showMore
-                  ? MAX_BODY_LINES + 1
-                  : MAX_BODY_LINES
-              }
-              onTextLayout={showMore ? handleVisibleLayout : undefined}
-              onPress={showMore && !isExpanded ? handleToggleExpand : undefined}
-              suppressHighlighting
-            >
-              {showMore && !isExpanded ? collapsedText : rawText}
-              {showMore ? (
-                <Text style={styles.readMoreText} onPress={handleToggleExpand}>
-                  {isExpanded
-                    ? ` ${t(i18nKeys.LABELS.LESS)}`
-                    : ` ${t(i18nKeys.LABELS.MORE)}`}
-                </Text>
-              ) : null}
-            </Text>
-          ) : null}
+          <ExpandableText
+            text={rawText}
+            maxLines={3}
+            style={styles.bodyText}
+            expandOnTextPress={true}
+          />
         </View>
       ) : null}
 
@@ -637,21 +515,5 @@ const styles = StyleSheet.create({
   },
   bodyContainer: {
     marginTop: METRICS.ms(10),
-  },
-  readMoreBtn: {
-    alignSelf: 'flex-start',
-    marginTop: METRICS.ms(4),
-  },
-  readMoreText: {
-    fontSize: Typography.fontSizes.fs12,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.PRIMARY,
-  },
-  measureWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    opacity: 0,
   },
 });
