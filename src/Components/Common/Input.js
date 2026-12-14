@@ -40,6 +40,7 @@ const Input = ({
   editable = true,
   returnKeyType = 'default',
   wrapperStyles,
+  pickerStyles,
   multiline,
   numberOfLines = 1,
 }) => {
@@ -75,7 +76,7 @@ const Input = ({
 
       <View style={[styles.inputRow, rowStyles]}>
         {isPhone && (
-          <View style={styles.countryPickerContainer}>
+          <View style={[styles.countryPickerContainer, pickerStyles]}>
             <TouchableOpacity
               style={styles.countryPickerButton}
               onPress={() => setShowPicker(true)}

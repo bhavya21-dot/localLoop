@@ -27,6 +27,7 @@ const BusinessItem = ({
   disableNavigation = false,
   activeOpacity = 0.75,
   onDelete,
+  isDetails,
 }) => {
   const insets = useSafeAreaInsets();
   const [popup, setPopup] = useState(null);
@@ -172,12 +173,15 @@ const BusinessItem = ({
         </View>
 
         {!!addressLabel && (
-          <Text style={styles.addressText} numberOfLines={1}>
+          <Text style={styles.addressText} numberOfLines={isDetails ? 4 : 1}>
             {addressLabel}
           </Text>
         )}
         {!!item?.description && (
-          <Text style={styles.descriptionText} numberOfLines={2}>
+          <Text
+            style={styles.descriptionText}
+            numberOfLines={isDetails ? 4 : 2}
+          >
             {item.description}
           </Text>
         )}

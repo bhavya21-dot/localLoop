@@ -54,9 +54,11 @@ const DISTRICTS = [
 ];
 
 const DEFAULT_COORDS = {
-  latitude: 21.1702,
-  longitude: 72.8311,
+  latitude: 21.20094,
+  longitude: 72.77606,
 };
+
+const USE_DEFAULT_COORDS = true;
 
 const getBusinessImageUri = (imageName, mediaBaseUrl) => {
   const name = String(imageName ?? '').trim();
@@ -214,8 +216,9 @@ const CreateBusiness = ({ route }) => {
   }, []);
 
   const fetchCurrentLocation = useCallback(
-    async ({ showDeniedToast = false } = {}) => {
-      try {
+    // async ({ showDeniedToast = false } = {}) => {
+    async () => {
+      /* try {
         if (Platform.OS === 'android') {
           const granted = await PermissionsAndroid.request(
             PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
@@ -229,34 +232,49 @@ const CreateBusiness = ({ route }) => {
           }
         }
 
-        return await new Promise(resolve => {
-          Geolocation.getCurrentPosition(
-            position => {
-              const coords = {
-                latitude:
-                  position?.coords?.latitude ?? coordsRef.current.latitude,
-                longitude:
-                  position?.coords?.longitude ?? coordsRef.current.longitude,
-              };
-              coordsRef.current = coords;
-              setCurrentCoords(coords);
-              resolve(coords);
-            },
-            error => {
-              console.log('Location Error: ', error);
-              resolve(coordsRef.current);
-            },
-            {
-              enableHighAccuracy: true,
-              timeout: 10000,
-              maximumAge: 10000,
-            },
-          );
+        const requestPosition = options =>
+          new Promise(resolve => {
+            Geolocation.getCurrentPosition(
+              position => {
+                const latitude = Number(position?.coords?.latitude);
+                const longitude = Number(position?.coords?.longitude);
+                if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+                  resolve(null);
+                  return;
+                }
+
+                const coords = { latitude, longitude };
+                coordsRef.current = coords;
+                setCurrentCoords(coords);
+                resolve(coords);
+              },
+              error => {
+                console.log('Location Error:', error);
+                resolve(null);
+              },
+              options,
+            );
+          });
+
+        const cachedPosition = await requestPosition({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000,
         });
+        if (cachedPosition) return cachedPosition;
+
+        const accuratePosition = await requestPosition({
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 10000,
+        });
+        if (accuratePosition) return accuratePosition;
+
+        return coordsRef.current;
       } catch (error) {
         console.log('Unable to get coords: ', error);
         return coordsRef.current;
-      }
+      } */
     },
     [],
   );
@@ -327,7 +345,12 @@ const CreateBusiness = ({ route }) => {
     );
     setCurrentCoords(coordinates);
     coordsRef.current = coordinates;
-  }, [business, businessTypeOptions, masterData?.mediaBaseUrl]);
+  }, [
+    business,
+    businessTypeOptions,
+    masterData?.categories,
+    masterData?.mediaBaseUrl,
+  ]);
 
   useEffect(() => {
     if (!createBusinessRes) return;
@@ -660,6 +683,7 @@ const CreateBusiness = ({ route }) => {
               onChangeText={handleNameChange}
               placeholder={t(i18nKeys.PLACEHOLDERS.STORE_NAME)}
               labelStyles={styles.fieldLabel}
+              containerStyles={styles.fieldContainer}
               wrapperStyles={styles.inputWrapper}
               rowStyles={styles.inputRow}
               error={!!errors.name}
@@ -680,6 +704,7 @@ const CreateBusiness = ({ route }) => {
               error={!!errors.businessType}
               errorMessage={errors.businessType}
               disabeld={loading}
+              wrapperStyles={styles.dropdownWrapper}
             />
 
             <Input
@@ -696,7 +721,9 @@ const CreateBusiness = ({ route }) => {
               onSelectCountry={handleCountrySelect}
               keyboardType="phone-pad"
               labelStyles={styles.fieldLabel}
-              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(41) }]}
+              containerStyles={styles.fieldContainer}
+              wrapperStyles={[styles.inputWrapper, { height: METRICS.s(34) }]}
+              pickerStyles={styles.phonePicker}
               error={!!errors.phoneNumber}
               erroMessage={errors.phoneNumber}
               returnKeyType="next"
@@ -711,10 +738,11 @@ const CreateBusiness = ({ route }) => {
                 value={description}
                 onChangeText={handleDescriptionChange}
                 placeholder={t(i18nKeys.PLACEHOLDERS.DESCRIPTION_STORE)}
+                containerStyles={styles.fieldContainer}
                 labelStyles={styles.fieldLabel}
                 multiline={true}
-                numberOfLines={5}
-                wrapperStyles={[styles.inputWrapper, { height: METRICS.s(60) }]}
+                numberOfLines={4}
+                wrapperStyles={[styles.inputWrapper, { height: METRICS.s(40) }]}
                 rowStyles={styles.inputRow}
                 error={!!errors.description}
                 erroMessage={errors.description}
@@ -732,6 +760,7 @@ const CreateBusiness = ({ route }) => {
                 onChangeText={handleAddressChange}
                 placeholder={t(i18nKeys.PLACEHOLDERS.ADDRESS)}
                 labelStyles={styles.fieldLabel}
+                containerStyles={styles.fieldContainer}
                 multiline={true}
                 numberOfLines={5}
                 wrapperStyles={[styles.inputWrapper, { height: METRICS.s(40) }]}
@@ -813,8 +842,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: METRICS.s(88),
     height: METRICS.s(88),
-    marginTop: METRICS.ms(18),
-    marginBottom: METRICS.ms(10),
+    marginTop: METRICS.ms(12),
+    marginBottom: METRICS.ms(8),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -858,34 +887,49 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   form: {
-    marginTop: METRICS.ms(4),
-    paddingHorizontal: METRICS.ms(30),
+    //marginTop: METRICS.ms(4),
+    gap: METRICS.ms(0),
+    paddingHorizontal: METRICS.ms(36),
+  },
+  field: {
+    marginBottom: METRICS.ms(2),
   },
   fieldLabel: {
     color: COLORS.TEXT_MUTED,
     fontFamily: Typography.fontFamily.Primary.Medium,
     fontSize: Typography.fontSizes.fs13,
-    marginBottom: METRICS.ms(10),
-    height: METRICS.s(20),
+    marginBottom: METRICS.ms(6),
   },
   inputRow: {
-    minHeight: METRICS.s(32),
+    minHeight: METRICS.ms(42),
     marginLeft: -METRICS.ms(10),
   },
   inputWrapper: {
     flex: 1,
-    height: METRICS.s(40),
+    height: METRICS.ms(34),
+  },
+  growWrapper: {
+    flex: 1,
+    height: 'auto',
+    minHeight: METRICS.s(34),
+  },
+  phonePicker: {
+    height: METRICS.s(34),
+    paddingBottom: METRICS.ms(2),
+  },
+  fieldContainer: {
+    marginBottom: METRICS.ms(22),
   },
   dropdownWrapper: {
-    marginBottom: METRICS.ms(24),
+    marginBottom: METRICS.ms(28),
   },
   dropdownContainer: {
-    height: METRICS.s(40),
+    height: METRICS.ms(34),
     paddingBottom: METRICS.ms(8),
   },
   submitButton: {
     alignSelf: 'center',
-    marginTop: METRICS.ms(10),
+    marginTop: METRICS.ms(6),
     width: '67%',
     height: METRICS.s(49),
     borderRadius: METRICS.s(16),

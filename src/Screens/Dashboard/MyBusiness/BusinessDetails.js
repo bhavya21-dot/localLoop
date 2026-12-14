@@ -500,6 +500,7 @@ const BusinessDetails = ({ route }) => {
             onLocation={openLocation}
             disableNavigation
             activeOpacity={1}
+            isDetails={true}
           />
         </View>
 
