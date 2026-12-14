@@ -22,7 +22,11 @@ const AutoLogoutProvider = ({ children }) => {
   useEffect(() => {
     if (Common?.isLogout === true) {
       const timer = setTimeout(() => {
-        setIsVisible(true);
+        if (GLOBAL.userToken) {
+          setIsVisible(true);
+        } else {
+          dispatch(userAutoLogout(false));
+        }
       }, 200);
       return () => clearTimeout(timer);
     } else {

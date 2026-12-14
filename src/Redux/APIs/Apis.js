@@ -46,7 +46,14 @@ apiClient.interceptors.response.use(
   response => response,
   error => {
     if (error?.response?.status === 401) {
-      store.dispatch(userAutoLogout(true));
+      const sentAuth = error?.config?.headers?.Authorization;
+      const currentToken = GLOBAL.userToken;
+      // the request must have been sent with the token that is still active
+      const isCurrentSession =
+        Boolean(currentToken) && sentAuth === `Bearer ${currentToken}`;
+      if (isCurrentSession && error?.config?.url !== API.LOGOUT) {
+        store.dispatch(userAutoLogout(true));
+      }
     }
     return Promise.reject(error);
   },

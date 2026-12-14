@@ -224,8 +224,8 @@ LOGOUT & DELETE ACCOUNT
       //console.log('Logout Response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        await reduxStorage.removeItem('user-token');
         GLOBAL.userToken = null;
+        await reduxStorage.removeItem('user-token');
         dispatch(clearLogoutRes());
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
@@ -245,8 +245,8 @@ LOGOUT & DELETE ACCOUNT
       //console.log('Delete Account response: ', response);
 
       if (status === CONST.RESPONSES.SUCCESS) {
-        await reduxStorage.removeItem('user-token');
         GLOBAL.userToken = null;
+        await reduxStorage.removeItem('user-token');
         dispatch(clearDeleteAccRes());
         replace(CONST.SCREENS.AUTHENTICATION);
       } else if (status === CONST.RESPONSES.FAILED) {
