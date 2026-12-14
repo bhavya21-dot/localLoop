@@ -15,6 +15,7 @@ const DropdownInput = ({
   errorMessage = '',
   disabeld = false,
   containerStyles,
+  wrapperStyles,
 }) => {
   const [focus, setFocus] = useState(false);
 
@@ -30,7 +31,7 @@ const DropdownInput = ({
     );
   };
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, wrapperStyles]}>
       {label && <Text style={[styles.label, labelStyles]}>{label}</Text>}
 
       <View
@@ -48,6 +49,7 @@ const DropdownInput = ({
           inputSearchStyle={styles.inputSearchStyle}
           iconStyle={styles.iconStyle}
           data={data}
+          disable={disabeld}
           maxHeight={200}
           labelField="label"
           valueField="value"

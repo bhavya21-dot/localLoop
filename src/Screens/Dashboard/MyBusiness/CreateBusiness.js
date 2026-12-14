@@ -755,6 +755,7 @@ const CreateBusiness = ({ route }) => {
               error={!!errors.district}
               errorMessage={errors.district}
               disabeld={loading}
+              wrapperStyles={styles.dropdownWrapper}
             />
           </View>
 
@@ -873,10 +874,14 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     flex: 1,
-    height: METRICS.s(34),
+    height: METRICS.s(40),
+  },
+  dropdownWrapper: {
+    marginBottom: METRICS.ms(24),
   },
   dropdownContainer: {
-    marginBottom: METRICS.ms(22),
+    height: METRICS.s(40),
+    paddingBottom: METRICS.ms(8),
   },
   submitButton: {
     alignSelf: 'center',

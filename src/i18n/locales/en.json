@@ -70,7 +70,8 @@
     "address": "Street, city, state, postal code",
     "addPhoto": "Add Photo",
     "title": "Enter title",
-    "category": "Select Category"
+    "category": "Select Category",
+    "dealDescription": "Enter deal description"
   },
   "buttonTexts": {
     "continue": "Continue",

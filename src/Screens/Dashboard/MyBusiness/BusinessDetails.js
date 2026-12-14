@@ -32,6 +32,7 @@ import {
 import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 
 const DEAL_LIKE_SYNC_DELAY_MS = 400;
+const BOTTOM_GAP = METRICS.ms(8);
 const isLikedFlag = value => value === true || Number(value) === 1;
 const EMPTY_DEALS = [];
 
@@ -447,7 +448,10 @@ const BusinessDetails = ({ route }) => {
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" translucent />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: METRICS.s(100) + insets.bottom },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <ImageBackground
@@ -545,7 +549,12 @@ const BusinessDetails = ({ route }) => {
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={styles.bottomAction}>
+      <View
+        style={[
+          styles.bottomAction,
+          { paddingBottom: insets.bottom + BOTTOM_GAP },
+        ]}
+      >
         <Button
           title={t(i18nKeys.BUTTONS.CREATE_DEAL)}
           style={styles.createDealButton}
@@ -555,7 +564,7 @@ const BusinessDetails = ({ route }) => {
             });
           }}
         />
-      </SafeAreaView>
+      </View>
 
       <MoreModal
         visible={Boolean(selectedMoreDeal)}
@@ -588,7 +597,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: METRICS.s(100),
   },
   cover: {
     height: METRICS.s(310),
@@ -658,9 +666,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: -METRICS.s(36),
+    bottom: 0,
     paddingTop: METRICS.ms(10),
-    paddingBottom: METRICS.ms(8),
+    //paddingBottom: METRICS.ms(8),
     alignItems: 'center',
     backgroundColor: COLORS.WHITE,
   },

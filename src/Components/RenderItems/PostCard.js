@@ -58,7 +58,7 @@ const formatCountLabel = (baseLabel, count) => {
 
 const MAX_BODY_LINES = 3;
 // Room kept free on line 3 for "…  More" (in average characters).
-const SUFFIX_CHARS = 9;
+const SUFFIX_CHARS = 7;
 
 // rawText -> collapsed string (needs "More") | null (fits in 3 lines).
 // Lets remounted cards skip the hidden measuring pass.
@@ -141,6 +141,23 @@ const PostCard = ({
   const handleToggleExpand = useCallback(() => {
     setIsExpanded(prev => !prev);
   }, []);
+
+  // If "… More" wrapped past line 3, trim a couple of characters and re-check.
+  const handleVisibleLayout = useCallback(
+    e => {
+      if (isExpanded || typeof measured !== 'string') return;
+      const lines = e.nativeEvent?.lines ?? [];
+      if (lines.length <= MAX_BODY_LINES) return;
+
+      const body = measured.slice(0, -1).replace(/\s+$/, ''); // drop the "…"
+      if (body.length <= 2) return;
+
+      const next = `${body.slice(0, -2).replace(/\s+$/, '')}…`;
+      measureCache.set(rawText, next);
+      setMeasured(next);
+    },
+    [isExpanded, measured, rawText],
+  );
 
   const handleBodyLayout = useCallback(e => {
     bodyWidthRef.current = e.nativeEvent.layout.width;
@@ -380,7 +397,14 @@ const PostCard = ({
           {rawText ? (
             <Text
               style={styles.bodyText}
-              numberOfLines={isExpanded ? undefined : MAX_BODY_LINES}
+              numberOfLines={
+                isExpanded
+                  ? undefined
+                  : showMore
+                  ? MAX_BODY_LINES + 1
+                  : MAX_BODY_LINES
+              }
+              onTextLayout={showMore ? handleVisibleLayout : undefined}
               onPress={showMore && !isExpanded ? handleToggleExpand : undefined}
               suppressHighlighting
             >
@@ -627,7 +651,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    right: 10,
+    right: 0,
     opacity: 0,
   },
 });

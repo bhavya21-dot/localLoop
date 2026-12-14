@@ -472,26 +472,25 @@ const Postdeal = () => {
             onRemove={handleRemoveMedia}
             isVideoMedia={isVideoMedia}
           />
+          <View style={styles.form}>
+            <Input
+              label={t(i18nKeys.LABELS.TITLE)}
+              value={title}
+              onChangeText={handleTitleChange}
+              placeholder={t(i18nKeys.PLACEHOLDERS.TITLE)}
+              error={Boolean(errors.title)}
+              erroMessage={errors.title}
+              errorTextStyles={styles.errorText}
+              labelStyles={styles.dealInputLabel}
+              containerStyles={styles.dealInputContainer}
+              wrapperStyles={styles.dealInputWrapper}
+              inputUnderlineStyles={styles.dealInputUnderline}
+              inputStyles={styles.dealInputText}
+              returnKeyType="next"
+              autocapitalize="sentences"
+              editable={!isSubmitting}
+            />
 
-          <Input
-            label={t(i18nKeys.LABELS.TITLE)}
-            value={title}
-            onChangeText={handleTitleChange}
-            placeholder={t(i18nKeys.PLACEHOLDERS.TITLE)}
-            error={Boolean(errors.title)}
-            erroMessage={errors.title}
-            errorTextStyles={styles.errorText}
-            labelStyles={styles.dealInputLabel}
-            containerStyles={styles.dealInputContainer}
-            wrapperStyles={styles.dealInputWrapper}
-            inputUnderlineStyles={styles.dealInputUnderline}
-            inputStyles={styles.dealInputText}
-            returnKeyType="next"
-            autocapitalize="sentences"
-            editable={!isSubmitting}
-          />
-
-          <View style={styles.sectionBlock}>
             <DropdownInput
               label={t(i18nKeys.LABELS.CATEGORY)}
               placeholder={t(i18nKeys.PLACEHOLDERS.CATEGORY)}
@@ -500,123 +499,124 @@ const Postdeal = () => {
               onChange={handleCategoryChange}
               error={!!errors.category}
               errorMessage={errors.category}
+              containerStyles={styles.dropdownField}
+              wrapperStyles={styles.dealInputContainer}
             />
-          </View>
 
-          <View
-            ref={descriptionWrapRef}
-            onLayout={keepDescriptionVisible}
-            collapsable={false}
-          >
-            <Input
-              label={t(i18nKeys.TEXTS.DESCRIPTION)}
-              value={description}
-              onChangeText={handleDescriptionChange}
-              placeholder="Enter deal description"
-              multiline={true}
-              numberOfLines={3}
-              error={Boolean(errors.description)}
-              erroMessage={errors.description}
-              errorTextStyles={styles.errorText}
-              labelStyles={styles.dealInputLabel}
-              containerStyles={styles.dealInputContainer}
-              wrapperStyles={styles.dealDescriptionWrapper}
-              inputUnderlineStyles={styles.dealDescriptionUnderline}
-              inputStyles={styles.dealDescriptionText}
-              autocapitalize="sentences"
-              autoCorrect
-              editable={!isSubmitting}
-            />
-          </View>
-
-          <View style={styles.datePairRow}>
-            <View style={styles.dateColumn}>
-              <Text style={styles.fieldLabel}>
-                {t(i18nKeys.LABELS.DEAL_START)}
-              </Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => openDatePicker('start')}
-                style={[
-                  styles.underlineRow,
-                  errors.startDate && styles.underlineError,
-                ]}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.underlineRowText} numberOfLines={1}>
-                  {formatDateLabel(startDate)}
-                </Text>
-                <Image
-                  source={ICONS.CALENDAR}
-                  resizeMode="contain"
-                  style={styles.calendarIcon}
-                />
-              </TouchableOpacity>
-              {errors.startDate ? (
-                <Text style={styles.errorText}>{errors.startDate}</Text>
-              ) : null}
+            <View
+              ref={descriptionWrapRef}
+              onLayout={keepDescriptionVisible}
+              collapsable={false}
+            >
+              <Input
+                label={t(i18nKeys.TEXTS.DESCRIPTION)}
+                value={description}
+                onChangeText={handleDescriptionChange}
+                placeholder={t(i18nKeys.PLACEHOLDERS.DEAL_DESCRIPTION)}
+                multiline={true}
+                numberOfLines={3}
+                error={Boolean(errors.description)}
+                erroMessage={errors.description}
+                errorTextStyles={styles.errorText}
+                labelStyles={styles.dealInputLabel}
+                wrapperStyles={styles.dealDescriptionWrapper}
+                inputUnderlineStyles={styles.dealDescriptionUnderline}
+                inputStyles={styles.dealDescriptionText}
+                autocapitalize="sentences"
+                autoCorrect
+                editable={!isSubmitting}
+              />
             </View>
-
-            <View style={styles.dateColumn}>
-              <Text style={styles.fieldLabel}>
-                {t(i18nKeys.LABELS.DEAL_END)}
-              </Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => openDatePicker('end')}
-                style={[
-                  styles.underlineRow,
-                  errors.endDate && styles.underlineError,
-                ]}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.underlineRowText} numberOfLines={1}>
-                  {formatDateLabel(endDate)}
+            <View style={styles.datePairRow}>
+              <View style={styles.dateColumn}>
+                <Text style={styles.dealInputLabel}>
+                  {t(i18nKeys.LABELS.DEAL_START)}
                 </Text>
-                <Image
-                  source={ICONS.CALENDAR}
-                  resizeMode="contain"
-                  style={styles.calendarIcon}
-                />
-              </TouchableOpacity>
-              {errors.endDate ? (
-                <Text style={styles.errorText}>{errors.endDate}</Text>
-              ) : null}
-            </View>
-          </View>
-
-          {/* District */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.fieldLabel}>{t(i18nKeys.LABELS.DISTRICT)}</Text>
-            <View style={styles.districtRow}>
-              <View style={styles.districtLeft}>
-                <Text style={styles.districtCode}>{districtCode}</Text>
-                <Text style={styles.districtFixedText}>
-                  {isDistrictFixed
-                    ? t(i18nKeys.LABELS.FIXED)
-                    : t(i18nKeys.LABELS.FLEXIBLE)}
-                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => openDatePicker('start')}
+                  style={[
+                    styles.dateUnderline,
+                    errors.startDate && styles.underlineError,
+                  ]}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.underlineRowText} numberOfLines={1}>
+                    {formatDateLabel(startDate)}
+                  </Text>
+                  <Image
+                    source={ICONS.CALENDAR}
+                    resizeMode="contain"
+                    style={styles.calendarIcon}
+                  />
+                </TouchableOpacity>
+                {errors.startDate ? (
+                  <Text style={styles.errorText}>{errors.startDate}</Text>
+                ) : null}
               </View>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleToggleDistrict}
-                hitSlop={styles.hitSlop}
-                style={styles.districtToggle}
-                disabled={isSubmitting}
-              >
-                <Image
-                  source={isDistrictFixed ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF}
-                  resizeMode="contain"
-                  style={styles.districtToggleIcon}
-                />
-              </TouchableOpacity>
+              <View style={styles.dateColumn}>
+                <Text style={styles.dealInputLabel}>
+                  {t(i18nKeys.LABELS.DEAL_END)}
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => openDatePicker('end')}
+                  style={[
+                    styles.dateUnderline,
+                    errors.endDate && styles.underlineError,
+                  ]}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.underlineRowText} numberOfLines={1}>
+                    {formatDateLabel(endDate)}
+                  </Text>
+                  <Image
+                    source={ICONS.CALENDAR}
+                    resizeMode="contain"
+                    style={styles.calendarIcon}
+                  />
+                </TouchableOpacity>
+                {errors.endDate ? (
+                  <Text style={styles.errorText}>{errors.endDate}</Text>
+                ) : null}
+              </View>
             </View>
-            <Text style={styles.districtHelperText}>
-              {isDistrictFixed
-                ? t(i18nKeys.TEXTS.DEALS_DISCLAIMER_2)
-                : t(i18nKeys.TEXTS.DEALS_FLEX_DISCLAIMER_2)}
-            </Text>
+            {/* District */}
+            <View style={styles.sectionBlock}>
+              <Text style={styles.fieldLabel}>
+                {t(i18nKeys.LABELS.DISTRICT)}
+              </Text>
+              <View style={styles.districtRow}>
+                <View style={styles.districtLeft}>
+                  <Text style={styles.districtCode}>{districtCode}</Text>
+                  <Text style={styles.districtFixedText}>
+                    {isDistrictFixed
+                      ? t(i18nKeys.LABELS.FIXED)
+                      : t(i18nKeys.LABELS.FLEXIBLE)}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={handleToggleDistrict}
+                  hitSlop={styles.hitSlop}
+                  style={styles.districtToggle}
+                  disabled={isSubmitting}
+                >
+                  <Image
+                    source={
+                      isDistrictFixed ? ICONS.TOGGLE_ON : ICONS.TOGGLE_OFF
+                    }
+                    resizeMode="contain"
+                    style={styles.districtToggleIcon}
+                  />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.districtHelperText}>
+                {isDistrictFixed
+                  ? t(i18nKeys.TEXTS.DEALS_DISCLAIMER_2)
+                  : t(i18nKeys.TEXTS.DEALS_FLEX_DISCLAIMER_2)}
+              </Text>
+            </View>
           </View>
         </AdaptiveScrollView>
       </KeyboardAvoidingView>
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
     marginTop: METRICS.s(10),
   },
   scrollContent: {
-    paddingHorizontal: METRICS.ms(30),
+    paddingHorizontal: METRICS.ms(36),
     paddingTop: METRICS.ms(4),
     paddingBottom: METRICS.ms(18),
   },
@@ -683,8 +683,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: METRICS.ms(10),
   },
-  sectionBlock: {
-    marginBottom: METRICS.ms(36),
+  form: {
+    gap: METRICS.ms(20),
   },
   fieldLabel: {
     fontSize: Typography.fontSizes.fs13,
@@ -692,18 +692,17 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_MUTED_LIGHT,
   },
   dealInputContainer: {
-    marginBottom: METRICS.ms(36),
+    marginBottom: METRICS.ms(14),
   },
   dealInputLabel: {
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_MUTED_LIGHT,
-    marginBottom: METRICS.ms(4),
+    marginBottom: METRICS.s(-4),
   },
   dealInputWrapper: {
     flex: 1,
-    height: METRICS.s(48),
-    alignItems: 'stretch',
+    height: METRICS.s(40),
   },
   dealInputUnderline: {
     marginLeft: 0,
@@ -735,7 +734,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs14,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
-    paddingTop: METRICS.ms(20),
+    paddingTop: METRICS.ms(10),
   },
   underlineRow: {
     flexDirection: 'row',
@@ -743,9 +742,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
-    paddingTop: METRICS.ms(7),
-    paddingBottom: METRICS.ms(9),
-    minHeight: METRICS.s(44),
+    paddingTop: METRICS.ms(5),
+    // paddingBottom: METRICS.ms(9),
+    // minHeight: METRICS.s(44),
+    height: METRICS.s(40),
+  },
+  dateUnderline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BORDER,
+    paddingTop: METRICS.ms(12),
+    height: METRICS.s(40),
   },
   underlineRowText: {
     flex: 1,
@@ -753,6 +762,10 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_DARK,
     paddingRight: METRICS.ms(8),
+  },
+  dropdownField: {
+    height: METRICS.s(40),
+    paddingTop: METRICS.ms(5),
   },
   placeholderText: {
     color: COLORS.TEXT_MUTED,
@@ -808,7 +821,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: METRICS.ms(14),
-    marginBottom: METRICS.ms(36),
+    //marginBottom: METRICS.ms(36),
   },
   dateColumn: {
     flex: 1,
@@ -819,8 +832,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
-    paddingTop: METRICS.ms(6),
-    paddingBottom: METRICS.ms(8),
+    paddingTop: METRICS.ms(5),
+    // paddingBottom: METRICS.ms(8),
+    height: METRICS.s(40),
   },
   districtLeft: {
     flexDirection: 'row',
@@ -849,10 +863,10 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_PRIMARY,
-    marginTop: METRICS.ms(6),
+    marginTop: METRICS.ms(5),
   },
   bottomBar: {
-    paddingHorizontal: METRICS.ms(30),
+    paddingHorizontal: METRICS.ms(36),
     paddingTop: METRICS.ms(8),
   },
   policyText: {
@@ -860,12 +874,12 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.Regular,
     color: COLORS.TEXT_PRIMARY,
     textAlign: 'center',
-    marginBottom: METRICS.ms(10),
+    marginBottom: METRICS.ms(16),
   },
   publishButton: {
-    width: '80%',
-    height: METRICS.s(50),
-    minHeight: METRICS.s(50),
+    width: '83%',
+    height: METRICS.s(48),
+    minHeight: METRICS.s(48),
     borderRadius: METRICS.ms(16),
     alignSelf: 'center',
   },
@@ -874,5 +888,8 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     right: 8,
+  },
+  categoryLabel: {
+    marginTop: METRICS.ms(-10),
   },
 });

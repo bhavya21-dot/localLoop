@@ -72,6 +72,7 @@ export const i18nKeys = {
     TITLE: 'placeholders:title',
     CATEGORY: 'placeholders:category',
     COMMENT: 'placeholders:commentPlaceholder',
+    DEAL_DESCRIPTION: 'placeholders:dealDescription',
   },
   BUTTONS: {
     CONTINUE: 'buttonTexts:continue',
