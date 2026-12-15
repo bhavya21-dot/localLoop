@@ -102,7 +102,8 @@
     "setDate": "Set Date",
     "createDeal": "Create a Deal",
     "publishing": "Publishing...",
-    "publish": "Publish Deal"
+    "publish": "Publish Deal",
+    "markRead": "Mark all as read"
   },
   "texts": {
     "localLoop": "Local Loop",

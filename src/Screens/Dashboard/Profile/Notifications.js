@@ -66,6 +66,8 @@ const Notifications = () => {
     [notifications],
   );
 
+  const disabledButton = unreadIds < 1;
+
   const handleMarkAllRead = useCallback(() => {
     if (unreadIds.length === 0) return;
     dispatch(readNotificationReq(unreadIds));
@@ -124,15 +126,17 @@ const Notifications = () => {
       </View>
       {notifications.length > 0 && (
         <View style={styles.actionRow}>
-          {unreadIds.length > 0 && (
-            <TouchableOpacity
-              onPress={handleMarkAllRead}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Text style={styles.markAllText}>Mark all as read</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={handleMarkAllRead}
+            activeOpacity={0.75}
+            hitSlop={styles.hitSlop}
+            disabled={disabledButton}
+            style={disabledButton && { opacity: 0.65 }}
+          >
+            <Text style={styles.markAllText}>
+              {t(i18nKeys.BUTTONS.MARK_AS_READ)}
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
       <FlatList
@@ -206,5 +210,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs13,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.PRIMARY,
+  },
+  hitSlop: {
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
   },
 });

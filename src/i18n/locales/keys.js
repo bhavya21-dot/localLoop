@@ -104,6 +104,7 @@ export const i18nKeys = {
     CREATE_DEAL: 'buttonTexts:createDeal',
     PUBLISHING: 'buttonTexts:publishing',
     PUBLISH: 'buttonTexts:publish',
+    MARK_AS_READ: 'buttonTexts:markRead',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',

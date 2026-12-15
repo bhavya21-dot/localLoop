@@ -851,8 +851,8 @@ const styles = StyleSheet.create({
     tintColor: COLORS.GRAY,
   },
   submitIcon: {
-    width: METRICS.s(15),
-    height: METRICS.s(15),
+    width: METRICS.s(20),
+    height: METRICS.s(20),
     tintColor: COLORS.WHITE,
   },
   submitButtonText: {

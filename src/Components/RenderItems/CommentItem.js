@@ -74,6 +74,7 @@ const CommentItem = ({
               <Image
                 source={isLiked ? ICONS.COMMENT_LIKE : ICONS.COMMENT_UNLIKE}
                 resizeMode="contain"
+                style={styles.likeIcon}
               />
               {/* {item?.total_likes != null ? (
                 <Text style={[styles.likeCount, isLiked && styles.likedCount]}>
@@ -88,7 +89,11 @@ const CommentItem = ({
               hitSlop={styles.hitSlop}
               style={styles.commentActionBtn}
             >
-              <Image source={ICONS.REPLY_ICON} resizeMode="contain" />
+              <Image
+                source={ICONS.REPLY_ICON}
+                resizeMode="contain"
+                style={styles.shareIcon}
+              />
             </TouchableOpacity>
           </View>
 
@@ -212,6 +217,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: METRICS.ms(4),
+  },
+  likeIcon: {
+    width: METRICS.s(18),
+    height: METRICS.s(18),
+  },
+  shareIcon: {
+    width: METRICS.s(14),
+    height: METRICS.s(14),
   },
   likeCount: {
     fontSize: Typography.fontSizes.fs11,
