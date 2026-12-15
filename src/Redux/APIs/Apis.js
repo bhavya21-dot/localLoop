@@ -85,6 +85,7 @@ export const API = {
   GET_NOTIFICATIONS: '/user/getAllNotifications',
   UPDATE_NOTIFICATION_SETTINGS: '/user/updateNotificationSettings',
   GET_MY_POSTS: '/post/getMyPosts',
+  READ_NOTIFICATION: '/user/readNotification',
 
   // Post
   CREATE_POST: '/post/createPost',
@@ -360,6 +361,22 @@ export const ApiService = {
           error?.response,
           error?.message,
         );
+        throw error;
+      });
+  },
+  readNotification(params) {
+    const body = new FormData();
+    body.append('notification_ids', params.join(','));
+    return apiClient
+      .post(API.READ_NOTIFICATION, body, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log('Error while marking the notification  as read: ', error);
         throw error;
       });
   },

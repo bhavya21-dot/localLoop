@@ -58,8 +58,6 @@ const DEFAULT_COORDS = {
   longitude: 72.77606,
 };
 
-const USE_DEFAULT_COORDS = true;
-
 const getBusinessImageUri = (imageName, mediaBaseUrl) => {
   const name = String(imageName ?? '').trim();
   if (!name || name === 'null') return null;
@@ -185,6 +183,22 @@ const CreateBusiness = ({ route }) => {
     ? { uri: profileUrl }
     : ICONS.STORE_PLACEHOLDER;
 
+  const keepVisible = useCallback(wrapRef => {
+    const keyboardHeight = keyboardHeightRef.current;
+    if (Platform.OS !== 'ios' || !keyboardHeight) return;
+
+    wrapRef.current?.measureInWindow((x, y, w, h) => {
+      const keyboardTop = METRICS.screenHeight - keyboardHeight;
+      const overlap = y + h + 40 - keyboardTop;
+      if (overlap > 0) {
+        scrollRef.current?.scrollTo({
+          y: scrollYRef.current + overlap,
+          animated: true,
+        });
+      }
+    });
+  }, []);
+
   const scrollFocusedIntoView = useCallback(() => {
     if (addressRef.current?.isFocused?.()) {
       keepVisible(addressWrapRef);
@@ -212,22 +226,6 @@ const CreateBusiness = ({ route }) => {
       willHide.remove();
     };
   }, [scrollFocusedIntoView]);
-
-  const keepVisible = useCallback(wrapRef => {
-    const keyboardHeight = keyboardHeightRef.current;
-    if (Platform.OS !== 'ios' || !keyboardHeight) return;
-
-    wrapRef.current?.measureInWindow((x, y, w, h) => {
-      const keyboardTop = METRICS.screenHeight - keyboardHeight;
-      const overlap = y + h + 40 - keyboardTop;
-      if (overlap > 0) {
-        scrollRef.current?.scrollTo({
-          y: scrollYRef.current + overlap,
-          animated: true,
-        });
-      }
-    });
-  }, []);
 
   const fetchCurrentLocation = useCallback(
     // async ({ showDeniedToast = false } = {}) => {
@@ -348,8 +346,8 @@ const CreateBusiness = ({ route }) => {
     setBusinessType(
       selectedType?.value ?? (categoryId == null ? null : String(categoryId)),
     );
-    setCallingCode(countryPrefix.replace(/\D/g, '') || '91');
-    setCountryCode(parsedPhone?.country || 'IN');
+    setCallingCode(countryPrefix.replace(/\D/g, '') || '');
+    setCountryCode(parsedPhone?.country || '');
     setPhoneNumber(nationalPhone);
     setDescription(business.description || '');
     setAddress(addressDetails?.full_address || '');
@@ -553,8 +551,7 @@ const CreateBusiness = ({ route }) => {
         description: description.trim(),
         country_code: `+${callingCode}`,
         phone_number: phoneNumber.trim(),
-        website:
-          business?.website ?? (isEditing ? '' : 'https://techhub.example.com'),
+        website: business?.website ?? (isEditing ? '' : ''),
         full_address: address.trim(),
         city: addressDetails.city ?? (isEditing ? '' : 'Surat'),
         state: addressDetails.state ?? (isEditing ? '' : 'Gujarat'),

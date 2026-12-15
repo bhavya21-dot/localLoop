@@ -87,6 +87,7 @@ export const ICONS = {
   ADD_PHOTO: require('../Assets/Icons/addPhoto.png'),
   CALENDAR: require('../Assets/Icons/calendar.png'),
   DELETE_DEAL: require('../Assets/Icons/deleteDeal.png'),
+  BELL: require('../Assets/Icons/bell.png'),
 };
 
 export const IMAGES = {
@@ -101,4 +102,5 @@ export const IMAGES = {
   COMMENT_BOX: require('../Assets/Images/commentBox.png'),
   NETWORK_ERROR: require('../Assets/Images/server_unreach.png'),
   ADD_PHOTO_BG: require('../Assets/Images/addPhotoBg.png'),
+  NOTIFICATION_BG: require('../Assets/Images/notificationBg.png'),
 };

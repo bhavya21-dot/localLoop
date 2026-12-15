@@ -156,6 +156,36 @@ UPDATE NOTIFICATION SETTINGS
   },
 
   /* --------------------------------------------------
+READ NOTIFICATION
+----------------------------------------------------- */
+
+  readNotificationReq: (state, action) => {
+    state.readNotificationRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+    const list = state.notificationRes?.response?.list;
+    if (list) {
+      const ids = (action.payload ?? []).map(String);
+      list.forEach(n => {
+        if (ids.includes(String(n.id))) n.is_read = 1;
+      });
+    }
+  },
+  readNotificationSuccess: (state, action) => {
+    state.readNotificationRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  readNotificationFailed: (state, action) => {
+    state.readNotificationRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  /* --------------------------------------------------
 CREATE POST
 ----------------------------------------------------- */
 

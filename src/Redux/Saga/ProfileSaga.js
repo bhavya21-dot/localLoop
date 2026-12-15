@@ -25,6 +25,9 @@ import {
   getUserPostSuccess,
   getUserPostFailed,
   getUserPostReq,
+  readNotificationSuccess,
+  readNotificationFailed,
+  readNotificationReq,
 } from '../Slices/ProfileSlice';
 
 const getProfileSaga = function* getProfileWorkerSaga() {
@@ -116,6 +119,19 @@ const updateNotificationSaga = function* updateNotificationWorkerSaga({
   }
 };
 
+const readNotificationSaga = function* readNotificationWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.readNotification, payload);
+    if (response?.status === 200) {
+      yield put(readNotificationSuccess(response));
+    } else {
+      yield put(readNotificationFailed(response));
+    }
+  } catch (error) {
+    yield put(readNotificationFailed({ message: error?.message }));
+  }
+};
+
 const createPostSaga = function* createPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.createPost, payload);
@@ -164,6 +180,7 @@ export function* watchProfileSaga() {
     takeEvery(verifyChangeNumberReq.type, verifyChangeNumberSaga),
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
+    takeEvery(readNotificationReq.type, readNotificationSaga),
     takeEvery(createPostRequest.type, createPostSaga),
     takeEvery(getUserPostReq.type, getUserPostSaga),
   ]);

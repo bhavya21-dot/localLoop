@@ -46,6 +46,9 @@ export const {
   getUserPostReq,
   getUserPostSuccess,
   updateProfile,
+  readNotificationFailed,
+  readNotificationReq,
+  readNotificationSuccess,
 } = ProfileSlice.actions;
 
 const profileReducer = ProfileSlice.reducer;

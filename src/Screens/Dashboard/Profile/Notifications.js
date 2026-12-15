@@ -1,56 +1,123 @@
 import { t } from 'i18next';
-import { StyleSheet, Text, View, Image } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  FlatList,
+  TouchableOpacity,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS } from '../../../Config';
-import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
-import { useSelector } from 'react-redux';
-import { useEffect, useState } from 'react';
-import { ToastMessage } from '../../../Helpers';
+import { TitleHeader } from '../../../Components/Common';
+import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useCallback, useMemo } from 'react';
+import { ToastMessage, navigate } from '../../../Helpers';
+import { NotificationItem } from '../../../Components/RenderItems';
+import { readNotificationReq } from '../../../Redux/Slices/ProfileSlice';
+
+const EmptyState = () => (
+  <View style={styles.scrollContent}>
+    <View style={styles.illustrationContainer}>
+      <Image
+        source={ICONS.NOTIFICATION_PLACEHOLDER}
+        resizeMode="contain"
+        style={styles.illustrationImage}
+      />
+    </View>
+    <View style={styles.textContainer}>
+      <Text style={styles.greetingTitle}>
+        {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
+      </Text>
+    </View>
+  </View>
+);
+
+const keyExtractor = item => String(item.id);
 
 const Notifications = () => {
-  const { notificationRes } = useSelector(state => state.profile);
+  const dispatch = useDispatch();
+  const notificationRes = useSelector(state => state.profile.notificationRes);
+  const notifications = useMemo(
+    () =>
+      notificationRes?.status === CONST.RESPONSES.SUCCESS
+        ? notificationRes?.response?.list ?? []
+        : [],
+    [notificationRes],
+  );
 
-  const [notificationData, setNotificationData] = useState([]);
+  const unreadIds = useMemo(
+    () => notifications.filter(n => Number(n.is_read) === 0).map(n => n.id),
+    [notifications],
+  );
+
+  const handleMarkAllRead = useCallback(() => {
+    if (unreadIds.length === 0) return;
+    dispatch(readNotificationReq(unreadIds));
+  }, [dispatch, unreadIds]);
 
   useEffect(() => {
-    const getNotifications = () => {
-      if (!notificationRes) return;
+    if (notificationRes?.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Unable to fetch notifications', 3000);
+    }
+  }, [notificationRes]);
 
-      const { status, response } = notificationRes;
+  const handleNotificationPress = useCallback(
+    notification => {
+      if (!notification) return;
 
-      if (status === CONST.RESPONSES.SUCCESS) {
-        setNotificationData(response?.list);
-      } else if (status === CONST.RESPONSES.FAILED) {
-        ToastMessage.error('Unable to fetch notifications', 3000);
+      if (Number(notification.is_read) === 0) {
+        dispatch(readNotificationReq([notification.id]));
       }
-    };
-    getNotifications();
-  });
+
+      if (notification.business_deal_id != null) {
+        navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
+          business_deal_id: notification.business_deal_id,
+          page: 1,
+          deal: notification.business_deal ?? null,
+        });
+      }
+    },
+    [dispatch],
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }) => (
+      <NotificationItem
+        item={item}
+        onPress={handleNotificationPress}
+        showDivider={index < notifications.length - 1}
+      />
+    ),
+    [handleNotificationPress, notifications.length],
+  );
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <AdaptiveScrollView>
+      <View style={styles.titleContainer}>
         <TitleHeader title={t(i18nKeys.LABELS.NOTIFICATIONS)} />
-        <View style={styles.scrollContent}>
-          {notificationData.length < 1 ? (
-            <>
-              <View style={styles.illustrationContainer}>
-                <Image
-                  source={ICONS.NOTIFICATION_PLACEHOLDER}
-                  resizeMode="contain"
-                  style={styles.illustrationImage}
-                />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.greetingTitle}>
-                  {t(i18nKeys.TEXTS.NO_NOTIFICATION)}
-                </Text>
-              </View>
-            </>
-          ) : null}
+      </View>
+      {notifications.length > 0 && (
+        <View style={styles.actionRow}>
+          {unreadIds.length > 0 && (
+            <TouchableOpacity
+              onPress={handleMarkAllRead}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.markAllText}>Mark all as read</Text>
+            </TouchableOpacity>
+          )}
         </View>
-      </AdaptiveScrollView>
+      )}
+      <FlatList
+        data={notifications}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListEmptyComponent={EmptyState}
+        showsVerticalScrollIndicator={false}
+      />
     </SafeAreaView>
   );
 };
@@ -60,7 +127,10 @@ export default Notifications;
 const styles = StyleSheet.create({
   safeContainer: {
     flex: 1,
-    paddingHorizontal: METRICS.ms(24),
+    paddingHorizontal: METRICS.ms(20),
+  },
+  titleContainer: {
+    paddingHorizontal: METRICS.ms(4),
   },
   scrollContent: {
     alignItems: 'center',
@@ -89,5 +159,16 @@ const styles = StyleSheet.create({
     color: COLORS.TEXT_DARK,
     marginBottom: METRICS.ms(8),
     textAlign: 'center',
+  },
+  actionRow: {
+    height: METRICS.ms(28),
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    marginBottom: METRICS.ms(4),
+  },
+  markAllText: {
+    fontSize: Typography.fontSizes.fs13,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.PRIMARY,
   },
 });
