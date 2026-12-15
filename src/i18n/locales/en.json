@@ -54,7 +54,7 @@
     "flexible": "Flexible"
   },
   "placeholders": {
-    "phoneNumber": "Enter Your Phone Number",
+    "phoneNumber": "Enter Phone Number",
     "phoneStore": "Store phone number",
     "fullName": "Enter your full name",
     "email": "Enter your email ID",

@@ -172,8 +172,8 @@ const deletePostSaga = function* deletePostWorkerSaga({ payload }) {
 const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.reportPost, payload);
-    if (response && response?.data) {
-      yield put(reportPostSuccess(response?.data));
+    if (response) {
+      yield put(reportPostSuccess(response));
     } else {
       yield put(reportPostFailed(response));
     }

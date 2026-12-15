@@ -478,7 +478,6 @@ export default Profile;
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
   },
   logoutLoaderContainer: {
     flex: 1,
@@ -498,7 +497,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: METRICS.ms(14),
     position: 'relative',
   },
   compactHeaderTopRow: {
@@ -525,7 +523,7 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     paddingHorizontal: METRICS.ms(20),
-    marginTop: METRICS.s(15),
+    marginTop: METRICS.s(14),
   },
   compactMainContent: {
     paddingHorizontal: METRICS.ms(16),
@@ -573,6 +571,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   gridContainer: {
+    marginTop: METRICS.ms(4),
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -644,7 +643,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_SECONDARY,
-    marginTop: METRICS.ms(10),
+    marginTop: METRICS.ms(5),
   },
   compactVersionText: {
     marginTop: METRICS.ms(4),

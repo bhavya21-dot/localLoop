@@ -472,13 +472,19 @@ REDUX RESPONSE HANDLING
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsReporting(false);
-      ToastMessage.success(t(i18nKeys.TOAST.POST_REPORTED), 2500);
-      dispatch(clearReportRes());
       setReportTargetPost(null);
+      dispatch(clearReportRes());
+      setTimeout(
+        () => ToastMessage.success(t(i18nKeys.TOAST.POST_REPORTED), 3000),
+        400,
+      );
     } else if (status === CONST.RESPONSES.FAILED) {
       setIsReporting(false);
-      ToastMessage.error(t(i18nKeys.TOAST.POST_REPORT_FAILED), 2500);
       dispatch(clearReportRes());
+      setTimeout(
+        () => ToastMessage.error(t(i18nKeys.TOAST.POST_REPORT_FAILED), 3000),
+        400,
+      );
     }
   }, [dispatch, reportPostRes]);
 

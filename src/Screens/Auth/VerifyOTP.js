@@ -299,6 +299,7 @@ OTP INPUT, VERIFY & RESEND HANDLERS
                 rootStyle={styles.codeFieldRoot}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
+                autoFocus
                 renderCell={({ index, symbol, isFocused }) => {
                   const hasValueOrFocus = Boolean(symbol) || isFocused;
                   return (

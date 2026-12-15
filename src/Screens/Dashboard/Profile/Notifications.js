@@ -6,6 +6,7 @@ import {
   Image,
   FlatList,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -13,10 +14,13 @@ import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS } from '../../../Config';
 import { TitleHeader } from '../../../Components/Common';
 import { useDispatch, useSelector } from 'react-redux';
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useState } from 'react';
 import { ToastMessage, navigate } from '../../../Helpers';
 import { NotificationItem } from '../../../Components/RenderItems';
-import { readNotificationReq } from '../../../Redux/Slices/ProfileSlice';
+import {
+  getNotificationReq,
+  readNotificationReq,
+} from '../../../Redux/Slices/ProfileSlice';
 
 const EmptyState = () => (
   <View style={styles.scrollContent}>
@@ -40,6 +44,14 @@ const keyExtractor = item => String(item.id);
 const Notifications = () => {
   const dispatch = useDispatch();
   const notificationRes = useSelector(state => state.profile.notificationRes);
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    dispatch(getNotificationReq());
+  }, [dispatch]);
+
   const notifications = useMemo(
     () =>
       notificationRes?.status === CONST.RESPONSES.SUCCESS
@@ -47,6 +59,7 @@ const Notifications = () => {
         : [],
     [notificationRes],
   );
+  //console.log('Notifications: ', notifications);
 
   const unreadIds = useMemo(
     () => notifications.filter(n => Number(n.is_read) === 0).map(n => n.id),
@@ -59,7 +72,14 @@ const Notifications = () => {
   }, [dispatch, unreadIds]);
 
   useEffect(() => {
-    if (notificationRes?.status === CONST.RESPONSES.FAILED) {
+    const status = notificationRes?.status;
+    if (
+      status === CONST.RESPONSES.SUCCESS ||
+      status === CONST.RESPONSES.FAILED
+    ) {
+      setRefreshing(false);
+    }
+    if (status === CONST.RESPONSES.FAILED) {
       ToastMessage.error('Unable to fetch notifications', 3000);
     }
   }, [notificationRes]);
@@ -77,6 +97,10 @@ const Notifications = () => {
           business_deal_id: notification.business_deal_id,
           page: 1,
           deal: notification.business_deal ?? null,
+        });
+      } else if (notification.post_id != null) {
+        navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
+          id: notification.post_id,
         });
       }
     },
@@ -117,6 +141,15 @@ const Notifications = () => {
         renderItem={renderItem}
         ListEmptyComponent={EmptyState}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.PRIMARY}
+            colors={[COLORS.PRIMARY]}
+          />
+        }
       />
     </SafeAreaView>
   );
@@ -135,6 +168,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     alignItems: 'center',
     marginTop: METRICS.s(20),
+  },
+  listContent: {
+    flexGrow: 1,
   },
   illustrationContainer: {
     width: '100%',
