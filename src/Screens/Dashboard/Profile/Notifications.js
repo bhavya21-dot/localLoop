@@ -66,7 +66,7 @@ const Notifications = () => {
     [notifications],
   );
 
-  const disabledButton = unreadIds < 1;
+  const disabledButton = unreadIds.length === 0;
 
   const handleMarkAllRead = useCallback(() => {
     if (unreadIds.length === 0) return;
@@ -102,7 +102,8 @@ const Notifications = () => {
         });
       } else if (notification.post_id != null) {
         navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
-          id: notification.post_id,
+          id: notification.post_id ?? null,
+          comment_id: notification.comment_id ?? null,
         });
       }
     },

@@ -21,7 +21,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { t } from 'i18next';
-import { CommentsSkeleton, Loader } from '../../../Components/Common';
+import {
+  CommentsSkeleton,
+  HighlightBlink,
+  Loader,
+} from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -43,7 +47,7 @@ import { useKeyboardVisible } from '../../../Components/Hooks';
 /* ----------------------------------------------------------------
 CACHE STORAGE
 -------------------------------------------------------------------*/
-
+const MAX_HIGHLIGHT_SEARCH_PAGES = 10;
 const commentsCache = new Map();
 const LIKE_SYNC_DEBOUNCE_MS = 400;
 
@@ -95,6 +99,13 @@ const Comments = ({ route, navigation }) => {
   const [hasMorePages, setHasMorePages] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const targetCommentId = route?.params?.comment_id;
+  const [highlighted, setHighlighted] = useState(null);
+  const listRef = useRef(0);
+  const handledTargetRef = useRef(null);
+  const searchPagesRef = useRef(0);
+  const highlightedTimerRef = useRef(null);
 
   const [commentText, setCommentText] = useState('');
   const [replyText, setReplyText] = useState('');
@@ -240,6 +251,57 @@ REDUX RESPONSE HANDLING
       setIsLoadingMore(false);
     }
   }, [commentRes, postId]);
+
+  useEffect(() => {
+    handledTargetRef.current = null;
+    searchPagesRef.current = 0;
+  }, [targetCommentId]);
+
+  useEffect(() => {
+    if (targetCommentId == null || isLoading) return;
+    const targetKey = String(targetCommentId);
+    if (handledTargetRef.current === targetKey) return;
+
+    const index = commentsList.findIndex(c => String(c?.id) === targetKey);
+
+    if (index >= 0) {
+      handledTargetRef.current = targetKey;
+      requestAnimationFrame(() => {
+        listRef.current?.scrollToIndex({
+          index,
+          animated: true,
+          viewPosition: 0.3,
+        });
+      });
+      setHighlighted(targetKey);
+      clearTimeout(highlightedTimerRef.current);
+      highlightedTimerRef.current = setTimeout(
+        () => setHighlighted(null),
+        3000,
+      );
+      return;
+    }
+
+    if (
+      hasMorePages &&
+      !isLoadingMore &&
+      commentsList.length > 0 &&
+      searchPagesRef.current < MAX_HIGHLIGHT_SEARCH_PAGES
+    ) {
+      searchPagesRef.current += 1;
+      fetchCommentsPage(currentPage + 1);
+    }
+  }, [
+    commentsList,
+    currentPage,
+    fetchCommentsPage,
+    hasMorePages,
+    isLoading,
+    isLoadingMore,
+    targetCommentId,
+  ]);
+
+  useEffect(() => () => clearTimeout(highlightedTimerRef.current), []);
 
   const handleLoadMore = useCallback(() => {
     if (onEndReachedCalledDuringMomentum.current) return;
@@ -530,6 +592,7 @@ NAVIGATION / RENDER ITEMS
       const replyAuthor = reply?.user_details?.full_name || 'User';
       return (
         <View key={String(reply?.id)} style={styles.replyRow}>
+          <HighlightBlink active={String(reply?.id) === highlighted} />
           <Image
             source={getAvatarSource(reply?.user_details?.profile_image)}
             resizeMode="cover"
@@ -544,7 +607,7 @@ NAVIGATION / RENDER ITEMS
         </View>
       );
     },
-    [getAvatarSource],
+    [getAvatarSource, highlighted],
   );
 
   const renderCommentItem = useCallback(
@@ -569,6 +632,7 @@ NAVIGATION / RENDER ITEMS
           onSubmitInlineReply={handleSubmitInlineReply}
           onPickReplyMedia={handlePickReplyMedia}
           isSubmittingReply={isReplyingHere && isSubmitting}
+          isHighlighted={String(item?.id) === highlighted}
         />
       );
     },
@@ -582,6 +646,7 @@ NAVIGATION / RENDER ITEMS
       handleSubmitInlineReply,
       handlePickReplyMedia,
       isSubmitting,
+      highlighted,
     ],
   );
 
@@ -618,12 +683,26 @@ NAVIGATION / RENDER ITEMS
           <CommentsSkeleton />
         ) : (
           <FlatList
+            ref={listRef}
             style={styles.commentsList}
             data={commentsList}
             keyExtractor={(item, index) => String(item?.id ?? index)}
             renderItem={renderCommentItem}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            onScrollToIndexFailed={info => {
+              listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
+                animated: true,
+              });
+              setTimeout(() => {
+                listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.3,
+                });
+              }, 300);
+            }}
             onMomentumScrollBegin={() => {
               onEndReachedCalledDuringMomentum.current = false;
             }}

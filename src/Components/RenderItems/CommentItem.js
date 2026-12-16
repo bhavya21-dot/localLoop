@@ -11,6 +11,7 @@ import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
+import { HighlightBlink } from '../Common';
 
 const CommentItem = ({
   item,
@@ -27,6 +28,7 @@ const CommentItem = ({
   onSubmitInlineReply,
   onPickReplyMedia,
   isSubmittingReply = false,
+  isHighlighted,
 }) => {
   const authorName = item?.user_details?.full_name || 'User';
   const timeLabel = formatCommentTimestamp?.(item?.created_at);
@@ -41,6 +43,7 @@ const CommentItem = ({
 
   return (
     <View style={styles.commentCard}>
+      <HighlightBlink active={isHighlighted} />
       <View style={styles.commentMainRow}>
         <Image
           source={getAvatarSource(item?.user_details?.profile_image)}
