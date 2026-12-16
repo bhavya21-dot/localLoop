@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import React from 'react';
 import { COLORS } from '../../Config/AppStyling';
 
@@ -9,5 +9,3 @@ const Loader = ({ size = 'small', color }) => {
 };
 
 export default Loader;
-
-const styles = StyleSheet.create({});

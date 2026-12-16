@@ -101,7 +101,6 @@ const Dashboard = () => {
   //console.log('Posts Data: ', postData);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
-  const [hasNotification, setHasNotification] = useState(true);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);

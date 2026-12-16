@@ -31,9 +31,10 @@ apiClient.interceptors.request.use(
     if (config.data && config.data._parts) {
       const formDataObject = Object.fromEntries(config.data._parts);
       console.log('FormData payload:', formDataObject);
-    } else if (config.data && typeof config.data === 'object') {
-      console.log('Body fields:', config.data);
     }
+    // else if (config.data && typeof config.data === 'object') {
+    //   console.log('Body fields:', config.data);
+    // }
 
     return config;
   },

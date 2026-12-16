@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Keyboard,
-  Platform,
-  StatusBar,
-  useWindowDimensions,
-} from 'react-native';
+import { Keyboard, Platform, StatusBar } from 'react-native';
 import { METRICS } from '../../Config/AppStyling';
 
 const isIOS = Platform.OS === 'ios';
