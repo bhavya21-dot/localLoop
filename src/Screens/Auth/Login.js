@@ -80,11 +80,9 @@ FOCUS RESET & REDUX RESPONSE HANDLING
   );
 
   useEffect(() => {
-    const startupApiFailed = [
-      refreshRes,
-      updateRes,
-      masterDetails,
-    ].some(result => result?.status === CONST.RESPONSES.FAILED);
+    const startupApiFailed = [refreshRes, updateRes, masterDetails].some(
+      result => result?.status === CONST.RESPONSES.FAILED,
+    );
 
     if (startupApiFailed && !hasShownStartupApiError.current) {
       hasShownStartupApiError.current = true;
@@ -322,6 +320,7 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
               ]}
               activeOpacity={0.8}
               onPress={() => navigate('Placeholder')}
+              disabled={isSubmitting.current}
             >
               <Text style={styles.guestButtonText}>
                 {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}

@@ -155,6 +155,7 @@ COUNTDOWN & REDUX RESPONSE HANDLING
       const { response, status } = resendOtpRes;
 
       if (status === CONST.RESPONSES.SUCCESS) {
+        setValue('');
         setTimer(RESEND_TIMER_SECONDS);
         setIsResendActive(false);
         if (!isChange) {

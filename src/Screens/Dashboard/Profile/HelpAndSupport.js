@@ -15,9 +15,6 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 import { t } from 'i18next';
 import { AdaptiveScrollView, TitleHeader } from '../../../Components/Common';
 
-const SUPPORT_PHONE = '+11234567890';
-const SUPPORT_EMAIL = 'support@localloop.com';
-
 const HelpAndSupport = () => {
   const canOpenLink = async (url, msg) => {
     try {
@@ -36,16 +33,22 @@ const HelpAndSupport = () => {
 
   const handleCall = () => {
     canOpenLink(
-      `tel:${SUPPORT_PHONE}`,
-      `Calling isn't available on this device. Our number is ${SUPPORT_PHONE}.`,
+      `tel:${t(i18nKeys.TEXTS.SUPPORT_PHONE)}`,
+      `Calling isn't available on this device. Our number is ${t(
+        i18nKeys.TEXTS.SUPPORT_PHONE,
+      )}.`,
     );
   };
   const handleEmail = () => {
     const subject = encodeURIComponent('Support request');
     const body = encodeURIComponent('Hi LocalLoop team,\n\n');
     canOpenLink(
-      `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`,
-      `No email app found. You can reach us at ${SUPPORT_EMAIL}.`,
+      `mailto:${t(
+        i18nKeys.TEXTS.SUPPORT_EMAIL,
+      )}?subject=${subject}&body=${body}`,
+      `No email app found. You can reach us at ${t(
+        i18nKeys.TEXTS.SUPPORT_EMAIL,
+      )}.`,
     );
   };
   return (
@@ -93,7 +96,9 @@ const HelpAndSupport = () => {
                   {t(i18nKeys.BUTTONS.CONTACT_US)}
                 </Text>
               </View>
-              <Text style={styles.cardValue}>+1 1234567890</Text>
+              <Text style={styles.cardValue}>
+                {t(i18nKeys.TEXTS.SUPPORT_PHONE)}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -113,7 +118,9 @@ const HelpAndSupport = () => {
                   {t(i18nKeys.BUTTONS.EMAIL_US)}
                 </Text>
               </View>
-              <Text style={styles.cardValue}>support@localoop.com</Text>
+              <Text style={styles.cardValue}>
+                {t(i18nKeys.TEXTS.SUPPORT_EMAIL)}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

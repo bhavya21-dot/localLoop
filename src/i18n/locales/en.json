@@ -163,7 +163,9 @@
     "dealsDisclaimer2": "Deals stay local to keep them relevant.",
     "dealsDisclaimer": "No Spam. No external links. Local deals only.",
     "dealsFlexibleDisclaimer2": "Users in other districts can see this deal too.",
-    "localSub": "Visible only to locals in your district"
+    "localSub": "Visible only to locals in your district",
+    "supportPhone": "+1 1234567890",
+    "supportEmail": "support@localoop.com"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",

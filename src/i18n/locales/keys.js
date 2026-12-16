@@ -165,6 +165,8 @@ export const i18nKeys = {
     DEALS_DISCLAIMER_2: 'texts:dealsDisclaimer2',
     DEALS_FLEX_DISCLAIMER_2: 'texts:dealsFlexibleDisclaimer2',
     LOCAL_SUB: 'texts:localSub',
+    SUPPORT_PHONE: 'texts:supportPhone',
+    SUPPORT_EMAIL: 'texts:supportEmail',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
