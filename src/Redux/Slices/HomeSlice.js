@@ -40,6 +40,12 @@ export const {
   deletePostReq,
   deletePostSuccess,
   clearDeletePostRes,
+  reportCommentFailed,
+  reportCommentReq,
+  reportCommentSuccess,
+  deleteCommentFailed,
+  deleteCommentReq,
+  deleteCommentSuccess,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import {
   Image,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Pressable,
 } from 'react-native';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
@@ -29,6 +30,7 @@ const CommentItem = ({
   onPickReplyMedia,
   isSubmittingReply = false,
   isHighlighted,
+  onLongPress,
 }) => {
   const authorName = item?.user_details?.full_name || 'User';
   const timeLabel = formatCommentTimestamp?.(item?.created_at);
@@ -41,10 +43,24 @@ const CommentItem = ({
 
   const canSend = Boolean(replyText?.trim()) && !isSubmittingReply;
 
+  const handleLongPress = useCallback(
+    e => {
+      onLongPress?.(item, {
+        x: e.nativeEvent.pageX,
+        y: e.nativeEvent.pageY,
+      });
+    },
+    [item, onLongPress],
+  );
+
   return (
     <View style={styles.commentCard}>
       <HighlightBlink active={isHighlighted} />
-      <View style={styles.commentMainRow}>
+      <Pressable
+        style={styles.commentMainRow}
+        onLongPress={handleLongPress}
+        delayLongPress={350}
+      >
         <Image
           source={getAvatarSource(item?.user_details?.profile_image)}
           resizeMode="cover"
@@ -161,7 +177,7 @@ const CommentItem = ({
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 };

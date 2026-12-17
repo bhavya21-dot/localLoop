@@ -25,6 +25,12 @@ import {
   deletePostSuccess,
   deletePostFailed,
   deletePostReq,
+  reportCommentSuccess,
+  reportCommentFailed,
+  reportCommentReq,
+  deleteCommentSuccess,
+  deleteCommentFailed,
+  deleteCommentReq,
 } from '../Slices/HomeSlice';
 
 const getPostSaga = function* getPostsWorkerSaga({ payload }) {
@@ -182,16 +188,42 @@ const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
   }
 };
 
+const reportCommentSaga = function* reportCommentWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.reportComment, payload);
+    if (response && response?.status === 200) {
+      yield put(reportCommentSuccess(response));
+    } else {
+      yield put(reportCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(reportCommentFailed({ message: error?.message }));
+  }
+};
+
+const deleteCommentSaga = function* deleteCommentWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.deleteComment, payload);
+    if (response && response?.status === 200) {
+      yield put(deleteCommentSuccess(response));
+    } else {
+      yield put(deleteCommentFailed(response));
+    }
+  } catch (error) {
+    yield put(deleteCommentFailed({ message: error?.message }));
+  }
+};
 export function* watchHomeSaga() {
   yield all([
     takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
     takeLatest(searchResultReq.type, getSearchResSaga),
-    // Switching posts cancels the older in-flight comments request
     takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),
     takeEvery(deletePostReq.type, deletePostSaga),
     takeEvery(reportPostRequest.type, reportPostSaga),
+    takeEvery(reportCommentReq.type, reportCommentSaga),
+    takeEvery(deleteCommentReq.type, deleteCommentSaga),
   ]);
 }

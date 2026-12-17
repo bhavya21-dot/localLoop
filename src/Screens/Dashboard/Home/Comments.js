@@ -17,6 +17,8 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
@@ -25,6 +27,7 @@ import {
   CommentsSkeleton,
   HighlightBlink,
   Loader,
+  CommentActionMenu,
 } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
@@ -40,6 +43,7 @@ import {
   getPostCommentReq,
   likeCommentReq,
   postCommentRequest,
+  deleteCommentReq,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
 import { useKeyboardVisible } from '../../../Components/Hooks';
@@ -83,9 +87,13 @@ const Comments = ({ route, navigation }) => {
   const keyboardVisible = useKeyboardVisible();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { commentRes, addCommentRes, likeCommentRes } = useSelector(
-    state => state.home,
-  );
+  const {
+    commentRes,
+    addCommentRes,
+    likeCommentRes,
+    deleteCommentRes,
+    reportCommentRes,
+  } = useSelector(state => state.home);
 
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -179,9 +187,105 @@ FETCH COMMENTS / PAGINATION
     dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
   }, [dispatch, postId]);
 
+  const myUserId = useSelector(state => {
+    const res = state.profile.getProfileRes;
+    const data = res?.response?.data ?? res?.response;
+    return data?.id != null ? String(data.id) : null;
+  });
+
+  const [menu, setMenu] = useState({
+    visible: false,
+    comment: null,
+    x: 0,
+    y: 0,
+  });
+
+  const isMine = useCallback(
+    comment => {
+      const authorId = comment?.user_id ?? comment?.user_details?.id; // check your field
+      return (
+        myUserId != null && authorId != null && String(authorId) === myUserId
+      );
+    },
+    [myUserId],
+  );
+
+  const openCommentMenu = useCallback((comment, point) => {
+    setMenu({ visible: true, comment, x: point.x, y: point.y });
+  }, []);
+
+  const closeCommentMenu = useCallback(() => {
+    setMenu(prev => ({ ...prev, visible: false }));
+  }, []);
+
+  // remove a comment or reply from the list and cache immediately
+  const removeCommentLocally = useCallback(
+    id => {
+      const key = String(id);
+      const next = commentsListRef.current
+        .filter(c => String(c?.id) !== key)
+        .map(c => {
+          const replies = getReplies(c);
+          if (!replies.some(r => String(r?.id) === key)) return c;
+          const filtered = replies.filter(r => String(r?.id) !== key);
+          return Array.isArray(c.replies)
+            ? { ...c, replies: filtered }
+            : { ...c, reply_comments: filtered };
+        });
+      commentsListRef.current = next;
+      setCommentsList(next);
+      setTotalCount(n => Math.max(0, n - 1));
+
+      const cached = commentsCache.get(String(postId));
+      if (cached) commentsCache.set(String(postId), { ...cached, list: next });
+    },
+    [postId],
+  );
+
+  const handleDeleteComment = useCallback(() => {
+    const comment = menu.comment;
+    closeCommentMenu();
+    if (!comment) return;
+    // wait for the menu modal to finish closing before the alert (iOS drops it otherwise)
+    setTimeout(() => {
+      Alert.alert('Delete comment?', "This can't be undone.", [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            removeCommentLocally(comment.id);
+            dispatch(deleteCommentReq({ comment_id: comment.id })); // your action
+          },
+        },
+      ]);
+    }, 350);
+  }, [closeCommentMenu, dispatch, menu.comment, removeCommentLocally]);
+
+  const handleReportComment = useCallback(() => {
+    const comment = menu.comment;
+    closeCommentMenu();
+    if (!comment) return;
+    setTimeout(() => {
+      // open your report flow here, e.g. a report modal or
+      // dispatch(reportCommentReq({ comment_id: comment.id, reason }))
+    }, 350);
+  }, [closeCommentMenu, menu.comment]);
+
   /* ----------------------------------------------------------------
 REDUX RESPONSE HANDLING
 ------------------------------------------------------------------- */
+
+  const handledDeleteRes = useRef(deleteCommentRes);
+  useEffect(() => {
+    if (!deleteCommentRes || deleteCommentRes === handledDeleteRes.current)
+      return;
+    handledDeleteRes.current = deleteCommentRes;
+    if (deleteCommentRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Unable to delete comment', 2500);
+      fetchCommentsPage(1); // put the comment back from the server's list
+    }
+  }, [deleteCommentRes, fetchCommentsPage]);
 
   useEffect(() => {
     if (!commentRes || commentRes === handledCommentRes.current) return;
@@ -591,7 +695,17 @@ NAVIGATION / RENDER ITEMS
     reply => {
       const replyAuthor = reply?.user_details?.full_name || 'User';
       return (
-        <View key={String(reply?.id)} style={styles.replyRow}>
+        <Pressable
+          key={String(reply?.id)}
+          style={styles.replyRow}
+          delayLongPress={350}
+          onLongPress={e =>
+            openCommentMenu(reply, {
+              x: e.nativeEvent.pageX,
+              y: e.nativeEvent.pageY,
+            })
+          }
+        >
           <HighlightBlink active={String(reply?.id) === highlighted} />
           <Image
             source={getAvatarSource(reply?.user_details?.profile_image)}
@@ -604,7 +718,7 @@ NAVIGATION / RENDER ITEMS
             </Text>
             <Text style={styles.replyBody}>{reply?.comment || ''}</Text>
           </View>
-        </View>
+        </Pressable>
       );
     },
     [getAvatarSource, highlighted],
@@ -633,6 +747,7 @@ NAVIGATION / RENDER ITEMS
           onPickReplyMedia={handlePickReplyMedia}
           isSubmittingReply={isReplyingHere && isSubmitting}
           isHighlighted={String(item?.id) === highlighted}
+          onLongPress={openCommentMenu}
         />
       );
     },
@@ -647,6 +762,7 @@ NAVIGATION / RENDER ITEMS
       handlePickReplyMedia,
       isSubmitting,
       highlighted,
+      openCommentMenu,
     ],
   );
 
@@ -784,6 +900,15 @@ NAVIGATION / RENDER ITEMS
           </View>
         </View>
       </View>
+      <CommentActionMenu
+        visible={menu.visible}
+        x={menu.x}
+        y={menu.y}
+        isOwner={isMine(menu.comment)}
+        onClose={closeCommentMenu}
+        onReport={handleReportComment}
+        onDelete={handleDeleteComment}
+      />
     </KeyboardAvoidingView>
   );
 };

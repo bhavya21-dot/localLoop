@@ -2138,7 +2138,7 @@ PODS:
     - React-utils (= 0.88.1)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.88.1)
-  - RNBootSplash (7.3.5):
+  - RNBootSplash (7.4.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2758,7 +2758,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 3840312f5071bb6b953b35a029c5c6dcf06b435e
   ReactCommon: b63ce798b898ed77c6cfdeb80b18080161f52ed5
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
-  RNBootSplash: 214882f8e3111723685c27a575e88b158a2c14ae
+  RNBootSplash: 7a98fd56fbfdec77a55ed35fa345b1066cc933d0
   RNDeviceInfo: 4c852998208b60dc192ae3529e5867817719ad1e
   RNFastImage: 9c5907855116adff44cff40289792251de4a42e1
   RNImageCropPicker: d720c15ca65ea60724cfc6578ad4d221f1446014
@@ -2774,4 +2774,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 063fbb2cd9a8e5cb8a3e2ef5ef9345e215b88866
 
-COCOAPODS: 1.17.0
+COCOAPODS: 1.15.2

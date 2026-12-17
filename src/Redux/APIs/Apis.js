@@ -98,6 +98,8 @@ export const API = {
   LIKE_COMMENT: '/post/likeDislikePostComment',
   REPORT_POST: '/post/reportPost',
   DELTE_POST: '/post/deletePost',
+  REPORT_COMMENT: '/post/reportComment',
+  DELETE_COMMENT: '/post/deletePostComment',
 
   // Business
   GET_ALL_BUSINESSES: '/business/getAllBusinessPages',
@@ -533,6 +535,46 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while commenting on a post: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+
+  reportComment(params) {
+    return apiClient
+      .post(API.REPORT_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while reporting a comment: ',
+          error,
+          error?.response?.data,
+          error?.code,
+        );
+        throw error;
+      });
+  },
+
+  deleteComment(params) {
+    return apiClient
+      .post(API.DELETE_COMMENT, params, {
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken}`,
+          istestdata: IS_TESTDATA,
+        },
+      })
+      .then(response => response?.data)
+      .catch(error => {
+        console.log(
+          'Error while deleting comment: ',
           error,
           error?.response?.data,
           error?.code,

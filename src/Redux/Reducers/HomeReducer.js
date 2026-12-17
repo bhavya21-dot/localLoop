@@ -175,6 +175,49 @@ REPORT A POST
   clearReportRes: state => {
     state.reportPostRes = null;
   },
+
+  /* --------------------------------------------------
+REPORT A COMMENT
+----------------------------------------------------- */
+
+  reportCommentReq: state => {
+    state.reportCommentRes = {
+      status: CONST.RESPONSES.NULL,
+      response: null,
+    };
+  },
+  reportCommentSuccess: (state, action) => {
+    state.reportCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  reportCommentFailed: (state, action) => {
+    state.reportCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  /* --------------------------------------------------
+DELETE COMMENT
+----------------------------------------------------- */
+
+  deleteCommentReq: state => {
+    state.deleteCommentRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  deleteCommentSuccess: (state, action) => {
+    state.deleteCommentRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  deleteCommentFailed: (state, action) => {
+    state.deleteCommentRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
 };
 
 export const HomeReducer = { ...homeReducer };
