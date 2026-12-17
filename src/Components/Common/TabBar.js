@@ -14,7 +14,7 @@ import {
   preparePostMediaFiles,
   ToastMessage,
 } from '../../Helpers';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
 import { useCreatePostMutation } from '../../Redux/APIs';
@@ -70,10 +70,6 @@ SCREEN STATE & REFS
   const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
 
   const transitionTimeoutRef = useRef(null);
-
-  /* ----------------------------------------------------------------
-REDUX RESPONSE HANDLING
-------------------------------------------------------------------- */
 
   useEffect(() => {
     return () => {
