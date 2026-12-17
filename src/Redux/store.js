@@ -5,13 +5,14 @@ import { persistReducer } from 'redux-persist';
 import { reduxStorage } from '../Helpers/Storage';
 import appReducer from './Slices';
 import persistStore from 'redux-persist/es/persistStore';
+import { apiSlice } from './APIs/apiSlice';
 
 const reducers = persistReducer(
   {
     key: 'root',
     storage: reduxStorage,
     timeout: null,
-    blacklist: ['common'],
+    blacklist: ['common', apiSlice.reducerPath],
   },
   appReducer,
 );
@@ -29,7 +30,7 @@ export const store = configureStore({
     getDefaultMiddleware({
       serializableCheck: false,
       immutableCheck: false,
-    }),
+    }).concat(apiSlice.middleware),
   enhancers: getDefaultEnhancers => {
     return getDefaultEnhancers().concat(enhancers);
   },

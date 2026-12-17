@@ -34,7 +34,7 @@ import {
   clearReportRes,
 } from '../../../Redux/Slices/HomeSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
-import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
+import { navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
 import {
   DestructiveModal,
@@ -43,6 +43,7 @@ import {
   ReportPostModal,
 } from '../../../Components/Modals';
 import { t } from 'i18next';
+import { useGetPostsQuery, postApi } from '../../../Redux/APIs/postAPI';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
@@ -68,21 +69,43 @@ const applyPendingLikes = (list, entries) => {
   });
 };
 
-const normalizePosts = (list, extra) =>
-  Array.isArray(list)
-    ? list.map(item => ({
-        ...item,
-        is_liked: isLikedFlag(item?.is_liked) ? 1 : 0,
-        ...extra,
-      }))
-    : [];
-
 const keyExtractor = (item, index) => String(item?.id ?? index);
 
 const Dashboard = () => {
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
+
+  const userToken = useSelector(state => state.auth?.userToken);
+  const [page, setPage] = useState(1);
+
+  const {
+    data: postData,
+    isLoading: isInitialLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useGetPostsQuery({ page: String(page) }, { skip: !userToken });
+
+  const isNetworkError = isError && error?.status === 'FETCH_ERROR';
+  const isLoadingMore = isFetching && page > 1;
+  const refreshing = isFetching && page === 1 && !isInitialLoading;
+
+  const regularPostsCount = postData?.posts?.length ?? 0;
+  const totalCount = postData?.total_count ?? 0;
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      isInitialLoading ||
+      isFetching ||
+      regularPostsCount === 0 ||
+      (totalCount > 0 && regularPostsCount >= totalCount)
+    ) {
+      return;
+    }
+    setPage(prev => prev + 1);
+  }, [isInitialLoading, isFetching, regularPostsCount, totalCount]);
 
   const masterDetails = useSelector(state => state.auth.masterDetails);
   const getProfileRes = useSelector(state => state.profile.getProfileRes);
@@ -97,14 +120,10 @@ const Dashboard = () => {
 
   const currentUserId = getProfileRes?.response?.id;
 
-  const [postData, setPostData] = useState(null);
   //console.log('Posts Data: ', postData);
-  const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
   const [reportTargetPost, setReportTargetPost] = useState(null);
   const [isReporting, setIsReporting] = useState(false);
-  const [isNetworkError, setIsNetworkError] = useState(false);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
   const [mediaPreview, setMediaPreview] = useState({
@@ -114,9 +133,6 @@ const Dashboard = () => {
   });
 
   // Page Tracking
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const listRef = useRef(null);
   const deletingPostIdRef = useRef(null);
@@ -184,15 +200,6 @@ CLEANUP
 REDUX RESPONSE HANDLING
 -------------------------------------------------------------------*/
 
-  const lastFetchRef = useRef(0);
-  useFocusEffect(
-    useCallback(() => {
-      if (Date.now() - lastFetchRef.current < 600000) return;
-      lastFetchRef.current = Date.now();
-      dispatch(getPostRequest());
-    }, [dispatch]),
-  );
-
   useEffect(() => {
     dispatch(getProfileRequest());
     dispatch(getNotificationReq());
@@ -200,87 +207,59 @@ REDUX RESPONSE HANDLING
 
   // Fetch Posts
 
+  // useEffect(() => {
+  //   if (!posts) return;
+
+  //   const { status, response } = posts;
+
+  //   if (status === CONST.RESPONSES.SUCCESS) {
+  //     const payload = response?.data ?? response;
+  //     const resPage = Number(payload?.current_page ?? 1);
+  //     const pendingLikes = likeSyncRef.current;
+  //     const incomingPosts = applyPendingLikes(
+  //       normalizePosts(payload?.posts),
+  //       pendingLikes,
+  //     );
+  //     const incomingPinned = applyPendingLikes(
+  //       normalizePosts(payload?.pinned_posts, { is_pinned: 1 }),
+  //       pendingLikes,
+  //     );
+  //     const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
+
+  //     setCurrentPage(resPage);
+  //   } else if (status === CONST.RESPONSES.FAILED) {
+  //     const networkFailed = isAxiosNetworkError(posts);
+  //     dispatch(clearPostsRes());
+  //     if (!networkFailed) {
+  //       ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
+  //     }
+  //   }
+  // }, [posts, dispatch]);
+
   useEffect(() => {
-    if (!posts) return;
-
-    const { status, response } = posts;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const payload = response?.data ?? response;
-      const resPage = Number(payload?.current_page ?? 1);
-      const pendingLikes = likeSyncRef.current;
-      const incomingPosts = applyPendingLikes(
-        normalizePosts(payload?.posts),
-        pendingLikes,
-      );
-      const incomingPinned = applyPendingLikes(
-        normalizePosts(payload?.pinned_posts, { is_pinned: 1 }),
-        pendingLikes,
-      );
-      const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
-
-      setPostData(prev => {
-        if (resPage <= 1 || !prev) {
-          return {
-            ...payload,
-            pinned_posts: incomingPinned,
-            posts: incomingPosts,
-          };
-        }
-
-        const existingIds = new Set(
-          (prev.posts ?? []).map(item => String(item?.id)),
-        );
-        const uniqueNewPosts = incomingPosts.filter(
-          item => !existingIds.has(String(item?.id)),
-        );
-
-        return {
-          ...prev,
-          ...payload,
-          pinned_posts: prev.pinned_posts ?? incomingPinned,
-          posts: [...(prev.posts ?? []), ...uniqueNewPosts],
-        };
-      });
-
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
-      setIsNetworkError(false);
-      setRefreshing(false);
-      setIsInitialLoading(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      lastFetchRef.current = 0;
-      const networkFailed = isAxiosNetworkError(posts);
-      setIsNetworkError(networkFailed);
-      setRefreshing(false);
-      setIsInitialLoading(false);
-      setIsLoadingMore(false);
-      dispatch(clearPostsRes());
-      if (!networkFailed) {
-        ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
-      }
+    if (isError && !isNetworkError) {
+      ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
     }
-  }, [posts, dispatch]);
+  }, [isError, isNetworkError]);
 
   // Like Post
 
-  const setPostLiked = useCallback((postId, liked) => {
-    setPostData(current => {
-      if (!current) return current;
-      const update = list =>
-        Array.isArray(list)
-          ? list.map(item =>
-              item.id === postId ? setItemLiked(item, liked) : item,
-            )
-          : list;
-      return {
-        ...current,
-        posts: update(current.posts),
-        pinned_posts: update(current.pinned_posts),
-      };
-    });
-  }, []);
+  const setPostLiked = useCallback(
+    (postId, liked) => {
+      dispatch(
+        postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
+          const update = list => {
+            if (!Array.isArray(list)) return;
+            const idx = list.findIndex(item => item.id === postId);
+            if (idx !== -1) list[idx] = setItemLiked(list[idx], liked);
+          };
+          update(draft?.posts);
+          update(draft?.pinned_posts);
+        }),
+      );
+    },
+    [dispatch],
+  );
 
   const pumpLikeQueue = useCallback(() => {
     if (inflightLikeRef.current) return;
@@ -372,28 +351,34 @@ REDUX RESPONSE HANDLING
     pumpLikeQueue();
   }, [dispatch, likeRes, pumpLikeQueue, setPostLiked]);
 
-  const removePostLocally = useCallback(postId => {
-    const entry = likeSyncRef.current[postId];
-    if (entry?.timer) clearTimeout(entry.timer);
-    delete likeSyncRef.current[postId];
-    likeQueueRef.current = likeQueueRef.current.filter(id => id !== postId);
+  const removePostLocally = useCallback(
+    postId => {
+      const entry = likeSyncRef.current[postId];
+      if (entry?.timer) clearTimeout(entry.timer);
+      delete likeSyncRef.current[postId];
+      likeQueueRef.current = likeQueueRef.current.filter(id => id !== postId);
 
-    const wasRegular = Boolean(
-      postDataRef.current?.posts?.some(item => item.id === postId),
-    );
-
-    setPostData(current => {
-      if (!current) return current;
-      const without = list =>
-        Array.isArray(list) ? list.filter(item => item.id !== postId) : list;
-      return {
-        ...current,
-        posts: without(current.posts),
-        pinned_posts: without(current.pinned_posts),
-      };
-    });
-    if (wasRegular) setTotalCount(count => Math.max(0, count - 1));
-  }, []);
+      dispatch(
+        postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
+          const wasRegular = Boolean(
+            draft?.posts?.some(item => item.id === postId),
+          );
+          if (Array.isArray(draft?.posts)) {
+            draft.posts = draft.posts.filter(item => item.id !== postId);
+          }
+          if (Array.isArray(draft?.pinned_posts)) {
+            draft.pinned_posts = draft.pinned_posts.filter(
+              item => item.id !== postId,
+            );
+          }
+          if (wasRegular && draft?.total_count > 0) {
+            draft.total_count -= 1;
+          }
+        }),
+      );
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!createPostRes || createPostRes === handledCreateRes.current) return;
@@ -404,7 +389,7 @@ REDUX RESPONSE HANDLING
     const created = body?.data ?? body;
 
     if (created?.id == null) {
-      dispatch(getPostRequest());
+      refetch();
       return;
     }
 
@@ -428,15 +413,13 @@ REDUX RESPONSE HANDLING
         profile_image: profile?.profile_image,
       },
     };
-
-    setPostData(prev => {
-      const base = prev ?? { pinned_posts: [], posts: [] };
-      return {
-        ...base,
-        posts: [newPost, ...(Array.isArray(base.posts) ? base.posts : [])],
-      };
-    });
-    setTotalCount(count => count + 1);
+    dispatch(
+      postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
+        if (!Array.isArray(draft?.posts)) return;
+        draft.posts.unshift(newPost);
+        draft.total_count = (draft.total_count ?? 0) + 1;
+      }),
+    );
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }, [createPostRes, dispatch, getProfileRes]);
 
@@ -491,34 +474,6 @@ REDUX RESPONSE HANDLING
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 -------------------------------------------------------------------*/
 
-  const regularPostsCount = Array.isArray(postData?.posts)
-    ? postData.posts.length
-    : 0;
-
-  const handleLoadMore = useCallback(() => {
-    if (
-      isInitialLoading ||
-      refreshing ||
-      isLoadingMore ||
-      regularPostsCount === 0 ||
-      (totalCount > 0 && regularPostsCount >= totalCount)
-    ) {
-      return;
-    }
-
-    const nextPage = currentPage + 1;
-    setIsLoadingMore(true);
-    dispatch(getPostRequest({ page: String(nextPage) }));
-  }, [
-    currentPage,
-    dispatch,
-    isInitialLoading,
-    isLoadingMore,
-    refreshing,
-    regularPostsCount,
-    totalCount,
-  ]);
-
   const handleLikePress = useCallback(
     post => {
       if (!post?.id) return;
@@ -568,11 +523,12 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   }, []);
 
   const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    setIsNetworkError(false);
-    setCurrentPage(1);
-    dispatch(getPostRequest({ page: '1' }));
-  }, [dispatch]);
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      refetch();
+    }
+  }, [page, refetch]);
 
   const refreshControl = useMemo(
     () => (

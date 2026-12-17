@@ -8,6 +8,7 @@ import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
 import homeReducer from './HomeSlice';
 import businessReducer from './BusinessSlice';
+import { apiSlice } from '../APIs/apiSlice';
 
 const combinedReducers = combineReducers({
   auth: authReducer,
@@ -15,6 +16,7 @@ const combinedReducers = combineReducers({
   common: commonReducer,
   home: homeReducer,
   business: businessReducer,
+  [apiSlice.reducerPath]: apiSlice.reducer,
 });
 
 export const resetApp = () => ({ type: 'app/reset' });

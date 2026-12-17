@@ -14,9 +14,9 @@ import {
   getPostCommentReq,
   likePostSuccess,
   likePostFailed,
-  getPostRequest,
-  getPostsFailed,
-  getPostSuccess,
+  // getPostRequest,
+  // getPostsFailed,
+  // getPostSuccess,
   postCommentRequest,
   reportPostRequest,
   likeCommentReq,
@@ -27,18 +27,18 @@ import {
   deletePostReq,
 } from '../Slices/HomeSlice';
 
-const getPostSaga = function* getPostsWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.getPosts, payload);
-    if (response && response?.data) {
-      yield put(getPostSuccess(response?.data));
-    } else {
-      yield put(getPostsFailed(response));
-    }
-  } catch (error) {
-    yield put(getPostsFailed({ message: error?.message }));
-  }
-};
+// const getPostSaga = function* getPostsWorkerSaga({ payload }) {
+//   try {
+//     const response = yield call(ApiService.getPosts, payload);
+//     if (response && response?.data) {
+//       yield put(getPostSuccess(response?.data));
+//     } else {
+//       yield put(getPostsFailed(response));
+//     }
+//   } catch (error) {
+//     yield put(getPostsFailed({ message: error?.message }));
+//   }
+// };
 
 const likePostSaga = function* likePostWorkerSaga({ payload }) {
   try {
@@ -184,7 +184,6 @@ const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
 
 export function* watchHomeSaga() {
   yield all([
-    takeEvery(getPostRequest.type, getPostSaga),
     takeEvery(likePostRequest.type, likePostSaga),
     takeLatest(searchResultReq.type, getSearchResSaga),
     // Switching posts cancels the older in-flight comments request
