@@ -220,6 +220,7 @@
     "dealDeleted": "Deal deleted",
     "postReported": "Report submitted. We’ll review this post.",
     "postReportFailed": "Couldn’t report post. Please try again.",
-    "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue."
+    "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue.",
+    "failedNotification": "Unable to fetch notifications"
   }
 }

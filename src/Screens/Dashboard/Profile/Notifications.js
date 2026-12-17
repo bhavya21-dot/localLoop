@@ -82,7 +82,7 @@ const Notifications = () => {
       setRefreshing(false);
     }
     if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Unable to fetch notifications', 3000);
+      ToastMessage.error(t(i18nKeys.TOAST.NOTIFICATION_FAILED), 3000);
     }
   }, [notificationRes]);
 
