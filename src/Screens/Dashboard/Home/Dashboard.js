@@ -22,16 +22,6 @@ import {
   getNotificationReq,
   getProfileRequest,
 } from '../../../Redux/Slices/ProfileSlice';
-import {
-  // clearLikePostRes,
-  clearDeletePostRes,
-  // clearPostsRes,
-  deletePostReq,
-  // getPostRequest,
-  // likePostRequest,
-  reportPostRequest,
-  clearReportRes,
-} from '../../../Redux/Slices/HomeSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
@@ -46,7 +36,9 @@ import {
   useGetPostsQuery,
   postApi,
   useLikeDislikePostMutation,
-} from '../../../Redux/APIs/postAPI';
+  useReportPostMutation,
+  useDeletePostMutation,
+} from '../../../Redux/APIs';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
@@ -70,8 +62,9 @@ const Dashboard = () => {
     error,
     refetch,
   } = useGetPostsQuery({ page: String(page) }, { skip: !userToken });
-
   const [likeDislikePost] = useLikeDislikePostMutation();
+  const [reportPost, { isLoading: isReporting }] = useReportPostMutation();
+  const [deletePost] = useDeletePostMutation();
 
   const isNetworkError = isError && error?.status === 'FETCH_ERROR';
   const isLoadingMore = isFetching && page > 1;
@@ -94,9 +87,6 @@ const Dashboard = () => {
 
   const masterDetails = useSelector(state => state.auth.masterDetails);
   const getProfileRes = useSelector(state => state.profile.getProfileRes);
-  const createPostRes = useSelector(state => state.profile.createPostRes);
-  const deletePostRes = useSelector(state => state.home.deletePostRes);
-  const reportPostRes = useSelector(state => state.home.reportPostRes);
 
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -106,7 +96,6 @@ const Dashboard = () => {
   //console.log('Posts Data: ', postData);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
   const [reportTargetPost, setReportTargetPost] = useState(null);
-  const [isReporting, setIsReporting] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
   const [mediaPreview, setMediaPreview] = useState({
@@ -118,8 +107,6 @@ const Dashboard = () => {
   // Page Tracking
 
   const listRef = useRef(null);
-  const deletingPostIdRef = useRef(null);
-  const handledCreateRes = useRef(createPostRes);
   const postDataRef = useRef(null);
   postDataRef.current = postData;
 
@@ -185,205 +172,11 @@ REDUX RESPONSE HANDLING
     dispatch(getNotificationReq());
   }, [dispatch]);
 
-  // Fetch Posts
-
-  // useEffect(() => {
-  //   if (!posts) return;
-
-  //   const { status, response } = posts;
-
-  //   if (status === CONST.RESPONSES.SUCCESS) {
-  //     const payload = response?.data ?? response;
-  //     const resPage = Number(payload?.current_page ?? 1);
-  //     const pendingLikes = likeSyncRef.current;
-  //     const incomingPosts = applyPendingLikes(
-  //       normalizePosts(payload?.posts),
-  //       pendingLikes,
-  //     );
-  //     const incomingPinned = applyPendingLikes(
-  //       normalizePosts(payload?.pinned_posts, { is_pinned: 1 }),
-  //       pendingLikes,
-  //     );
-  //     const resTotal = Number(payload?.total_count ?? payload?.total ?? 0);
-
-  //     setCurrentPage(resPage);
-  //   } else if (status === CONST.RESPONSES.FAILED) {
-  //     const networkFailed = isAxiosNetworkError(posts);
-  //     dispatch(clearPostsRes());
-  //     if (!networkFailed) {
-  //       ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
-  //     }
-  //   }
-  // }, [posts, dispatch]);
-
   useEffect(() => {
     if (isError && !isNetworkError) {
       ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
     }
   }, [isError, isNetworkError]);
-
-  // Like Post
-
-  // useEffect(() => {
-  //   if (!likeRes) return;
-
-  //   const { status } = likeRes;
-  //   if (
-  //     status !== CONST.RESPONSES.SUCCESS &&
-  //     status !== CONST.RESPONSES.FAILED
-  //   ) {
-  //     return;
-  //   }
-
-  //   const active = inflightLikeRef.current;
-  //   if (
-  //     !active ||
-  //     String(likeRes.response?.post_id) !== String(active.postId) ||
-  //     likeRes.response?.request_id !== active.requestId
-  //   ) {
-  //     return;
-  //   }
-
-  //   inflightLikeRef.current = null;
-  //   dispatch(clearLikePostRes());
-
-  //   const entry = likeSyncRef.current[active.postId];
-  //   if (entry) {
-  //     if (status === CONST.RESPONSES.SUCCESS) {
-  //       entry.serverLiked = active.sentLiked;
-  //       if (
-  //         entry.desiredLiked !== entry.serverLiked &&
-  //         !entry.timer &&
-  //         !likeQueueRef.current.includes(active.postId)
-  //       ) {
-  //         likeQueueRef.current.push(active.postId);
-  //       }
-  //     } else {
-  //       if (entry.timer) clearTimeout(entry.timer);
-  //       entry.timer = null;
-  //       entry.desiredLiked = entry.serverLiked;
-  //       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-  //     }
-
-  //     if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
-  //       delete likeSyncRef.current[active.postId];
-  //     }
-  //   }
-  // }, [dispatch, likeRes]);
-
-  const removePostLocally = useCallback(
-    postId => {
-      dispatch(
-        postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
-          const wasRegular = Boolean(
-            draft?.posts?.some(item => item.id === postId),
-          );
-          if (Array.isArray(draft?.posts)) {
-            draft.posts = draft.posts.filter(item => item.id !== postId);
-          }
-          if (Array.isArray(draft?.pinned_posts)) {
-            draft.pinned_posts = draft.pinned_posts.filter(
-              item => item.id !== postId,
-            );
-          }
-          if (wasRegular && draft?.total_count > 0) {
-            draft.total_count -= 1;
-          }
-        }),
-      );
-    },
-    [dispatch],
-  );
-
-  useEffect(() => {
-    if (!createPostRes || createPostRes === handledCreateRes.current) return;
-    if (createPostRes.status !== CONST.RESPONSES.SUCCESS) return;
-    handledCreateRes.current = createPostRes;
-
-    const body = createPostRes.response;
-    const created = body?.data ?? body;
-
-    if (created?.id == null) {
-      refetch();
-      return;
-    }
-
-    const alreadyThere = postDataRef.current?.posts?.some(
-      item => String(item?.id) === String(created.id),
-    );
-    if (alreadyThere) return;
-
-    const profile = getProfileRes?.response?.data ?? getProfileRes?.response;
-    const newPost = {
-      is_liked: 0,
-      total_likes: 0,
-      total_comments: 0,
-      is_pinned: 0,
-      is_active: 1,
-      ...created,
-      created_at: created.created_at ?? new Date().toISOString(),
-      user_details: created.user_details ?? {
-        id: profile?.id,
-        full_name: profile?.full_name,
-        profile_image: profile?.profile_image,
-      },
-    };
-    dispatch(
-      postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
-        if (!Array.isArray(draft?.posts)) return;
-        draft.posts.unshift(newPost);
-        draft.total_count = (draft.total_count ?? 0) + 1;
-      }),
-    );
-    listRef.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [createPostRes, dispatch, getProfileRes]);
-
-  // Delete Post
-
-  useEffect(() => {
-    if (!deletePostRes) return;
-
-    const { status, response } = deletePostRes;
-    //console.log('Response: ', response);
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const deletedId = deletingPostIdRef.current;
-      deletingPostIdRef.current = null;
-      if (deletedId != null) removePostLocally(deletedId);
-      ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
-      dispatch(clearDeletePostRes());
-    } else if (status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
-      dispatch(clearDeletePostRes());
-    }
-  }, [deletePostRes, dispatch, removePostLocally]);
-
-  // Report Post
-
-  useEffect(() => {
-    if (!reportPostRes || reportPostRes?.status === CONST.RESPONSES.NULL)
-      return;
-
-    const { status, response } = reportPostRes;
-    //console.log('Report Response: ', response, status);
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      setIsReporting(false);
-      setReportTargetPost(null);
-      dispatch(clearReportRes());
-      setTimeout(
-        () => ToastMessage.success(t(i18nKeys.TOAST.POST_REPORTED), 3000),
-        400,
-      );
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsReporting(false);
-      dispatch(clearReportRes());
-      setTimeout(
-        () => ToastMessage.error(t(i18nKeys.TOAST.POST_REPORT_FAILED), 3000),
-        400,
-      );
-    }
-  }, [dispatch, reportPostRes]);
 
   /* ----------------------------------------------------------------
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
@@ -471,13 +264,20 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     setSelectedMorePost(null);
   };
 
-  const handleDeletePost = id => {
-    if (!id) return;
-    deletingPostIdRef.current = id;
-    dispatch(deletePostReq({ post_id: id }));
-    setDeleteModalVisible(false);
-    setDeleteTargetPost(null);
-  };
+  const handleDeletePost = useCallback(
+    async id => {
+      if (!id) return;
+      setDeleteModalVisible(false);
+      setDeleteTargetPost(null);
+      try {
+        await deletePost({ post_id: id }).unwrap();
+        ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
+      } catch {
+        ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
+      }
+    },
+    [deletePost],
+  );
 
   const handleCloseReportModal = useCallback(() => {
     if (!isReporting) {
@@ -486,11 +286,20 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   }, [isReporting]);
 
   const handleSubmitReport = useCallback(
-    payload => {
-      setIsReporting(true);
-      dispatch(reportPostRequest(payload));
+    async payload => {
+      try {
+        await reportPost(payload).unwrap();
+        setReportTargetPost(null);
+        setTimeout(() => {
+          ToastMessage.success(t(i18nKeys.TOAST.POST_REPORTED), 3000);
+        }, 400);
+      } catch (error) {
+        setTimeout(() => {
+          ToastMessage.error(t(i18nKeys.TOAST.POST_DELETED), 3000);
+        }, 400);
+      }
     },
-    [dispatch],
+    [reportPost],
   );
 
   /* ----------------------------------------------------------------

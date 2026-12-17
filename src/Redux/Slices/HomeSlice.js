@@ -23,23 +23,13 @@ export const {
   likeCommentSuccess,
   likeCommentFailed,
   getPostCommentReq,
-  likePostSuccess,
-  likePostFailed,
   clearLikePostRes,
-  // getPostRequest,
-  // getPostsFailed,
-  // getPostSuccess,
   postCommentRequest,
   reportPostRequest,
   likeCommentReq,
-  likePostRequest,
   clearSearchRes,
   clearPostsRes,
   searchResultReq,
-  deletePostFailed,
-  deletePostReq,
-  deletePostSuccess,
-  clearDeletePostRes,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

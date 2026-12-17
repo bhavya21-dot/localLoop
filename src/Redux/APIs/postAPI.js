@@ -88,7 +88,97 @@ export const postApi = apiSlice.injectEndpoints({
         }
       },
     }),
+
+    reportPost: builder.mutation({
+      query: payload => ({
+        url: API.REPORT_POST,
+        method: 'POST',
+        body: payload,
+      }),
+    }),
+
+    createPost: builder.mutation({
+      query: payload => ({
+        url: API.CREATE_POST,
+        method: 'POST',
+        body: payload,
+      }),
+      async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          const created = data?.data ?? data;
+          if (created?.id === null) return;
+
+          const state = getState();
+          const profile = state?.profile?.getProfileRes?.response;
+          const newPost = {
+            is_liked: 0,
+            total_likes: 0,
+            total_comments: 0,
+            is_pinned: 0,
+            is_active: 1,
+            ...created,
+            created_at: created.created_at ?? new Date().toISOString(),
+            user_details: created.user_details ?? {
+              id: profile?.id,
+              full_name: profile?.full_name,
+              profile_image: profile?.profile_image,
+            },
+          };
+          dispatch(
+            postApi.util.updateQueryData('getPosts', { page: 1 }, draft => {
+              if (!Array.isArray(draft?.posts)) return;
+              const alreadyThere = draft.posts.some(
+                item => String(item?.id) === String(created.id),
+              );
+              if (alreadyThere) return;
+              draft.posts.unshift(newPost);
+              draft.total_count = (draft.total_count ?? 0) + 1;
+            }),
+          );
+        } catch (error) {}
+      },
+    }),
+
+    deletePost: builder.mutation({
+      query: ({ post_id }) => ({
+        url: API.DELTE_POST,
+        method: 'POST',
+        body: { post_id },
+      }),
+      async onQueryStarted({ post_id }, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          postApi.util.updateQueryData('getPosts', { page: 1 }, draft => {
+            const wasRegular = Boolean(
+              draft?.posts?.some(item => item.id === post_id),
+            );
+            if (Array.isArray(draft?.posts)) {
+              draft.posts = draft.posts.filter(item => item.id !== post_id);
+            }
+            if (Array.isArray(draft?.pinned_posts)) {
+              draft.pinned_posts = draft.pinned_posts.filter(
+                item => item.id !== post_id,
+              );
+            }
+            if (wasRegular && draft?.total_count > 0) {
+              draft.total_count -= 1;
+            }
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch (error) {
+          patchResult.undo();
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetPostsQuery, useLikeDislikePostMutation } = postApi;
+export const {
+  useGetPostsQuery,
+  useLikeDislikePostMutation,
+  useReportPostMutation,
+  useDeletePostMutation,
+  useCreatePostMutation,
+} = postApi;

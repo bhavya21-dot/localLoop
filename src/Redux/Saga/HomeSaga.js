@@ -12,67 +12,11 @@ import {
   likeCommentSuccess,
   likeCommentFailed,
   getPostCommentReq,
-  likePostSuccess,
-  likePostFailed,
-  // getPostRequest,
-  // getPostsFailed,
-  // getPostSuccess,
   postCommentRequest,
   reportPostRequest,
   likeCommentReq,
-  likePostRequest,
   searchResultReq,
-  deletePostSuccess,
-  deletePostFailed,
-  deletePostReq,
 } from '../Slices/HomeSlice';
-
-// const getPostSaga = function* getPostsWorkerSaga({ payload }) {
-//   try {
-//     const response = yield call(ApiService.getPosts, payload);
-//     if (response && response?.data) {
-//       yield put(getPostSuccess(response?.data));
-//     } else {
-//       yield put(getPostsFailed(response));
-//     }
-//   } catch (error) {
-//     yield put(getPostsFailed({ message: error?.message }));
-//   }
-// };
-
-const likePostSaga = function* likePostWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.likeDislikePosts, {
-      post_id: payload?.post_id,
-    });
-    if (response && response?.status === 200) {
-      yield put(
-        likePostSuccess({
-          ...response,
-          post_id: payload?.post_id,
-          request_id: payload?.request_id,
-        }),
-      );
-    } else {
-      yield put(
-        likePostFailed({
-          ...(response ?? {}),
-          post_id: payload?.post_id,
-          request_id: payload?.request_id,
-        }),
-      );
-    }
-  } catch (error) {
-    yield put(
-      likePostFailed({
-        post_id: payload?.post_id,
-        request_id: payload?.request_id,
-        message: error?.response?.data?.message ?? error?.message,
-        response: error?.response?.data,
-      }),
-    );
-  }
-};
 
 const getSearchResSaga = function* getSearchResWorkerSaga({ payload }) {
   try {
@@ -156,19 +100,6 @@ const likeCommentSaga = function* likeCommentWorkerSaga({ payload }) {
   }
 };
 
-const deletePostSaga = function* deletePostWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.deletePost, payload);
-    if (response && response?.status === 200) {
-      yield put(deletePostSuccess(response));
-    } else {
-      yield put(deletePostFailed(response));
-    }
-  } catch (error) {
-    yield put(deletePostFailed({ message: error?.message }));
-  }
-};
-
 const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.reportPost, payload);
@@ -184,13 +115,11 @@ const reportPostSaga = function* reportPostWorkerSaga({ payload }) {
 
 export function* watchHomeSaga() {
   yield all([
-    takeEvery(likePostRequest.type, likePostSaga),
     takeLatest(searchResultReq.type, getSearchResSaga),
     // Switching posts cancels the older in-flight comments request
     takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),
-    takeEvery(deletePostReq.type, deletePostSaga),
     takeEvery(reportPostRequest.type, reportPostSaga),
   ]);
 }

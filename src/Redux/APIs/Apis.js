@@ -98,6 +98,7 @@ export const API = {
   LIKE_COMMENT: '/post/likeDislikePostComment',
   REPORT_POST: '/post/reportPost',
   DELTE_POST: '/post/deletePost',
+  REPORT_COMMENT: '/post/reportComment',
 
   // Business
   GET_ALL_BUSINESSES: '/business/getAllBusinessPages',
@@ -399,35 +400,6 @@ export const ApiService = {
         throw error;
       });
   },
-  getPosts(data) {
-    return apiClient
-      .get(API.GET_POSTS, {
-        params: data,
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error while fetching posts: ', error);
-        throw error;
-      });
-  },
-  likeDislikePosts(params) {
-    return apiClient
-      .post(API.LIKE_DISLIKE_POSTS, params, {
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error when liking/disliking the post: ', error);
-        throw error;
-      });
-  },
   getSearchResults(data) {
     return apiClient
       .get(API.GET_SEARCH_RESULTS, {
@@ -502,9 +474,9 @@ export const ApiService = {
         throw error;
       });
   },
-  deletePost(params) {
+  reportComment(params) {
     return apiClient
-      .post(API.DELTE_POST, params, {
+      .post(API.REPORT_COMMENT, params, {
         headers: {
           Authorization: `Bearer ${GLOBAL.userToken}`,
           istestdata: IS_TESTDATA,
@@ -513,29 +485,9 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log(
-          'Error while deleting post: ',
+          'Error while reporting comment: ',
           error,
           error?.response?.data,
-          error?.code,
-        );
-        throw error;
-      });
-  },
-  reportPost(params) {
-    return apiClient
-      .post(API.REPORT_POST, params, {
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log(
-          'Error while commenting on a post: ',
-          error,
-          error?.response?.data,
-          error?.code,
         );
         throw error;
       });

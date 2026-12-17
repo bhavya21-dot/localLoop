@@ -15,12 +15,9 @@ import {
   ToastMessage,
 } from '../../Helpers';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  clearCreatePostRes,
-  createPostRequest,
-} from '../../Redux/Slices/ProfileSlice';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
+import { useCreatePostMutation } from '../../Redux/APIs';
 
 const TAB_ICONS = {
   Home: {
@@ -48,15 +45,14 @@ const MODAL_TRANSITION_MS = 150;
 const DEFAULT_DISTRICT_ID = 9;
 
 const TabBar = ({ state, navigation }) => {
-  const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 
+  const [createPost, { isLoading }] = useCreatePostMutation();
   const { masterDetails } = useSelector(state => state.auth);
   //console.log('Master Details: ', masterDetails);
   const district = useSelector(
     state => state.profile?.getProfileRes?.response?.districts?.[0],
   );
-  const { createPostRes } = useSelector(state => state?.profile);
 
   const masterData = masterDetails?.response;
   //console.log('Master Data: ', masterData);
@@ -70,7 +66,6 @@ SCREEN STATE & REFS
   const [visible, setVisible] = useState(false);
   const [quesModalVisible, setQuesModalVisible] = useState(false);
   const [postFormModalVisible, setPostFormModalVisible] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [postInputError, setPostInputError] = useState('');
   const [selectedPostTypeKey, setSelectedPostTypeKey] = useState('free_items');
 
@@ -87,39 +82,6 @@ REDUX RESPONSE HANDLING
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!createPostRes) return;
-
-    const { status } = createPostRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      setIsLoading(false);
-      setPostInputError('');
-      setPostFormModalVisible(false);
-      setQuesModalVisible(false);
-      ToastMessage.success(t(i18nKeys.TOAST.POST_UPLOADED), 5000);
-      dispatch(clearCreatePostRes());
-    } else if (status === CONST.RESPONSES.FAILED) {
-      const response = createPostRes.response;
-      const validationMessages = Array.isArray(response?.error)
-        ? response.error.map(error => error?.message).filter(Boolean)
-        : [];
-      const textInputError = validationMessages.find(message =>
-        /post.?text|description|question/i.test(message),
-      );
-
-      if (Number(response?.status) === 422 && textInputError) {
-        setPostInputError(textInputError);
-      } else {
-        ToastMessage.error(
-          response?.message ?? t(i18nKeys.ERROR.COULD_NOT_CREATE),
-          3000,
-        );
-      }
-      setIsLoading(false);
-    }
-  }, [createPostRes]);
 
   /* ----------------------------------------------------------------
 POST MODAL FLOW & SUBMISSION
@@ -165,7 +127,6 @@ POST MODAL FLOW & SUBMISSION
         }
 
         setPostInputError('');
-        setIsLoading(true);
         const mediaFiles = await preparePostMediaFiles(media, masterData);
 
         const payload = {
@@ -174,16 +135,36 @@ POST MODAL FLOW & SUBMISSION
           media_files: mediaFiles,
           district_ids: districtId ? [districtId] : [DEFAULT_DISTRICT_ID],
         };
-        dispatch(createPostRequest(payload));
+
+        const response = await createPost(payload).unwrap();
+        setPostInputError('');
+        setPostFormModalVisible(false);
+        setQuesModalVisible(false);
+        onPostCreated?.(response?.data ?? response);
+        ToastMessage.success(t(i18nKeys.TOAST.POST_UPLOADED), 5000);
+        return response;
       } catch (error) {
-        setIsLoading(false);
-        ToastMessage.error(
-          error?.message ?? t(i18nKeys.ERROR.IMAGE_UPLOAD_FAIL),
-          3000,
+        const body = error?.data ?? error;
+        const validationMessages = Array.isArray(body?.error)
+          ? body.error.map(err => err?.message).filter(Boolean)
+          : [];
+        const textInputError = validationMessages.find(message =>
+          /post.?text|description|question/i.test(message),
         );
+
+        if (Number(error?.status ?? body?.status) === 422 && textInputError) {
+          setPostInputError(textInputError);
+        } else {
+          ToastMessage.error(
+            body?.message ??
+              error?.message ??
+              t(i18nKeys.ERROR.COULD_NOT_CREATE),
+            3000,
+          );
+        }
       }
     },
-    [dispatch, districtId, masterData],
+    [createPost, districtId, masterData],
   );
 
   return (

@@ -131,27 +131,6 @@ const readNotificationSaga = function* readNotificationWorkerSaga({ payload }) {
     yield put(readNotificationFailed({ message: error?.message }));
   }
 };
-
-const createPostSaga = function* createPostWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.createPost, payload);
-    if (response?.status === 200 || response?.data) {
-      yield put(createPostSuccess(response?.data ?? response));
-    } else {
-      yield put(createPostFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      createPostFailed(
-        error?.response?.data ?? {
-          status: error?.response?.status,
-          message: error?.message,
-        },
-      ),
-    );
-  }
-};
-
 const getUserPostSaga = function* getUserPostWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.getMyPosts, payload);
@@ -181,7 +160,6 @@ export function* watchProfileSaga() {
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
     takeEvery(readNotificationReq.type, readNotificationSaga),
-    takeEvery(createPostRequest.type, createPostSaga),
     takeEvery(getUserPostReq.type, getUserPostSaga),
   ]);
 }

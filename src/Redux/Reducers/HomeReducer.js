@@ -2,52 +2,6 @@ import { CONST } from '../../Config';
 
 const homeReducer = {
   /* --------------------------------------------------
-GET POSTS FOR HOME SCREEN
------------------------------------------------------ */
-
-  // getPostRequest: state => {
-  //   state.posts = { status: CONST.RESPONSES.NULL, response: null };
-  // },
-  // getPostSuccess: (state, action) => {
-  //   state.posts = {
-  //     status: CONST.RESPONSES.SUCCESS,
-  //     response: action.payload,
-  //   };
-  // },
-  // getPostsFailed: (state, action) => {
-  //   state.posts = {
-  //     status: CONST.RESPONSES.FAILED,
-  //     response: action.payload,
-  //   };
-  // },
-  clearPostsRes: state => {
-    state.posts = null;
-  },
-
-  /* --------------------------------------------------
-LIKE/DISLIKE POSTS
------------------------------------------------------ */
-
-  likePostRequest: state => {
-    state.likeRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  likePostSuccess: (state, action) => {
-    state.likeRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  likePostFailed: (state, action) => {
-    state.likeRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearLikePostRes: state => {
-    state.likeRes = null;
-  },
-
-  /* --------------------------------------------------
   GET SEARCH RESULTS (HOME)
 ----------------------------------------------------- */
 
@@ -128,29 +82,6 @@ LIKE A COMMENT UNDER A POST
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
-  },
-
-  /* --------------------------------------------------
-DELETE A POST
------------------------------------------------------ */
-
-  deletePostReq: state => {
-    state.deletePostRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  deletePostSuccess: (state, action) => {
-    state.deletePostRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  deletePostFailed: (state, action) => {
-    state.deletePostRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearDeletePostRes: state => {
-    state.deletePostRes = null;
   },
 
   /* --------------------------------------------------

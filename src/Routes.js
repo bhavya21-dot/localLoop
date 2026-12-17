@@ -71,7 +71,7 @@ const BottomTabs = () => (
   >
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.HOME} component={Dashboard} />
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.DEALS} component={Deals} />
-    <Tab.Screen name="Add" component={Placeholder} />
+    <Tab.Screen name={CONST.SCREENS.DASHBOARD.ADD} component={Placeholder} />
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.CHAT} component={Placeholder} />
     <Tab.Screen name={CONST.SCREENS.DASHBOARD.PROFILE} component={Profile} />
   </Tab.Navigator>

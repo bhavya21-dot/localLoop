@@ -186,29 +186,6 @@ READ NOTIFICATION
   },
 
   /* --------------------------------------------------
-CREATE POST
------------------------------------------------------ */
-
-  createPostRequest: state => {
-    state.createPostRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  createPostSuccess: (state, action) => {
-    state.createPostRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  createPostFailed: (state, action) => {
-    state.createPostRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearCreatePostRes: state => {
-    state.createPostRes = null;
-  },
-
-  /* --------------------------------------------------
 FETCH USER's POSTS
 ----------------------------------------------------- */
 
