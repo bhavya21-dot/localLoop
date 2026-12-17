@@ -148,7 +148,6 @@ FETCH COMMENTS / PAGINATION
       } else {
         setIsLoadingMore(true);
       }
-
       dispatch(getPostCommentReq({ post_id: postId, page: String(pageNum) }));
     },
     [dispatch, postId],
@@ -202,7 +201,7 @@ FETCH COMMENTS / PAGINATION
 
   const isMine = useCallback(
     comment => {
-      const authorId = comment?.user_id ?? comment?.user_details?.id; // check your field
+      const authorId = comment?.user_id ?? comment?.user_details?.id;
       return (
         myUserId != null && authorId != null && String(authorId) === myUserId
       );
@@ -218,7 +217,6 @@ FETCH COMMENTS / PAGINATION
     setMenu(prev => ({ ...prev, visible: false }));
   }, []);
 
-  // remove a comment or reply from the list and cache immediately
   const removeCommentLocally = useCallback(
     id => {
       const key = String(id);
@@ -246,7 +244,7 @@ FETCH COMMENTS / PAGINATION
     const comment = menu.comment;
     closeCommentMenu();
     if (!comment) return;
-    // wait for the menu modal to finish closing before the alert (iOS drops it otherwise)
+
     setTimeout(() => {
       Alert.alert('Delete comment?', "This can't be undone.", [
         { text: 'Cancel', style: 'cancel' },
@@ -255,7 +253,7 @@ FETCH COMMENTS / PAGINATION
           style: 'destructive',
           onPress: () => {
             removeCommentLocally(comment.id);
-            dispatch(deleteCommentReq({ comment_id: comment.id })); // your action
+            dispatch(deleteCommentReq({ comment_id: comment.id }));
           },
         },
       ]);
@@ -283,7 +281,7 @@ REDUX RESPONSE HANDLING
     handledDeleteRes.current = deleteCommentRes;
     if (deleteCommentRes.status === CONST.RESPONSES.FAILED) {
       ToastMessage.error('Unable to delete comment', 2500);
-      fetchCommentsPage(1); // put the comment back from the server's list
+      fetchCommentsPage(1);
     }
   }, [deleteCommentRes, fetchCommentsPage]);
 

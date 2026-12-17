@@ -1,8 +1,6 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { goBack } from '../../../Helpers';
-import { ICONS } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';

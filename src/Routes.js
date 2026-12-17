@@ -35,9 +35,6 @@ import { TabBar } from './Components/Common';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { setToken } from './Redux/Slices/AuthSlice';
-import { enableFreeze } from 'react-native-screens';
-
-//enableFreeze(true);
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();

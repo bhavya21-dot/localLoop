@@ -253,10 +253,7 @@ POST MODAL FLOW & SUBMISSION
                   />
                 )}
                 <Text
-                  style={[
-                    styles.tabLabel,
-                    { color: isSelected ? COLORS.PRIMARY : COLORS.TEXT_MUTED },
-                  ]}
+                  style={[styles.tabLabel, isSelected && styles.selectedTab]}
                 >
                   {route.name}
                 </Text>
@@ -332,7 +329,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    //paddingVertical: METRICS.ms(4),
   },
   tabIcon: {
     width: METRICS.s(20),
@@ -343,8 +339,14 @@ const styles = StyleSheet.create({
     height: METRICS.s(24),
   },
   tabLabel: {
-    fontSize: Typography.fontSizes.fs10,
+    fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.TEXT_MUTED,
+  },
+  selectedTab: {
+    color: COLORS.TAB_TEXT,
+    fontFamily: Typography.fontFamily.Primary.Bold,
+    fontSize: Typography.fontSizes.fs11,
   },
   emptySpace: {
     flex: 1,
