@@ -13,6 +13,15 @@ const normalizePosts = (list, extra) =>
       }))
     : [];
 
+const setItemLiked = (item, liked) => {
+  if (isLikedFlag(item?.is_liked) === liked) return item;
+  return {
+    ...item,
+    is_liked: liked ? 1 : 0,
+    total_likes: Math.max(0, Number(item?.total_likes || 0) + (liked ? 1 : -1)),
+  };
+};
+
 export const postApi = apiSlice.injectEndpoints({
   endpoints: builder => ({
     getPosts: builder.query({
@@ -53,7 +62,33 @@ export const postApi = apiSlice.injectEndpoints({
       },
       providesTags: ['Posts'],
     }),
+
+    likeDislikePost: builder.mutation({
+      query: ({ post_id }) => ({
+        url: API.LIKE_DISLIKE_POSTS,
+        method: 'POST',
+        body: { post_id },
+      }),
+      async onQueryStarted({ post_id, liked }, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
+            const update = list => {
+              if (!Array.isArray(list)) return;
+              const idx = list.findIndex(item => item.id === post_id);
+              if (idx !== -1) list[idx] = setItemLiked(list[idx], liked);
+            };
+            update(draft?.posts);
+            update(draft?.pinned_posts);
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch (error) {
+          patchResult.undo();
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetPostsQuery } = postApi;
+export const { useGetPostsQuery, useLikeDislikePostMutation } = postApi;

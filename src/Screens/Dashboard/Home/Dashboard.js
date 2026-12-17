@@ -15,7 +15,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
@@ -24,12 +23,12 @@ import {
   getProfileRequest,
 } from '../../../Redux/Slices/ProfileSlice';
 import {
-  clearLikePostRes,
+  // clearLikePostRes,
   clearDeletePostRes,
-  clearPostsRes,
+  // clearPostsRes,
   deletePostReq,
-  getPostRequest,
-  likePostRequest,
+  // getPostRequest,
+  // likePostRequest,
   reportPostRequest,
   clearReportRes,
 } from '../../../Redux/Slices/HomeSlice';
@@ -43,37 +42,21 @@ import {
   ReportPostModal,
 } from '../../../Components/Modals';
 import { t } from 'i18next';
-import { useGetPostsQuery, postApi } from '../../../Redux/APIs/postAPI';
+import {
+  useGetPostsQuery,
+  postApi,
+  useLikeDislikePostMutation,
+} from '../../../Redux/APIs/postAPI';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
 
-const LIKE_SYNC_DEBOUNCE_MS = 200;
-
 const isLikedFlag = value =>
   value === true || value === 'true' || Number(value) === 1;
-
-const setItemLiked = (item, liked) => {
-  if (isLikedFlag(item?.is_liked) === liked) return item;
-  return {
-    ...item,
-    is_liked: liked ? 1 : 0,
-    total_likes: Math.max(0, Number(item?.total_likes || 0) + (liked ? 1 : -1)),
-  };
-};
-
-const applyPendingLikes = (list, entries) => {
-  if (!Array.isArray(list) || Object.keys(entries).length === 0) return list;
-  return list.map(item => {
-    const entry = entries[item?.id];
-    return entry ? setItemLiked(item, entry.desiredLiked) : item;
-  });
-};
 
 const keyExtractor = (item, index) => String(item?.id ?? index);
 
 const Dashboard = () => {
   const dispatch = useDispatch();
-  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const userToken = useSelector(state => state.auth?.userToken);
@@ -87,6 +70,8 @@ const Dashboard = () => {
     error,
     refetch,
   } = useGetPostsQuery({ page: String(page) }, { skip: !userToken });
+
+  const [likeDislikePost] = useLikeDislikePostMutation();
 
   const isNetworkError = isError && error?.status === 'FETCH_ERROR';
   const isLoadingMore = isFetching && page > 1;
@@ -110,8 +95,6 @@ const Dashboard = () => {
   const masterDetails = useSelector(state => state.auth.masterDetails);
   const getProfileRes = useSelector(state => state.profile.getProfileRes);
   const createPostRes = useSelector(state => state.profile.createPostRes);
-  const posts = useSelector(state => state.home.posts);
-  const likeRes = useSelector(state => state.home.likeRes);
   const deletePostRes = useSelector(state => state.home.deletePostRes);
   const reportPostRes = useSelector(state => state.home.reportPostRes);
 
@@ -141,8 +124,6 @@ const Dashboard = () => {
   postDataRef.current = postData;
 
   const likeSyncRef = useRef({});
-  const likeQueueRef = useRef([]);
-  const inflightLikeRef = useRef(null);
 
   /* ----------------------------------------------------------------
 DERIVED DATA
@@ -186,7 +167,6 @@ DERIVED DATA
   /* ----------------------------------------------------------------
 CLEANUP
 -------------------------------------------------------------------*/
-
   useEffect(() => {
     const likeSync = likeSyncRef.current;
     return () => {
@@ -244,120 +224,55 @@ REDUX RESPONSE HANDLING
 
   // Like Post
 
-  const setPostLiked = useCallback(
-    (postId, liked) => {
-      dispatch(
-        postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
-          const update = list => {
-            if (!Array.isArray(list)) return;
-            const idx = list.findIndex(item => item.id === postId);
-            if (idx !== -1) list[idx] = setItemLiked(list[idx], liked);
-          };
-          update(draft?.posts);
-          update(draft?.pinned_posts);
-        }),
-      );
-    },
-    [dispatch],
-  );
+  // useEffect(() => {
+  //   if (!likeRes) return;
 
-  const pumpLikeQueue = useCallback(() => {
-    if (inflightLikeRef.current) return;
+  //   const { status } = likeRes;
+  //   if (
+  //     status !== CONST.RESPONSES.SUCCESS &&
+  //     status !== CONST.RESPONSES.FAILED
+  //   ) {
+  //     return;
+  //   }
 
-    while (likeQueueRef.current.length > 0) {
-      const postId = likeQueueRef.current.shift();
-      const entry = likeSyncRef.current[postId];
-      if (!entry) continue;
+  //   const active = inflightLikeRef.current;
+  //   if (
+  //     !active ||
+  //     String(likeRes.response?.post_id) !== String(active.postId) ||
+  //     likeRes.response?.request_id !== active.requestId
+  //   ) {
+  //     return;
+  //   }
 
-      if (entry.desiredLiked === entry.serverLiked) {
-        if (!entry.timer) delete likeSyncRef.current[postId];
-        continue;
-      }
+  //   inflightLikeRef.current = null;
+  //   dispatch(clearLikePostRes());
 
-      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      inflightLikeRef.current = {
-        postId,
-        sentLiked: entry.desiredLiked,
-        requestId,
-      };
-      dispatch(likePostRequest({ post_id: postId, request_id: requestId }));
-      return;
-    }
-  }, [dispatch]);
+  //   const entry = likeSyncRef.current[active.postId];
+  //   if (entry) {
+  //     if (status === CONST.RESPONSES.SUCCESS) {
+  //       entry.serverLiked = active.sentLiked;
+  //       if (
+  //         entry.desiredLiked !== entry.serverLiked &&
+  //         !entry.timer &&
+  //         !likeQueueRef.current.includes(active.postId)
+  //       ) {
+  //         likeQueueRef.current.push(active.postId);
+  //       }
+  //     } else {
+  //       if (entry.timer) clearTimeout(entry.timer);
+  //       entry.timer = null;
+  //       entry.desiredLiked = entry.serverLiked;
+  //       ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+  //     }
 
-  const flushLike = useCallback(
-    postId => {
-      const entry = likeSyncRef.current[postId];
-      if (!entry) return;
-      entry.timer = null;
-
-      if (inflightLikeRef.current?.postId === postId) return;
-
-      if (!likeQueueRef.current.includes(postId)) {
-        likeQueueRef.current.push(postId);
-      }
-      pumpLikeQueue();
-    },
-    [pumpLikeQueue],
-  );
-
-  useEffect(() => {
-    if (!likeRes) return;
-
-    const { status } = likeRes;
-    if (
-      status !== CONST.RESPONSES.SUCCESS &&
-      status !== CONST.RESPONSES.FAILED
-    ) {
-      return;
-    }
-
-    const active = inflightLikeRef.current;
-    if (
-      !active ||
-      String(likeRes.response?.post_id) !== String(active.postId) ||
-      likeRes.response?.request_id !== active.requestId
-    ) {
-      return;
-    }
-
-    inflightLikeRef.current = null;
-    dispatch(clearLikePostRes());
-
-    const entry = likeSyncRef.current[active.postId];
-    if (entry) {
-      if (status === CONST.RESPONSES.SUCCESS) {
-        entry.serverLiked = active.sentLiked;
-        if (
-          entry.desiredLiked !== entry.serverLiked &&
-          !entry.timer &&
-          !likeQueueRef.current.includes(active.postId)
-        ) {
-          likeQueueRef.current.push(active.postId);
-        }
-      } else {
-        if (entry.timer) clearTimeout(entry.timer);
-        entry.timer = null;
-        entry.desiredLiked = entry.serverLiked;
-        setPostLiked(active.postId, entry.serverLiked);
-        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      }
-
-      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
-        delete likeSyncRef.current[active.postId];
-      }
-    }
-
-    pumpLikeQueue();
-  }, [dispatch, likeRes, pumpLikeQueue, setPostLiked]);
+  //     if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+  //       delete likeSyncRef.current[active.postId];
+  //     }
+  //   }
+  // }, [dispatch, likeRes]);
 
   const removePostLocally = useCallback(
     postId => {
-      const entry = likeSyncRef.current[postId];
-      if (entry?.timer) clearTimeout(entry.timer);
-      delete likeSyncRef.current[postId];
-      likeQueueRef.current = likeQueueRef.current.filter(id => id !== postId);
-
       dispatch(
         postApi.util.updateQueryData('getPosts', { page: '1' }, draft => {
           const wasRegular = Boolean(
@@ -426,7 +341,7 @@ REDUX RESPONSE HANDLING
   // Delete Post
 
   useEffect(() => {
-    if (!isFocused || !deletePostRes) return;
+    if (!deletePostRes) return;
 
     const { status, response } = deletePostRes;
     //console.log('Response: ', response);
@@ -441,7 +356,7 @@ REDUX RESPONSE HANDLING
       ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
       dispatch(clearDeletePostRes());
     }
-  }, [deletePostRes, dispatch, isFocused, removePostLocally]);
+  }, [deletePostRes, dispatch, removePostLocally]);
 
   // Report Post
 
@@ -473,26 +388,17 @@ REDUX RESPONSE HANDLING
   /* ----------------------------------------------------------------
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 -------------------------------------------------------------------*/
-
   const handleLikePress = useCallback(
-    post => {
+    async post => {
       if (!post?.id) return;
-      const postId = post.id;
-
-      let entry = likeSyncRef.current[postId];
-      if (!entry) {
-        const current = isLikedFlag(post.is_liked);
-        entry = { serverLiked: current, desiredLiked: current, timer: null };
-        likeSyncRef.current[postId] = entry;
+      const nextLiked = !isLikedFlag(post.is_liked);
+      try {
+        await likeDislikePost({ post_id: post.id, liked: nextLiked }).unwrap();
+      } catch {
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
       }
-
-      entry.desiredLiked = !entry.desiredLiked;
-      setPostLiked(postId, entry.desiredLiked);
-
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = setTimeout(() => flushLike(postId), LIKE_SYNC_DEBOUNCE_MS);
     },
-    [flushLike, setPostLiked],
+    [likeDislikePost],
   );
 
   const handleMediaPress = useCallback((post, mediaItem) => {
@@ -590,7 +496,6 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   /* ----------------------------------------------------------------
 NAVIGATION HANDLING
 ------------------------------------------------------------------- */
-
   const handleCommentPress = useCallback(post => {
     navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
       id: post?.id,
