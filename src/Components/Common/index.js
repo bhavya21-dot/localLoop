@@ -10,3 +10,4 @@ export { default as Loader } from './Loader';
 export { default as AdaptiveScrollView } from './AdaptiveScrollView';
 export { default as ExpandableText } from './ExpandableText';
 export { default as HighlightBlink } from './HighlightBlink';
+export { default as CommentActionMenu } from './CommentAction';

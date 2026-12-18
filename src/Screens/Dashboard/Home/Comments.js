@@ -16,15 +16,19 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { t } from 'i18next';
 import {
+  CommentActionMenu,
   CommentsSkeleton,
   HighlightBlink,
   Loader,
 } from '../../../Components/Common';
+import { ReportPostModal } from '../../../Components/Modals';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -42,6 +46,8 @@ import {
   useGetPostCommentsQuery,
   useLazyGetCommentRepliesQuery,
   useLikeCommentMutation,
+  useDeleteCommentMutation,
+  useReportCommentMutation,
 } from '../../../Redux/APIs';
 
 const MAX_HIGHLIGHT_SEARCH_PAGES = 10;
@@ -81,6 +87,10 @@ const Comments = ({ route, navigation }) => {
     { post_id: postId, page },
     { skip: !postId, refetchOnMountOrArgChange: true },
   );
+
+  const [deleteComment] = useDeleteCommentMutation();
+  const [reportComment, { isLoading: isReportingComment }] =
+    useReportCommentMutation();
 
   const commentsList = commentsData?.list ?? EMPTY_LIST;
   const totalCount = commentsData?.total_count ?? 0;
@@ -404,6 +414,147 @@ LIKE, REPLY & ADD COMMENT
     submitComment(replyText, replyingTo?.id ?? null);
   }, [replyText, replyingTo?.id, submitComment]);
 
+  const myUserId = useSelector(state => {
+    const res = state.profile.getProfileRes;
+    const data = res?.response?.data ?? res?.response;
+    return data?.id != null ? String(data.id) : null;
+  });
+
+  const reportOptions = useMemo(() => {
+    const raw =
+      masterData?.report_options ??
+      masterData?.reportOptions ??
+      masterData?.data?.report_options;
+    if (!Array.isArray(raw)) return [];
+    return raw.map((o, i) => ({
+      id: o?.id ?? o?.report_option_id ?? i + 1,
+      label: o?.title ?? o?.name ?? o?.label ?? String(o),
+    }));
+  }, [masterData]);
+
+  const [menu, setMenu] = useState({
+    visible: false,
+    comment: null,
+    x: 0,
+    y: 0,
+  });
+  const [reportTargetComment, setReportTargetComment] = useState(null);
+
+  const isMine = useCallback(
+    comment => {
+      const authorId = comment?.user_id ?? comment?.user_details?.id;
+      return (
+        myUserId != null && authorId != null && String(authorId) === myUserId
+      );
+    },
+    [myUserId],
+  );
+
+  const openCommentMenu = useCallback((comment, point) => {
+    setMenu({ visible: true, comment, x: point.x, y: point.y });
+  }, []);
+
+  const closeCommentMenu = useCallback(() => {
+    setMenu(prev => ({ ...prev, visible: false }));
+  }, []);
+
+  /* ---------- delete ---------- */
+  const confirmDelete = useCallback(
+    async comment => {
+      const parentId = comment?.parent_comment_id ?? null;
+      const key = String(parentId ?? comment.id);
+      const snapshot = repliesMapRef.current[key]; // to restore on failure
+
+      if (parentId != null) {
+        setRepliesState(prev => {
+          const entry = prev[key];
+          if (!entry) return prev;
+          return {
+            ...prev,
+            [key]: {
+              ...entry,
+              list: entry.list.filter(
+                r => String(r?.id) !== String(comment.id),
+              ),
+              total: Math.max(0, Number(entry.total || 0) - 1),
+            },
+          };
+        });
+      } else {
+        setRepliesState(prev => {
+          const { [key]: _removed, ...rest } = prev;
+          return rest;
+        });
+      }
+
+      try {
+        await deleteComment({
+          post_id: postId,
+          comment_id: comment.id,
+          parent_comment_id: parentId,
+        }).unwrap();
+        ToastMessage.success('Comment deleted', 2500);
+      } catch (error) {
+        // the cache patch is undone by the mutation; restore local replies too
+        if (snapshot) setRepliesState(prev => ({ ...prev, [key]: snapshot }));
+        ToastMessage.error('Unable to delete comment', 2500);
+        console.log('Error when deleting comment: ', error);
+      }
+    },
+    [deleteComment, postId],
+  );
+
+  const handleDeleteComment = useCallback(() => {
+    const comment = menu.comment;
+    closeCommentMenu();
+    if (!comment) return;
+    setTimeout(() => {
+      Alert.alert('Delete comment?', "This can't be undone.", [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => confirmDelete(comment),
+        },
+      ]);
+    }, 350);
+  }, [closeCommentMenu, confirmDelete, menu.comment]);
+
+  /* ---------- report ---------- */
+  const handleReportComment = useCallback(() => {
+    const comment = menu.comment;
+    closeCommentMenu();
+    if (!comment) return;
+    setTimeout(() => setReportTargetComment(comment), 350);
+  }, [closeCommentMenu, menu.comment]);
+
+  const handleCloseReportComment = useCallback(() => {
+    if (!isReportingComment) setReportTargetComment(null);
+  }, [isReportingComment]);
+
+  const handleSubmitCommentReport = useCallback(
+    async payload => {
+      if (!reportTargetComment || isReportingComment) return;
+      let ok = true;
+      try {
+        await reportComment({
+          comment_id: reportTargetComment.id,
+          report_option_id: payload?.report_option_id,
+          other_report: payload?.other_report ?? '',
+          comment_type: 1,
+        }).unwrap();
+      } catch {
+        ok = false;
+      }
+      setReportTargetComment(null);
+      setTimeout(() => {
+        if (ok) ToastMessage.success('Comment reported', 2500);
+        else ToastMessage.error('Unable to report comment', 2500);
+      }, 400);
+    },
+    [isReportingComment, reportComment, reportTargetComment],
+  );
+
   /* ----------------------------------------------------------------
 NAVIGATION / RENDER ITEMS
 ------------------------------------------------------------------- */
@@ -445,7 +596,17 @@ NAVIGATION / RENDER ITEMS
     reply => {
       const replyAuthor = reply?.user_details?.full_name || 'User';
       return (
-        <View key={String(reply?.id)} style={styles.replyRow}>
+        <Pressable
+          key={String(reply?.id)}
+          style={styles.replyRow}
+          delayLongPress={350}
+          onLongPress={e => {
+            openCommentMenu(reply, {
+              x: e.nativeEvent.pageX,
+              y: e.nativeEvent.pageY,
+            });
+          }}
+        >
           <HighlightBlink active={String(reply?.id) === highlighted} />
           <Image
             source={getAvatarSource(reply?.user_details?.profile_image)}
@@ -458,10 +619,10 @@ NAVIGATION / RENDER ITEMS
             </Text>
             <Text style={styles.replyBody}>{reply?.comment || ''}</Text>
           </View>
-        </View>
+        </Pressable>
       );
     },
-    [getAvatarSource, highlighted],
+    [getAvatarSource, highlighted, openCommentMenu],
   );
 
   const renderCommentItem = useCallback(
@@ -493,6 +654,7 @@ NAVIGATION / RENDER ITEMS
             Number(item?.total_reply_comments ?? 0),
             entry?.total ?? 0,
           )}
+          onLongPress={openCommentMenu}
           repliesExpanded={Boolean(entry?.expanded)}
           repliesLoading={Boolean(loadingParents[String(item?.id)])}
           repliesHasMore={Boolean(entry?.hasMore)}
@@ -516,6 +678,7 @@ NAVIGATION / RENDER ITEMS
       loadingParents,
       handleToggleReplies,
       handleLoadMoreReplies,
+      openCommentMenu,
     ],
   );
 
@@ -654,6 +817,23 @@ NAVIGATION / RENDER ITEMS
           </View>
         </View>
       </View>
+      <CommentActionMenu
+        visible={menu.visible}
+        x={menu.x}
+        y={menu.y}
+        isOwner={isMine(menu.comment)}
+        onClose={closeCommentMenu}
+        onReport={handleReportComment}
+        onDelete={handleDeleteComment}
+      />
+      <ReportPostModal
+        visible={Boolean(reportTargetComment)}
+        post={reportTargetComment}
+        options={reportOptions}
+        isSubmitting={isReportingComment}
+        onClose={handleCloseReportComment}
+        onSubmit={handleSubmitCommentReport}
+      />
     </KeyboardAvoidingView>
   );
 };

@@ -99,6 +99,7 @@ export const API = {
   REPORT_POST: '/post/reportPost',
   DELTE_POST: '/post/deletePost',
   REPORT_COMMENT: '/post/reportComment',
+  DELETE_COMMENT: '/post/deletePostComment',
 
   // Business
   GET_ALL_BUSINESSES: '/business/getAllBusinessPages',
