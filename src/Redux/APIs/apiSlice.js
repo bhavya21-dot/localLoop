@@ -40,7 +40,7 @@ const getStateToken = api => api.getState().auth?.userToken;
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Posts'],
+  tagTypes: ['Posts', 'Comments', 'CommentReplies'],
   keepUnusedDataFor: 600,
   endpoints: () => ({}),
 });

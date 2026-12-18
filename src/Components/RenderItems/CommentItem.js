@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import {
   Image,
   StyleSheet,
@@ -6,12 +6,13 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Pressable,
 } from 'react-native';
 import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { HighlightBlink } from '../Common';
+import { HighlightBlink, Loader } from '../Common';
 
 const CommentItem = ({
   item,
@@ -29,22 +30,55 @@ const CommentItem = ({
   onPickReplyMedia,
   isSubmittingReply = false,
   isHighlighted,
+  onLongPress,
+  replies = [],
+  totalReplies = 0,
+  repliesExpanded = false,
+  repliesLoading = false,
+  repliesHasMore = false,
+  onToggleReplies,
+  onLoadMoreReplies,
 }) => {
   const authorName = item?.user_details?.full_name || 'User';
   const timeLabel = formatCommentTimestamp?.(item?.created_at);
 
+  const hasEmbeddedReplies =
+    Array.isArray(item?.replies) || Array.isArray(item?.reply_comments);
+
   const nestedReplies = useMemo(() => {
-    if (Array.isArray(item?.replies)) return item.replies;
-    if (Array.isArray(item?.reply_comments)) return item.reply_comments;
-    return [];
-  }, [item?.replies, item?.reply_comments]);
+    if (hasEmbeddedReplies) return item.replies ?? item.reply_comments;
+    return repliesExpanded ? replies : [];
+  }, [
+    hasEmbeddedReplies,
+    item?.replies,
+    item?.reply_comments,
+    replies,
+    repliesExpanded,
+  ]);
+
+  const replyCount = Math.max(totalReplies, replies.length);
+  const showRepliesToggle = !hasEmbeddedReplies && replyCount > 0;
 
   const canSend = Boolean(replyText?.trim()) && !isSubmittingReply;
+
+  const handleLongPress = useCallback(
+    e => {
+      onLongPress?.(item, {
+        x: e.nativeEvent.pageX,
+        y: e.nativeEvent.pageY,
+      });
+    },
+    [item, onLongPress],
+  );
 
   return (
     <View style={styles.commentCard}>
       <HighlightBlink active={isHighlighted} />
-      <View style={styles.commentMainRow}>
+      <Pressable
+        style={styles.commentMainRow}
+        onLongPress={handleLongPress}
+        delayLongPress={350}
+      >
         <Image
           source={getAvatarSource(item?.user_details?.profile_image)}
           resizeMode="cover"
@@ -155,13 +189,45 @@ const CommentItem = ({
             </View>
           ) : null}
 
+          {showRepliesToggle ? (
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => onToggleReplies?.(item)}
+              disabled={repliesLoading}
+              hitSlop={styles.hitSlop}
+              style={styles.repliesToggle}
+            >
+              <View style={styles.repliesToggleLine} />
+              <Text style={styles.repliesToggleText}>
+                {repliesExpanded
+                  ? 'Hide replies'
+                  : `View ${totalReplies} ${
+                      totalReplies === 1 ? 'reply' : 'replies'
+                    }`}
+              </Text>
+              {repliesLoading ? <Loader /> : null}
+            </TouchableOpacity>
+          ) : null}
+
           {nestedReplies.length > 0 ? (
             <View style={styles.repliesContainer}>
               {nestedReplies.map(renderReplyItem)}
+              {repliesHasMore ? (
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => onLoadMoreReplies?.(item)}
+                  disabled={repliesLoading}
+                  hitSlop={styles.hitSlop}
+                >
+                  <Text style={styles.repliesToggleText}>
+                    {repliesLoading ? 'Loading…' : 'View more replies'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 };
@@ -282,6 +348,22 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.WHITE,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  repliesToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: METRICS.ms(8),
+    marginTop: METRICS.ms(10),
+  },
+  repliesToggleLine: {
+    width: METRICS.s(24),
+    height: 1,
+    backgroundColor: COLORS.BORDER,
+  },
+  repliesToggleText: {
+    fontSize: Typography.fontSizes.fs12,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_SECONDARY,
   },
   mediaPickerIcon: {
     width: '100%',

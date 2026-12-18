@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useMemo,
@@ -19,7 +18,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { t } from 'i18next';
 import {
   CommentsSkeleton,
@@ -36,226 +35,221 @@ import {
   ToastMessage,
   formatCommentTimestamp,
 } from '../../../Helpers';
-import {
-  getPostCommentReq,
-  likeCommentReq,
-  postCommentRequest,
-} from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
 import { useKeyboardVisible } from '../../../Components/Hooks';
+import {
+  useAddCommentMutation,
+  useGetPostCommentsQuery,
+  useLazyGetCommentRepliesQuery,
+  useLikeCommentMutation,
+} from '../../../Redux/APIs';
 
-/* ----------------------------------------------------------------
-CACHE STORAGE
--------------------------------------------------------------------*/
 const MAX_HIGHLIGHT_SEARCH_PAGES = 10;
-const commentsCache = new Map();
-const LIKE_SYNC_DEBOUNCE_MS = 400;
+const INSERT_NEW_REPLY_AT_START = true;
 
-const isLikedFlag = value => value === true || Number(value) === 1;
-
-const setCommentLikedState = (comment, liked) => {
-  const wasLiked = isLikedFlag(comment?.is_liked);
-  if (wasLiked === liked) return comment;
-
-  const updated = { ...comment, is_liked: liked ? 1 : 0 };
-  if (comment?.total_likes != null) {
-    updated.total_likes = Math.max(
-      0,
-      Number(comment.total_likes || 0) + (liked ? 1 : -1),
-    );
-  }
-  return updated;
+const EMPTY_LIST = [];
+const EMPTY_REPLY_ENTRY = {
+  expanded: false,
+  list: EMPTY_LIST,
+  page: 0,
+  total: 0,
+  hasMore: false,
 };
 
-const applyPendingCommentLikes = (comments, entries) => {
-  if (!Array.isArray(comments) || Object.keys(entries).length === 0) {
-    return comments;
-  }
-  return comments.map(comment => {
-    const entry = entries[comment?.id];
-    return entry ? setCommentLikedState(comment, entry.desiredLiked) : comment;
-  });
-};
+const isLikedFlag = value =>
+  value === true || value === 'true' || Number(value) === 1;
 
 const Comments = ({ route, navigation }) => {
-  const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const { commentRes, addCommentRes, likeCommentRes } = useSelector(
-    state => state.home,
-  );
-
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
 
   const postId = route?.params?.id;
-
-  const [commentsList, setCommentsList] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [hasMorePages, setHasMorePages] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-
   const targetCommentId = route?.params?.comment_id;
+
+  const [page, setPage] = useState(1);
+  const {
+    data: commentsData,
+    isFetching,
+    isLoading,
+    refetch: refetchComments,
+  } = useGetPostCommentsQuery(
+    { post_id: postId, page },
+    { skip: !postId, refetchOnMountOrArgChange: true },
+  );
+
+  const commentsList = commentsData?.list ?? EMPTY_LIST;
+  const totalCount = commentsData?.total_count ?? 0;
+  const hasMorePages = Boolean(
+    commentsData?.hasMore ?? commentsData?.hasMorePages,
+  );
+  const isLoadingMore = isFetching && page > 1;
+
+  const [repliesState, setRepliesState] = useState({});
+  const repliesMapRef = useRef(repliesState);
+  repliesMapRef.current = repliesState;
+
+  const [loadingParents, setloadingParents] = useState({});
+
+  const [triggerGetReplies] = useLazyGetCommentRepliesQuery();
+  const [addComment, { isLoading: isSubmitting }] = useAddCommentMutation();
+  const [likeComment] = useLikeCommentMutation();
+
   const [highlighted, setHighlighted] = useState(null);
-  const listRef = useRef(0);
+  const listRef = useRef(null);
   const handledTargetRef = useRef(null);
   const searchPagesRef = useRef(0);
   const highlightedTimerRef = useRef(null);
+  const onEndReachedCalledDuringMomentum = useRef(true);
 
   const [commentText, setCommentText] = useState('');
   const [replyText, setReplyText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
-  const handledAddCommentRes = useRef(addCommentRes);
-
-  const commentResRef = useRef(commentRes);
-  commentResRef.current = commentRes;
-  const handledCommentRes = useRef(commentRes);
-  const fetchedPostIdRef = useRef(null);
-  const handledLikeRes = useRef(likeCommentRes);
-  const onEndReachedCalledDuringMomentum = useRef(true);
-  const commentLikeSyncRef = useRef({});
-  const commentLikeQueueRef = useRef([]);
-  const inflightCommentLikeRef = useRef(null);
-
-  const commentsListRef = useRef(commentsList);
-  commentsListRef.current = commentsList;
 
   /* ----------------------------------------------------------------
-FETCH COMMENTS / PAGINATION
-------------------------------------------------------------------- */
-
-  const fetchCommentsPage = useCallback(
-    (pageNum = 1) => {
-      if (!postId) return;
-      if (pageNum === 1) {
-        if (commentsListRef.current.length === 0) setIsLoading(true);
-      } else {
-        setIsLoadingMore(true);
-      }
-
-      dispatch(getPostCommentReq({ post_id: postId, page: String(pageNum) }));
-    },
-    [dispatch, postId],
-  );
-
-  useLayoutEffect(() => {
-    const cached = postId != null ? commentsCache.get(String(postId)) : null;
-    const cachedList = cached?.list ?? [];
-    const cachedTotal = cached?.total ?? 0;
-    const cachedHasMore =
-      cached?.hasMore ??
-      (cachedList.length > 0 &&
-        (cachedTotal === 0 || cachedList.length < cachedTotal));
-
-    setCommentsList(cachedList);
-    setCurrentPage(cached?.page ?? 1);
-    setTotalCount(cachedTotal);
-    setHasMorePages(cachedHasMore);
-    setReplyingTo(null);
-    setReplyText('');
-    setIsLoading(cachedList.length === 0);
-    setIsLoadingMore(false);
-    onEndReachedCalledDuringMomentum.current = true;
-
-    if (!postId) {
-      fetchedPostIdRef.current = null;
-      setIsLoading(false);
-      return;
-    }
-
-    if (fetchedPostIdRef.current === postId) return;
-    fetchedPostIdRef.current = postId;
-
-    handledCommentRes.current = commentResRef.current;
-
-    dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
-  }, [dispatch, postId]);
-
-  /* ----------------------------------------------------------------
-REDUX RESPONSE HANDLING
+RESET ON POST / TARGET CHANGE
 ------------------------------------------------------------------- */
 
   useEffect(() => {
-    if (!commentRes || commentRes === handledCommentRes.current) return;
-
-    const { status, response } = commentRes;
-
-    if (status === CONST.RESPONSES.NULL) {
-      return;
-    }
-    handledCommentRes.current = commentRes;
-
-    const payload = response?.data ?? response;
-
-    if (
-      payload?.post_id != null &&
-      String(payload.post_id) !== String(postId)
-    ) {
-      return;
-    }
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
-      const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
-      const resTotal = Number(
-        payload?.total_count ?? payload?.total ?? incomingList.length,
-      );
-
-      const listWithPendingLikes = applyPendingCommentLikes(
-        incomingList,
-        commentLikeSyncRef.current,
-      );
-      let nextList = listWithPendingLikes;
-      if (resPage > 1) {
-        const existingIds = new Set(
-          commentsListRef.current
-            .filter(item => item?.id != null)
-            .map(item => String(item.id)),
-        );
-        const uniqueNewComments = listWithPendingLikes.filter(
-          item => item?.id == null || !existingIds.has(String(item.id)),
-        );
-        nextList = [...commentsListRef.current, ...uniqueNewComments];
-      }
-
-      const nextHasMore =
-        incomingList.length > 0 &&
-        (resTotal <= 0 || nextList.length < resTotal);
-
-      setCommentsList(nextList);
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
-      setHasMorePages(nextHasMore);
-
-      if (postId != null) {
-        commentsCache.set(String(postId), {
-          list: nextList,
-          page: resPage,
-          total: resTotal,
-          hasMore: nextHasMore,
-        });
-      }
-
-      setIsLoading(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsLoading(false);
-      setIsLoadingMore(false);
-    }
-  }, [commentRes, postId]);
+    setPage(1);
+    setRepliesState({});
+    setReplyingTo(null);
+    setReplyText('');
+    handledTargetRef.current = null;
+    searchPagesRef.current = 0;
+    onEndReachedCalledDuringMomentum.current = true;
+  }, [postId]);
 
   useEffect(() => {
     handledTargetRef.current = null;
     searchPagesRef.current = 0;
   }, [targetCommentId]);
+
+  useEffect(() => () => clearTimeout(highlightedTimerRef.current), []);
+
+  /* ----------------------------------------------------------------
+REPLIES (LAZY PAGINATION + TOGGLE)
+------------------------------------------------------------------- */
+
+  const fetchRepliesPage = useCallback(
+    async (parentId, pageNum = 1) => {
+      if (!postId || parentId == null) return;
+      const key = String(parentId);
+
+      setRepliesState(prev => ({
+        ...prev,
+        [key]: {
+          ...(prev[key] ?? EMPTY_REPLY_ENTRY),
+          expanded: true,
+        },
+      }));
+
+      setloadingParents(prev => ({ ...prev, [key]: true }));
+      try {
+        const data = await triggerGetReplies({
+          post_id: postId,
+          parent_comment_id: parentId,
+          page: pageNum,
+        }).unwrap();
+
+        const incoming = Array.isArray(data?.list) ? data.list : [];
+        const resPage = Number(data?.current_page ?? pageNum);
+        const total = Number(data?.total_count ?? incoming.length);
+
+        setRepliesState(prev => {
+          const current = prev[key] ?? EMPTY_REPLY_ENTRY;
+          const baseList = resPage > 1 ? current.list : EMPTY_LIST;
+          const seen = new Set(baseList.map(r => String(r?.id)));
+          const merged = [
+            ...baseList,
+            ...incoming.filter(r => !seen.has(String(r?.id))),
+          ];
+
+          return {
+            ...prev,
+            [key]: {
+              expanded: true,
+              list: merged,
+              page: resPage,
+              total,
+              hasMore: incoming.length > 0 && merged.length < total,
+            },
+          };
+        });
+      } catch (error) {
+        setRepliesState(prev => {
+          const current = prev[key] ?? EMPTY_REPLY_ENTRY;
+          return {
+            ...prev,
+            [key]: {
+              ...current,
+              expanded: current.list.length > 0,
+            },
+          };
+        });
+        console.log('Error while loading repplies: ', error);
+        ToastMessage.error('Unable to load replies', 2500);
+      } finally {
+        setloadingParents(prev => ({ ...prev, [key]: false }));
+      }
+    },
+    [postId, triggerGetReplies],
+  );
+
+  const handleToggleReplies = useCallback(
+    commentItem => {
+      const key = String(commentItem?.id);
+      const entry = repliesMapRef.current[key];
+
+      if (entry?.expanded) {
+        setRepliesState(prev => ({
+          ...prev,
+          [key]: { ...prev[key], expanded: false },
+        }));
+      } else if (entry && entry.list.length > 0) {
+        setRepliesState(prev => ({
+          ...prev,
+          [key]: { ...prev[key], expanded: true },
+        }));
+      } else {
+        fetchRepliesPage(commentItem.id, 1);
+      }
+    },
+    [fetchRepliesPage],
+  );
+
+  const handleLoadMoreReplies = useCallback(
+    commentItem => {
+      const entry = repliesMapRef.current[String(commentItem?.id)];
+      if (!entry || !entry.hasMore) return;
+      fetchRepliesPage(commentItem.id, (entry.page || 1) + 1);
+    },
+    [fetchRepliesPage],
+  );
+
+  /* ----------------------------------------------------------------
+PAGINATION & HIGHLIGHT SCROLL
+------------------------------------------------------------------- */
+
+  const handleLoadMore = useCallback(() => {
+    if (onEndReachedCalledDuringMomentum.current) return;
+    if (
+      isLoading ||
+      isLoadingMore ||
+      !hasMorePages ||
+      commentsList.length === 0 ||
+      (totalCount > 0 && commentsList.length >= totalCount)
+    ) {
+      return;
+    }
+    onEndReachedCalledDuringMomentum.current = true;
+    setPage(prev => prev + 1);
+  }, [commentsList.length, hasMorePages, isLoading, isLoadingMore, totalCount]);
 
   useEffect(() => {
     if (targetCommentId == null || isLoading) return;
@@ -289,218 +283,52 @@ REDUX RESPONSE HANDLING
       searchPagesRef.current < MAX_HIGHLIGHT_SEARCH_PAGES
     ) {
       searchPagesRef.current += 1;
-      fetchCommentsPage(currentPage + 1);
+      setPage(prev => prev + 1);
     }
-  }, [
-    commentsList,
-    currentPage,
-    fetchCommentsPage,
-    hasMorePages,
-    isLoading,
-    isLoadingMore,
-    targetCommentId,
-  ]);
-
-  useEffect(() => () => clearTimeout(highlightedTimerRef.current), []);
-
-  const handleLoadMore = useCallback(() => {
-    if (onEndReachedCalledDuringMomentum.current) return;
-    if (
-      isLoading ||
-      isLoadingMore ||
-      !hasMorePages ||
-      commentsList.length === 0 ||
-      (totalCount > 0 && commentsList.length >= totalCount)
-    ) {
-      return;
-    }
-
-    onEndReachedCalledDuringMomentum.current = true;
-    fetchCommentsPage(currentPage + 1);
-  }, [
-    commentsList.length,
-    currentPage,
-    fetchCommentsPage,
-    hasMorePages,
-    isLoading,
-    isLoadingMore,
-    totalCount,
-  ]);
+  }, [commentsList, hasMorePages, isLoading, isLoadingMore, targetCommentId]);
 
   /* ----------------------------------------------------------------
-LIKE A COMMENT
+LIKE, REPLY & ADD COMMENT
 ------------------------------------------------------------------- */
-
-  const setCommentLiked = useCallback(
-    (commentId, liked) => {
-      const nextList = commentsListRef.current.map(comment =>
-        String(comment?.id) === String(commentId)
-          ? setCommentLikedState(comment, liked)
-          : comment,
-      );
-      commentsListRef.current = nextList;
-      setCommentsList(nextList);
-
-      const cached = commentsCache.get(String(postId));
-      if (cached) {
-        commentsCache.set(String(postId), { ...cached, list: nextList });
-      }
-    },
-    [postId],
-  );
-
-  const pumpCommentLikeQueue = useCallback(() => {
-    if (inflightCommentLikeRef.current) return;
-
-    while (commentLikeQueueRef.current.length > 0) {
-      const commentId = commentLikeQueueRef.current.shift();
-      const entry = commentLikeSyncRef.current[commentId];
-      if (!entry) continue;
-
-      if (entry.desiredLiked === entry.serverLiked) {
-        if (!entry.timer) delete commentLikeSyncRef.current[commentId];
-        continue;
-      }
-
-      inflightCommentLikeRef.current = {
-        commentId,
-        sentLiked: entry.desiredLiked,
-      };
-      dispatch(likeCommentReq({ comment_id: commentId }));
-      return;
-    }
-  }, [dispatch]);
-
-  const flushCommentLike = useCallback(
-    commentId => {
-      const entry = commentLikeSyncRef.current[commentId];
-      if (!entry) return;
-      entry.timer = null;
-
-      if (inflightCommentLikeRef.current?.commentId === commentId) return;
-
-      if (!commentLikeQueueRef.current.includes(commentId)) {
-        commentLikeQueueRef.current.push(commentId);
-      }
-      pumpCommentLikeQueue();
-    },
-    [pumpCommentLikeQueue],
-  );
 
   const handleToggleLike = useCallback(
-    commentItem => {
-      const id = Number(commentItem?.id);
-      if (!id) return;
+    async commentItem => {
+      const commentId = commentItem?.id;
+      if (!commentId || !postId) return;
 
-      let entry = commentLikeSyncRef.current[id];
-      if (!entry) {
-        const current = isLikedFlag(commentItem?.is_liked);
-        entry = {
-          serverLiked: current,
-          desiredLiked: current,
-          timer: null,
-        };
-        commentLikeSyncRef.current[id] = entry;
-      }
-
-      entry.desiredLiked = !entry.desiredLiked;
-      setCommentLiked(id, entry.desiredLiked);
-
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = setTimeout(
-        () => flushCommentLike(id),
-        LIKE_SYNC_DEBOUNCE_MS,
-      );
-    },
-    [flushCommentLike, setCommentLiked],
-  );
-
-  useEffect(() => {
-    if (!likeCommentRes || likeCommentRes === handledLikeRes.current) return;
-    handledLikeRes.current = likeCommentRes;
-
-    const { status } = likeCommentRes;
-    if (
-      status !== CONST.RESPONSES.SUCCESS &&
-      status !== CONST.RESPONSES.FAILED
-    ) {
-      return;
-    }
-
-    const active = inflightCommentLikeRef.current;
-    inflightCommentLikeRef.current = null;
-    const entry = active ? commentLikeSyncRef.current[active.commentId] : null;
-
-    if (active && entry) {
-      if (status === CONST.RESPONSES.SUCCESS) {
-        entry.serverLiked = active.sentLiked;
-        if (
-          entry.desiredLiked !== entry.serverLiked &&
-          !entry.timer &&
-          !commentLikeQueueRef.current.includes(active.commentId)
-        ) {
-          commentLikeQueueRef.current.push(active.commentId);
-        }
-      } else {
-        if (entry.timer) clearTimeout(entry.timer);
-        entry.timer = null;
-        entry.desiredLiked = entry.serverLiked;
-        setCommentLiked(active.commentId, entry.serverLiked);
+      const nextLiked = !isLikedFlag(commentItem?.is_liked);
+      try {
+        await likeComment({
+          post_id: postId,
+          comment_id: commentId,
+          liked: nextLiked,
+        }).unwrap();
+      } catch {
         ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
       }
-
-      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
-        delete commentLikeSyncRef.current[active.commentId];
-      }
-    }
-
-    pumpCommentLikeQueue();
-  }, [likeCommentRes, pumpCommentLikeQueue, setCommentLiked]);
-
-  useEffect(
-    () => () => {
-      Object.values(commentLikeSyncRef.current).forEach(entry => {
-        if (entry?.timer) clearTimeout(entry.timer);
-      });
     },
-    [],
+    [likeComment, postId],
   );
-
-  /* ----------------------------------------------------------------
-REPLY & ADD A COMMENT
-------------------------------------------------------------------- */
 
   const handleReplyPress = useCallback(commentItem => {
     const fullName = commentItem?.user_details?.full_name?.trim() || 'User';
     const mention = fullName.split(/\s+/)[0] || 'User';
 
-    setReplyingTo(prev => {
-      if (prev && Number(prev.id) === Number(commentItem?.id)) {
-        setReplyText('');
-        return null;
-      }
-      setReplyText('');
-      return {
-        id: commentItem?.id,
-        name: fullName,
-        mention,
-      };
-    });
+    setReplyText('');
+    setReplyingTo(prev =>
+      prev && Number(prev.id) === Number(commentItem?.id)
+        ? null
+        : { id: commentItem?.id, name: fullName, mention },
+    );
   }, []);
 
   const handlePickReplyMedia = useCallback(() => {
     console.log('Pick media for reply');
   }, []);
 
-  const handleSubmitComment = useCallback(
-    overrideText => {
-      const sourceText =
-        typeof overrideText === 'string'
-          ? overrideText
-          : replyingTo?.id != null
-          ? replyText
-          : commentText;
-      const trimmed = sourceText.trim();
+  const submitComment = useCallback(
+    async (text, parentId = null) => {
+      const trimmed = (text ?? '').trim();
       if (!trimmed || !postId || isSubmitting) return;
 
       const payload = {
@@ -508,48 +336,73 @@ REPLY & ADD A COMMENT
         comment: trimmed,
         media_files: attachedMediaFiles,
       };
+      if (parentId != null) payload.parent_comment_id = parentId;
 
-      if (replyingTo?.id != null) {
-        payload.parent_comment_id = replyingTo.id;
+      try {
+        const response = await addComment(payload).unwrap();
+        const created = response?.data ?? response;
+
+        setAttachedMediaFiles([]);
+
+        if (parentId != null) {
+          const key = String(parentId);
+          const entry = repliesMapRef.current[key];
+
+          setReplyText('');
+          setReplyingTo(null);
+
+          if (!entry || entry.page === 0) {
+            fetchRepliesPage(parentId, 1);
+          } else if (created) {
+            const reply = {
+              ...created,
+              user_details: created?.user_details ?? created?.user,
+            };
+            setRepliesState(prev => {
+              const current = prev[key] ?? EMPTY_REPLY_ENTRY;
+              if (
+                reply?.id != null &&
+                current.list.some(r => String(r?.id) === String(reply.id))
+              ) {
+                return { ...prev, [key]: { ...current, expanded: true } };
+              }
+              return {
+                ...prev,
+                [key]: {
+                  ...current,
+                  expanded: true,
+                  list: INSERT_NEW_REPLY_AT_START
+                    ? [reply, ...current.list]
+                    : [...current.list, reply],
+                  total: Number(current.total || 0) + 1,
+                },
+              };
+            });
+          }
+        } else {
+          setCommentText('');
+          listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        }
+      } catch (err) {
+        const message =
+          err?.data?.message ?? err?.message ?? 'Unable to post comment';
+        ToastMessage.error(message, 2500);
       }
-      setCommentText('');
-      setIsSubmitting(true);
-      //Keyboard.dismiss();
-      dispatch(postCommentRequest(payload));
     },
     [
+      addComment,
       attachedMediaFiles,
-      commentText,
-      dispatch,
+      fetchRepliesPage,
       isSubmitting,
+      page,
       postId,
-      replyText,
-      replyingTo,
+      refetchComments,
     ],
   );
 
   const handleSubmitInlineReply = useCallback(() => {
-    handleSubmitComment(replyText);
-  }, [handleSubmitComment, replyText]);
-
-  useEffect(() => {
-    if (!addCommentRes || handledAddCommentRes.current === addCommentRes)
-      return;
-    handledAddCommentRes.current = addCommentRes;
-
-    const { status } = addCommentRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      setIsSubmitting(false);
-      setCommentText('');
-      setReplyText('');
-      setReplyingTo(null);
-      setAttachedMediaFiles([]);
-      fetchCommentsPage(1);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSubmitting(false);
-    }
-  }, [fetchCommentsPage, addCommentRes]);
+    submitComment(replyText, replyingTo?.id ?? null);
+  }, [replyText, replyingTo?.id, submitComment]);
 
   /* ----------------------------------------------------------------
 NAVIGATION / RENDER ITEMS
@@ -587,6 +440,7 @@ NAVIGATION / RENDER ITEMS
     },
     [avatarCache, config, mediaBaseUrl],
   );
+
   const renderReplyItem = useCallback(
     reply => {
       const replyAuthor = reply?.user_details?.full_name || 'User';
@@ -615,6 +469,7 @@ NAVIGATION / RENDER ITEMS
       const isLiked = isLikedFlag(item?.is_liked);
       const isReplyingHere =
         replyingTo?.id != null && Number(replyingTo.id) === Number(item?.id);
+      const entry = repliesState[String(item?.id)];
 
       return (
         <CommentItem
@@ -633,6 +488,16 @@ NAVIGATION / RENDER ITEMS
           onPickReplyMedia={handlePickReplyMedia}
           isSubmittingReply={isReplyingHere && isSubmitting}
           isHighlighted={String(item?.id) === highlighted}
+          replies={entry?.list ?? EMPTY_LIST}
+          totalReplies={Math.max(
+            Number(item?.total_reply_comments ?? 0),
+            entry?.total ?? 0,
+          )}
+          repliesExpanded={Boolean(entry?.expanded)}
+          repliesLoading={Boolean(loadingParents[String(item?.id)])}
+          repliesHasMore={Boolean(entry?.hasMore)}
+          onToggleReplies={handleToggleReplies}
+          onLoadMoreReplies={handleLoadMoreReplies}
         />
       );
     },
@@ -647,6 +512,10 @@ NAVIGATION / RENDER ITEMS
       handlePickReplyMedia,
       isSubmitting,
       highlighted,
+      repliesState,
+      loadingParents,
+      handleToggleReplies,
+      handleLoadMoreReplies,
     ],
   );
 
@@ -679,6 +548,7 @@ NAVIGATION / RENDER ITEMS
           </Text>
           <View style={styles.headerSideBtn} />
         </View>
+
         {isLoading ? (
           <CommentsSkeleton />
         ) : (
@@ -709,7 +579,6 @@ NAVIGATION / RENDER ITEMS
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.3}
             contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={() => <View style={styles.rowDivider} />}
             ListFooterComponent={
               isLoadingMore ? (
                 <View style={styles.footerLoader}>
@@ -729,6 +598,7 @@ NAVIGATION / RENDER ITEMS
             }
           />
         )}
+
         <View
           style={[
             styles.composerContainer,
@@ -761,7 +631,7 @@ NAVIGATION / RENDER ITEMS
             >
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => handleSubmitComment(commentText)}
+                onPress={() => submitComment(commentText)}
                 disabled={!commentText.trim() || isSubmitting}
                 style={styles.submitButton}
               >
@@ -829,14 +699,6 @@ const styles = StyleSheet.create({
   },
   commentsList: {
     flex: 1,
-  },
-  rowDivider: {
-    height: 1,
-    backgroundColor: COLORS.BORDER,
-  },
-  repliesContainer: {
-    marginTop: METRICS.ms(12),
-    gap: METRICS.ms(10),
   },
   replyRow: {
     flexDirection: 'row',
@@ -918,7 +780,6 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     flex: 1,
-    //width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

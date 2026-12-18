@@ -6,3 +6,11 @@ export {
   useLikeDislikePostMutation,
   useReportPostMutation,
 } from './postAPI';
+export {
+  useAddCommentMutation,
+  useDeleteCommentMutation,
+  useGetPostCommentsQuery,
+  useLazyGetCommentRepliesQuery,
+  useLikeCommentMutation,
+  useReportCommentMutation,
+} from './commentAPI';
