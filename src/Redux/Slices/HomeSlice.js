@@ -11,24 +11,13 @@ const HomeSlice = createSlice({
 });
 
 export const {
-  getPostCommentSuccess,
-  getPostCommentFailed,
-  postCommentSuccess,
   reportPostSuccess,
-  postCommentFailed,
   reportPostFailed,
   clearReportRes,
   searchResultSuccess,
   searchResultFailed,
-  likeCommentSuccess,
-  likeCommentFailed,
-  getPostCommentReq,
-  clearLikePostRes,
-  postCommentRequest,
   reportPostRequest,
-  likeCommentReq,
   clearSearchRes,
-  clearPostsRes,
   searchResultReq,
 } = HomeSlice.actions;
 

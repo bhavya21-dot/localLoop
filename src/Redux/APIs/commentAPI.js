@@ -107,38 +107,6 @@ export const commentApi = apiSlice.injectEndpoints({
             list.length > 0 && (total_count <= 0 || list.length < total_count),
         };
       },
-      //   serializeQueryArgs: ({ endpoint, queryArgs }) =>
-      //     `${endpoint}-${queryArgs?.post_id}-${queryArgs?.parent_comment_id}`,
-      //   merge: ({ currentCache, newPageData }) => {
-      //     if (newPageData.current_page <= 1) {
-      //       return newPageData;
-      //     }
-      //     const existingIds = new Set(
-      //       (currentCache.list ?? []).map(r => String(r?.id)),
-      //     );
-      //     const uniqueNew = (newPageData.list ?? []).filter(
-      //       r => !existingIds.has(String(r?.id)),
-      //     );
-      //     const merged = [...(currentCache.list ?? []), ...uniqueNew];
-      //     return {
-      //       ...currentCache,
-      //       ...newPageData,
-      //       list: merged,
-      //       hasMore:
-      //         (newPageData.list ?? []).length > 0 &&
-      //         (newPageData.total_count <= 0 ||
-      //           merged.length < newPageData.total_count),
-      //     };
-      //   },
-      //   forceRefetch({ currentArg, previousArg }) {
-      //     return (
-      //       currentArg?.parent_comment_id !== previousArg?.parent_comment_id ||
-      //       String(currentArg?.page) !== String(previousArg?.page)
-      //     );
-      //   },
-      //   providesTags: (result, error, { parent_comment_id }) => [
-      //     { type: 'CommentReplies', id: String(parent_comment_id) },
-      //   ],
     }),
 
     addComment: builder.mutation({
