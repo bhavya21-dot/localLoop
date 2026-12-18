@@ -47,6 +47,7 @@ import {
   reportCommentReq,
   clearDeleteCommentRes,
   clearReportCommentRes,
+  getCommentReplyReq,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
 import { ReportPostModal } from '../../../Components/Modals';
@@ -91,6 +92,17 @@ const getCommentReplies = comment => {
   return [];
 };
 
+const EMPTY_LIST = [];
+const EMPTY_REPLIES = {
+  list: EMPTY_LIST,
+  page: 0,
+  total: 0,
+  hasMore: false,
+  loading: false,
+  expanded: false,
+};
+const INSERT_NEW_REPLY_AT_START = true;
+
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
@@ -103,6 +115,7 @@ const Comments = ({ route, navigation }) => {
     likeCommentRes,
     deleteCommentRes,
     reportCommentRes,
+    repliesRes,
   } = useSelector(state => state.home);
 
   const masterData = masterDetails?.response;
@@ -117,6 +130,13 @@ const Comments = ({ route, navigation }) => {
   const [hasMorePages, setHasMorePages] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const [repliesMap, setRepliesMap] = useState({});
+  const repliesMapRef = useRef(repliesMap);
+  repliesMapRef.current = repliesMap;
+  const repliesInflightRef = useRef(null);
+  const handledRepliesRes = useRef(repliesRes);
+  const pendingSubmitRef = useRef(null);
 
   const targetCommentId = route?.params?.comment_id;
   const [highlighted, setHighlighted] = useState(null);
@@ -196,6 +216,8 @@ FETCH COMMENTS / PAGINATION
     setReplyText('');
     setIsLoading(cachedList.length === 0);
     setIsLoadingMore(false);
+    setRepliesMap({});
+    repliesInflightRef.current = null;
     onEndReachedCalledDuringMomentum.current = true;
 
     if (!postId) {
@@ -211,6 +233,243 @@ FETCH COMMENTS / PAGINATION
 
     dispatch(getPostCommentReq({ post_id: postId, page: '1' }));
   }, [dispatch, postId]);
+
+  const updateCommentsList = useCallback(
+    updater => {
+      const next = updater(commentsListRef.current);
+      commentsListRef.current = next;
+      setCommentsList(next);
+      const cached = commentsCache.get(String(postId));
+      if (cached) commentsCache.set(String(postId), { ...cached, list: next });
+    },
+    [postId],
+  );
+
+  const fetchReplies = useCallback(
+    (parentId, pageNum = 1) => {
+      if (repliesInflightRef.current !== null) return;
+      const key = String(parentId);
+      repliesInflightRef.current = key;
+      setRepliesMap(prev => ({
+        ...prev,
+        [key]: {
+          ...(prev[key] ?? EMPTY_REPLIES),
+          loading: true,
+          expanded: true,
+        },
+      }));
+      dispatch(
+        getCommentReplyReq({
+          post_id: postId,
+          parent_comment_id: parentId,
+          page: String(pageNum),
+        }),
+      );
+    },
+    [dispatch, postId],
+  );
+
+  const handleToggleReplies = useCallback(
+    commentItem => {
+      const key = String(commentItem?.id);
+      const entry = repliesMapRef.current[key];
+      if (entry?.expanded) {
+        setRepliesMap(prev => ({
+          ...prev,
+          [key]: { ...prev[key], expanded: false },
+        }));
+      } else if (entry && entry.list.length > 0) {
+        setRepliesMap(prev => ({
+          ...prev,
+          [key]: { ...prev[key], expanded: true },
+        }));
+      } else {
+        fetchReplies(commentItem.id, 1);
+      }
+    },
+    [fetchReplies],
+  );
+
+  const handleLoadMoreReplies = useCallback(
+    commentItem => {
+      const entry = repliesMapRef.current[String(commentItem?.id)];
+      if (!entry || entry.loading || !entry.hasMore) return;
+      fetchReplies(commentItem.id, entry.page + 1);
+    },
+    [fetchReplies],
+  );
+
+  useEffect(() => {
+    if (!repliesRes || repliesRes === handledRepliesRes.current) return;
+    const { status, response } = repliesRes;
+    if (status === CONST.RESPONSES.NULL) return;
+    handledRepliesRes.current = repliesRes;
+    repliesInflightRef.current = null;
+
+    const parentKey = String(response?.parent_comment_id);
+
+    if (status === CONST.RESPONSES.SUCCESS) {
+      const incoming = Array.isArray(response?.list) ? response.list : [];
+      const resPage = Number(response?.current_page ?? 1);
+      const total = Number(response?.total_count ?? incoming.length);
+      setRepliesMap(prev => {
+        const entry = prev[parentKey] ?? EMPTY_REPLIES;
+        const existing = resPage > 1 ? entry.list : EMPTY_LIST;
+        const seen = new Set(existing.map(r => String(r?.id)));
+        const merged = [
+          ...existing,
+          ...incoming.filter(r => !seen.has(String(r?.id))),
+        ];
+        return {
+          ...prev,
+          [parentKey]: {
+            list: merged,
+            page: resPage,
+            total,
+            hasMore: incoming.length > 0 && merged.length < total,
+            loading: false,
+            expanded: true,
+          },
+        };
+      });
+    } else if (status === CONST.RESPONSES.FAILED) {
+      setRepliesMap(prev => {
+        const entry = prev[parentKey] ?? EMPTY_REPLIES;
+        return {
+          ...prev,
+          [parentKey]: {
+            ...entry,
+            loading: false,
+            expanded: entry.list.length > 0,
+          },
+        };
+      });
+      console.log('Replies Error: ', response);
+      ToastMessage.error('Unable to load replies', 2500);
+    }
+  }, [repliesRes]);
+
+  const addReplyLocally = useCallback(
+    (parentId, created) => {
+      const key = String(parentId);
+      updateCommentsList(list =>
+        list.map(c =>
+          String(c?.id) === key
+            ? {
+                ...c,
+                total_reply_comments: Number(c.total_reply_comments || 0) + 1,
+              }
+            : c,
+        ),
+      );
+
+      const entry = repliesMapRef.current[key];
+      if (!entry || entry.page === 0) {
+        // older replies were never loaded: load them (the new one comes with them)
+        fetchReplies(parentId, 1);
+        return;
+      }
+      // normalise the author field to what the list items use
+      const reply = {
+        ...created,
+        user_details: created?.user_details ?? created?.user,
+      };
+      setRepliesMap(prev => {
+        const current = prev[key] ?? EMPTY_REPLIES;
+        if (current.list.some(r => String(r?.id) === String(reply.id)))
+          return prev;
+        return {
+          ...prev,
+          [key]: {
+            ...current,
+            list: INSERT_NEW_REPLY_AT_START
+              ? [reply, ...current.list]
+              : [...current.list, reply],
+            total: current.total + 1,
+            expanded: true,
+          },
+        };
+      });
+    },
+    [fetchReplies, updateCommentsList],
+  );
+
+  const removeCommentLocally = useCallback(
+    id => {
+      const key = String(id);
+
+      // a loaded reply?
+      const parentKey = Object.keys(repliesMapRef.current).find(k =>
+        repliesMapRef.current[k].list.some(r => String(r?.id) === key),
+      );
+      if (parentKey != null) {
+        setRepliesMap(prev => {
+          const entry = prev[parentKey];
+          return {
+            ...prev,
+            [parentKey]: {
+              ...entry,
+              list: entry.list.filter(r => String(r?.id) !== key),
+              total: Math.max(0, entry.total - 1),
+            },
+          };
+        });
+        updateCommentsList(list =>
+          list.map(c =>
+            String(c?.id) === parentKey
+              ? {
+                  ...c,
+                  total_reply_comments: Math.max(
+                    0,
+                    Number(c.total_reply_comments || 0) - 1,
+                  ),
+                }
+              : c,
+          ),
+        );
+        return;
+      }
+
+      // a top-level comment (drop its loaded replies too)
+      setRepliesMap(prev => {
+        if (!(key in prev)) return prev;
+        const { [key]: _removed, ...rest } = prev;
+        return rest;
+      });
+      updateCommentsList(list => list.filter(c => String(c?.id) !== key));
+      setTotalCount(n => Math.max(0, n - 1));
+    },
+    [updateCommentsList],
+  );
+
+  const submitComment = useCallback(
+    (text, parentId = null) => {
+      const trimmed = (text ?? '').trim();
+      if (!trimmed || !postId || isSubmitting) return;
+
+      const payload = {
+        post_id: postId,
+        comment: trimmed,
+        media_files: attachedMediaFiles,
+      };
+      if (parentId != null) payload.parent_comment_id = parentId;
+
+      pendingSubmitRef.current = { parentId };
+      setIsSubmitting(true);
+      dispatch(postCommentRequest(payload));
+    },
+    [attachedMediaFiles, dispatch, isSubmitting, postId],
+  );
+
+  const handleSubmitTopLevel = useCallback(
+    () => submitComment(commentText),
+    [commentText, submitComment],
+  );
+
+  const handleSubmitInlineReply = useCallback(
+    () => submitComment(replyText, replyingTo?.id ?? null),
+    [replyText, replyingTo, submitComment],
+  );
 
   const myUserId = useSelector(state => {
     const res = state.profile.getProfileRes;
@@ -242,29 +501,6 @@ FETCH COMMENTS / PAGINATION
   const closeCommentMenu = useCallback(() => {
     setMenu(prev => ({ ...prev, visible: false }));
   }, []);
-
-  const removeCommentLocally = useCallback(
-    id => {
-      const key = String(id);
-      const next = commentsListRef.current
-        .filter(c => String(c?.id) !== key)
-        .map(c => {
-          const replies = getCommentReplies(c);
-          if (!replies.some(r => String(r?.id) === key)) return c;
-          const filtered = replies.filter(r => String(r?.id) !== key);
-          return Array.isArray(c.replies)
-            ? { ...c, replies: filtered }
-            : { ...c, reply_comments: filtered };
-        });
-      commentsListRef.current = next;
-      setCommentsList(next);
-      setTotalCount(n => Math.max(0, n - 1));
-
-      const cached = commentsCache.get(String(postId));
-      if (cached) commentsCache.set(String(postId), { ...cached, list: next });
-    },
-    [postId],
-  );
 
   const handleDeleteComment = useCallback(() => {
     const comment = menu.comment;
@@ -692,28 +928,33 @@ REPLY & ADD A COMMENT
     ],
   );
 
-  const handleSubmitInlineReply = useCallback(() => {
-    handleSubmitComment(replyText);
-  }, [handleSubmitComment, replyText]);
-
   useEffect(() => {
     if (!addCommentRes || handledAddCommentRes.current === addCommentRes)
       return;
     handledAddCommentRes.current = addCommentRes;
 
-    const { status } = addCommentRes;
+    const { status, response } = addCommentRes;
+    if (status === CONST.RESPONSES.NULL) return;
+
+    const pending = pendingSubmitRef.current;
+    pendingSubmitRef.current = null;
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsSubmitting(false);
-      setCommentText('');
-      setReplyText('');
-      setReplyingTo(null);
       setAttachedMediaFiles([]);
-      fetchCommentsPage(1);
+      if (pending?.parentId != null) {
+        setReplyText('');
+        setReplyingTo(null);
+        addReplyLocally(pending.parentId, response?.data ?? response);
+      } else {
+        setCommentText('');
+        fetchCommentsPage(1);
+      }
     } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSubmitting(false);
+      setIsSubmitting(false); // keep the typed text so the user can retry
+      ToastMessage.error(response?.message || 'Unable to post comment', 2500);
     }
-  }, [fetchCommentsPage, addCommentRes]);
+  }, [addCommentRes, addReplyLocally, fetchCommentsPage]);
 
   /* ----------------------------------------------------------------
 NAVIGATION / RENDER ITEMS
@@ -786,6 +1027,7 @@ NAVIGATION / RENDER ITEMS
 
   const renderCommentItem = useCallback(
     ({ item }) => {
+      const entry = repliesMap[String(item?.id)];
       const isLiked = isLikedFlag(item?.is_liked);
       const isReplyingHere =
         replyingTo?.id != null && Number(replyingTo.id) === Number(item?.id);
@@ -808,6 +1050,13 @@ NAVIGATION / RENDER ITEMS
           isSubmittingReply={isReplyingHere && isSubmitting}
           isHighlighted={String(item?.id) === highlighted}
           onLongPress={openCommentMenu}
+          replies={entry?.list ?? EMPTY_LIST}
+          totalReplies={Number(item?.total_reply_comments ?? 0)}
+          repliesExpanded={Boolean(entry?.expanded)}
+          repliesLoading={Boolean(entry?.loading)}
+          repliesHasMore={Boolean(entry?.hasMore)}
+          onToggleReplies={handleToggleReplies}
+          onLoadMoreReplies={handleLoadMoreReplies}
         />
       );
     },
@@ -823,6 +1072,9 @@ NAVIGATION / RENDER ITEMS
       isSubmitting,
       highlighted,
       openCommentMenu,
+      repliesMap,
+      handleToggleReplies,
+      handleLoadMoreReplies,
     ],
   );
 
@@ -937,7 +1189,7 @@ NAVIGATION / RENDER ITEMS
             >
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => handleSubmitComment(commentText)}
+                onPress={handleSubmitTopLevel}
                 disabled={!commentText.trim() || isSubmitting}
                 style={styles.submitButton}
               >

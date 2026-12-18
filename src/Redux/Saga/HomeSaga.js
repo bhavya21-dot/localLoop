@@ -31,6 +31,9 @@ import {
   deleteCommentSuccess,
   deleteCommentFailed,
   deleteCommentReq,
+  getCommentReplySuccess,
+  getCommentReplyFailed,
+  getCommentReplyReq,
 } from '../Slices/HomeSlice';
 
 const getPostSaga = function* getPostsWorkerSaga({ payload }) {
@@ -149,6 +152,34 @@ const addCommentSaga = function* addCommentWorkerSaga({ payload }) {
   }
 };
 
+const getCommentReplySaga = function* getCommentReplyWorkerSaga({ payload }) {
+  try {
+    const response = yield call(ApiService.getPostComments, payload);
+    if (response && response.data) {
+      yield put(
+        getCommentReplySuccess({
+          ...response.data,
+          parent_comment_id: payload?.parent_comment_id,
+        }),
+      );
+    } else {
+      yield put(
+        getCommentReplyFailed({
+          ...(response ?? {}),
+          parent_comment_id: payload?.parent_comment_id,
+        }),
+      );
+    }
+  } catch (error) {
+    yield put(
+      getCommentReplyFailed({
+        message: error?.message,
+        parent_comment_id: payload?.parent_comment_id,
+      }),
+    );
+  }
+};
+
 const likeCommentSaga = function* likeCommentWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.likeComment, payload);
@@ -220,6 +251,7 @@ export function* watchHomeSaga() {
     takeLatest(searchResultReq.type, getSearchResSaga),
     takeLatest(getPostCommentReq.type, getPostCommentsSaga),
     takeEvery(postCommentRequest.type, addCommentSaga),
+    takeEvery(getCommentReplyReq.type, getCommentReplySaga),
     takeEvery(likeCommentReq.type, likeCommentSaga),
     takeEvery(deletePostReq.type, deletePostSaga),
     takeEvery(reportPostRequest.type, reportPostSaga),

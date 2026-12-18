@@ -111,6 +111,26 @@ ADD A COMMENT UNDER A POST
   },
 
   /* --------------------------------------------------
+GET REPLY OF A COMMENT
+----------------------------------------------------- */
+
+  getCommentReplyReq: state => {
+    state.repliesRes = { status: CONST.RESPONSES.NULL, response: null };
+  },
+  getCommentReplySuccess: (state, action) => {
+    state.repliesRes = {
+      status: CONST.RESPONSES.SUCCESS,
+      response: action.payload,
+    };
+  },
+  getCommentReplyFailed: (state, action) => {
+    state.repliesRes = {
+      status: CONST.RESPONSES.FAILED,
+      response: action.payload,
+    };
+  },
+
+  /* --------------------------------------------------
 LIKE A COMMENT UNDER A POST
 ----------------------------------------------------- */
 
