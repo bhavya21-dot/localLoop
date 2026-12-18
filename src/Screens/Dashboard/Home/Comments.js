@@ -44,8 +44,12 @@ import {
   likeCommentReq,
   postCommentRequest,
   deleteCommentReq,
+  reportCommentReq,
+  clearDeleteCommentRes,
+  clearReportCommentRes,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
+import { ReportPostModal } from '../../../Components/Modals';
 import { useKeyboardVisible } from '../../../Components/Hooks';
 
 /* ----------------------------------------------------------------
@@ -79,6 +83,12 @@ const applyPendingCommentLikes = (comments, entries) => {
     const entry = entries[comment?.id];
     return entry ? setCommentLikedState(comment, entry.desiredLiked) : comment;
   });
+};
+
+const getCommentReplies = comment => {
+  if (Array.isArray(comment?.replies)) return comment.replies;
+  if (Array.isArray(comment?.reply_comments)) return comment.reply_comments;
+  return [];
 };
 
 const Comments = ({ route, navigation }) => {
@@ -122,6 +132,22 @@ const Comments = ({ route, navigation }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
   const handledAddCommentRes = useRef(addCommentRes);
+  const [reportTargetComment, setReportTargetComment] = useState(null);
+  const [isReportingComment, setIsReportingComment] = useState(false);
+
+  const reportOptions = useMemo(() => {
+    const rawOptions =
+      masterData?.report_options ??
+      masterData?.reportOptions ??
+      masterData?.data?.report_options;
+    if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+      return rawOptions.map((option, index) => ({
+        id: option?.id ?? option?.report_option_id ?? index + 1,
+        label: option?.title ?? option?.name ?? option?.label ?? String(option),
+      }));
+    }
+    return [];
+  }, [masterData]);
 
   const commentResRef = useRef(commentRes);
   commentResRef.current = commentRes;
@@ -223,7 +249,7 @@ FETCH COMMENTS / PAGINATION
       const next = commentsListRef.current
         .filter(c => String(c?.id) !== key)
         .map(c => {
-          const replies = getReplies(c);
+          const replies = getCommentReplies(c);
           if (!replies.some(r => String(r?.id) === key)) return c;
           const filtered = replies.filter(r => String(r?.id) !== key);
           return Array.isArray(c.replies)
@@ -265,10 +291,22 @@ FETCH COMMENTS / PAGINATION
     closeCommentMenu();
     if (!comment) return;
     setTimeout(() => {
-      // open your report flow here, e.g. a report modal or
-      // dispatch(reportCommentReq({ comment_id: comment.id, reason }))
+      setReportTargetComment(comment);
     }, 350);
   }, [closeCommentMenu, menu.comment]);
+
+  const handleCloseReportComment = useCallback(() => {
+    if (!isReportingComment) setReportTargetComment(null);
+  }, [isReportingComment]);
+
+  const handleSubmitCommentReport = useCallback(
+    payload => {
+      if (isReportingComment) return;
+      setIsReportingComment(true);
+      dispatch(reportCommentReq(payload));
+    },
+    [dispatch, isReportingComment],
+  );
 
   /* ----------------------------------------------------------------
 REDUX RESPONSE HANDLING
@@ -279,11 +317,35 @@ REDUX RESPONSE HANDLING
     if (!deleteCommentRes || deleteCommentRes === handledDeleteRes.current)
       return;
     handledDeleteRes.current = deleteCommentRes;
-    if (deleteCommentRes.status === CONST.RESPONSES.FAILED) {
+    if (deleteCommentRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success('Comment deleted', 2500);
+    } else if (deleteCommentRes.status === CONST.RESPONSES.FAILED) {
       ToastMessage.error('Unable to delete comment', 2500);
       fetchCommentsPage(1);
     }
-  }, [deleteCommentRes, fetchCommentsPage]);
+    dispatch(clearDeleteCommentRes());
+  }, [deleteCommentRes, dispatch, fetchCommentsPage]);
+
+  const handledReportCommentRes = useRef(reportCommentRes);
+  useEffect(() => {
+    if (
+      !reportCommentRes ||
+      reportCommentRes === handledReportCommentRes.current
+    ) {
+      return;
+    }
+    handledReportCommentRes.current = reportCommentRes;
+
+    if (reportCommentRes.status === CONST.RESPONSES.SUCCESS) {
+      ToastMessage.success('Comment reported', 2500);
+      setReportTargetComment(null);
+      setIsReportingComment(false);
+    } else if (reportCommentRes.status === CONST.RESPONSES.FAILED) {
+      ToastMessage.error('Unable to report comment', 2500);
+      setIsReportingComment(false);
+    }
+    dispatch(clearReportCommentRes());
+  }, [dispatch, reportCommentRes]);
 
   useEffect(() => {
     if (!commentRes || commentRes === handledCommentRes.current) return;
@@ -665,7 +727,7 @@ NAVIGATION / RENDER ITEMS
     }
   }, [navigation]);
 
-  const avatarCache = useMemo(() => new Map(), [mediaBaseUrl, config]);
+  const avatarCache = useMemo(() => new Map(), []);
 
   const getAvatarSource = useCallback(
     profileImg => {
@@ -719,7 +781,7 @@ NAVIGATION / RENDER ITEMS
         </Pressable>
       );
     },
-    [getAvatarSource, highlighted],
+    [getAvatarSource, highlighted, openCommentMenu],
   );
 
   const renderCommentItem = useCallback(
@@ -906,6 +968,14 @@ NAVIGATION / RENDER ITEMS
         onClose={closeCommentMenu}
         onReport={handleReportComment}
         onDelete={handleDeleteComment}
+      />
+      <ReportPostModal
+        visible={Boolean(reportTargetComment)}
+        comment={reportTargetComment}
+        options={reportOptions}
+        isSubmitting={isReportingComment}
+        onClose={handleCloseReportComment}
+        onSubmit={handleSubmitCommentReport}
       />
     </KeyboardAvoidingView>
   );

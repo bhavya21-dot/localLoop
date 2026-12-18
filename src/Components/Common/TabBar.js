@@ -236,8 +236,6 @@ POST MODAL FLOW & SUBMISSION
             return (
               <TouchableOpacity
                 key={route.key}
-                accessibilityRole="button"
-                accessibilityState={isSelected ? { selected: true } : {}}
                 onPress={onPress}
                 style={styles.tabButton}
                 activeOpacity={0.8}
@@ -248,7 +246,8 @@ POST MODAL FLOW & SUBMISSION
                     resizeMode="contain"
                     style={[
                       styles.tabIcon,
-                      route.name === 'Chat' && styles.selectedChatIcon,
+                      route.name === CONST.SCREENS.DASHBOARD.CHAT &&
+                        styles.selectedChatIcon,
                     ]}
                   />
                 )}

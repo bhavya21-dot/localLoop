@@ -85,8 +85,6 @@ const CalendarDayItem = React.memo(
         activeOpacity={0.75}
         disabled={isDisabled}
         onPress={() => onPress(date.dateString)}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isSelected, disabled: isDisabled }}
         style={styles.dayCell}
       >
         <View

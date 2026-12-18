@@ -43,9 +43,11 @@ export const {
   reportCommentFailed,
   reportCommentReq,
   reportCommentSuccess,
+  clearReportCommentRes,
   deleteCommentFailed,
   deleteCommentReq,
   deleteCommentSuccess,
+  clearDeleteCommentRes,
 } = HomeSlice.actions;
 
 const homeReducer = HomeSlice.reducer;

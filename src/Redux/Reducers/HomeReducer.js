@@ -198,6 +198,9 @@ REPORT A COMMENT
       response: action.payload,
     };
   },
+  clearReportCommentRes: state => {
+    state.reportCommentRes = null;
+  },
 
   /* --------------------------------------------------
 DELETE COMMENT
@@ -217,6 +220,9 @@ DELETE COMMENT
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
+  },
+  clearDeleteCommentRes: state => {
+    state.deleteCommentRes = null;
   },
 };
 

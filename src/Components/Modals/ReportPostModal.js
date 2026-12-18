@@ -32,6 +32,7 @@ const ReportPostModal = ({
   visible,
   post,
   deal,
+  comment,
   options = DEFAULT_REPORT_OPTIONS,
   isSubmitting = false,
   onClose,
@@ -95,7 +96,22 @@ const ReportPostModal = ({
   const handleConfirm = () => {
     const dealId = deal?.id ?? deal?.business_deal_id ?? deal?.deal_id;
     const postId = post?.id;
-    if ((!postId && dealId == null) || isSubmitting) return;
+    const commentId = comment?.id ?? comment?.comment_id;
+    if ((!postId && dealId == null && commentId == null) || isSubmitting) {
+      return;
+    }
+
+    if (commentId != null) {
+      onSubmit?.({
+        comment_id: Number.isNaN(Number(commentId))
+          ? commentId
+          : Number(commentId),
+        report_option_id: Number(selectedOptionId),
+        other_report: otherReport.trim(),
+        comment_type: 1,
+      });
+      return;
+    }
 
     if (dealId != null) {
       onSubmit?.({
@@ -152,7 +168,7 @@ const ReportPostModal = ({
         >
           <View style={styles.reportHeader}>
             <Text style={styles.reportTitle}>
-              {t(i18nKeys.HEADERS.REPORT_POST)}
+              {comment ? 'Report Comment' : t(i18nKeys.HEADERS.REPORT_POST)}
             </Text>
             <TouchableOpacity
               activeOpacity={0.75}

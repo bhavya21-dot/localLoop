@@ -111,7 +111,6 @@ const ExpandableText = ({
         <View
           pointerEvents="none"
           style={styles.measureWrap}
-          accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
           <Text style={style} onTextLayout={handleMeasureLayout}>
