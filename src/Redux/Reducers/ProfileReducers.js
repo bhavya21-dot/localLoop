@@ -144,6 +144,18 @@ UPDATE NOTIFICATION SETTINGS
       status: CONST.RESPONSES.SUCCESS,
       response: action.payload,
     };
+    if (action.payload?.desired_is_notifications_on != null) {
+      const profileResponse = state.getProfileRes?.response;
+      if (profileResponse) {
+        if (profileResponse?.data) {
+          profileResponse.data.is_notifications_on =
+            action.payload.desired_is_notifications_on;
+        } else {
+          profileResponse.is_notifications_on =
+            action.payload.desired_is_notifications_on;
+        }
+      }
+    }
   },
   updateNotificationFailed: (state, action) => {
     state.updateNotifyRes = {

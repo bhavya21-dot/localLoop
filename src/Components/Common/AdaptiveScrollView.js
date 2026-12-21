@@ -10,7 +10,7 @@ const AdaptiveScrollView = forwardRef(
       contentContainerStyle,
       keyboardShouldPersistTaps = 'handled',
       style,
-      automaticallyAdjustKeyboardInsets = 'flase',
+      automaticallyAdjustKeyboardInsets = false,
       ...props
     },
     ref,

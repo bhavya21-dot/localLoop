@@ -32,7 +32,7 @@ import {
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { DestructiveModal } from '../../../Components/Modals';
-import { Loader } from '../../../Components/Common';
+import { Loader, AdaptiveScrollView } from '../../../Components/Common';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   clearProfileState,
@@ -111,7 +111,6 @@ const Profile = () => {
         : null,
     [getProfileRes],
   );
-  const [updatingNotification, setUpdatingNotification] = useState(false);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource = useMemo(
@@ -153,7 +152,10 @@ PROFILE FETCHING
 
       if (status === CONST.RESPONSES.SUCCESS) {
         const data = response?.data ?? response;
-        setNotificationOn(data?.is_notifications_on === 1);
+        setNotificationOn(
+          data?.is_notifications_on === true ||
+            Number(data?.is_notifications_on) === 1,
+        );
       } else if (status === CONST.RESPONSES.FAILED) {
         const networkFailed = isAxiosNetworkError(
           getProfileRes?.error ?? getProfileRes,
@@ -177,13 +179,20 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
   const updatingRef = useRef(false);
+  const previousNotificationRef = useRef(notificationOn);
 
   const handleToggling = useCallback(() => {
     if (updatingRef.current) return;
     updatingRef.current = true;
-    setNotificationOn(prev => !prev);
-    dispatch(updateNotificationReq());
-  }, [dispatch]);
+    const nextValue = !notificationOn;
+    previousNotificationRef.current = notificationOn;
+    setNotificationOn(nextValue);
+    dispatch(
+      updateNotificationReq({
+        desired_is_notifications_on: nextValue ? 1 : 0,
+      }),
+    );
+  }, [dispatch, notificationOn]);
 
   useEffect(() => {
     if (!updateNotifyRes || updateNotifyRes.status === CONST.RESPONSES.NULL) {
@@ -193,25 +202,33 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
     const { status, response } = updateNotifyRes;
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      setUpdatingNotification(false);
+      updatingRef.current = false;
 
-      const msg = response?.message?.toLowerCase() || '';
-      if (msg.includes('disabled')) {
-        setNotificationOn(false);
-      } else if (msg.includes('enabled')) {
-        setNotificationOn(true);
-      }
+      const msg =
+        typeof response?.message === 'string'
+          ? response.message.toLowerCase()
+          : '';
+      const confirmedValue =
+        response?.desired_is_notifications_on ??
+        (msg.includes('disabled')
+          ? 0
+          : msg.includes('enabled')
+          ? 1
+          : notificationOn
+          ? 1
+          : 0);
+      setNotificationOn(Number(confirmedValue) === 1);
       dispatch(clearUpdateNotifyRes());
     } else if (status === CONST.RESPONSES.FAILED) {
-      setUpdatingNotification(false);
-      setNotificationOn(prev => !prev);
+      updatingRef.current = false;
+      setNotificationOn(previousNotificationRef.current);
       ToastMessage.error(
         response?.message || t(i18nKeys.ERROR.NO_NOTIFICATION),
         3000,
       );
       dispatch(clearUpdateNotifyRes());
     }
-  }, [dispatch, updateNotifyRes]);
+  }, [dispatch, notificationOn, updateNotifyRes]);
 
   /* ----------------------------------------------------------------
 LOGOUT & DELETE ACCOUNT
@@ -340,79 +357,87 @@ MODAL VISIBILITY & PROFILE ITEMS
         isActionInProgress && { backgroundColor: COLORS.WHITE_10 },
       ]}
     >
-      {/* Header background: sized by width, anchored to the top */}
-      <Image
-        source={IMAGES.PROFILE_BG}
-        resizeMode="cover"
-        style={[styles.bgImage, { height: width * BG_RATIO }]}
-      />
-
-      <View style={[styles.headerTopRow, { top: insets.top + METRICS.ms(5) }]}>
-        <Text style={styles.headerTitle}>{t(i18nKeys.HEADERS.PROFILE)}</Text>
-        <TouchableOpacity
-          style={styles.editButton}
-          activeOpacity={0.8}
-          onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
-        >
-          <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Avatar is centred on the bottom edge of the blue header */}
-      <View
-        style={[
+      <AdaptiveScrollView
+        style={styles.flex}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
           styles.mainContent,
           isCompact && styles.compactMainContent,
-          { marginTop: profileTop },
+          {
+            paddingTop: profileTop,
+            paddingBottom: insets.bottom + METRICS.s(60),
+          },
         ]}
       >
+        {/* Header background: sized by width, anchored to the top */}
+        <Image
+          source={IMAGES.PROFILE_BG}
+          resizeMode="cover"
+          style={[styles.bgImage, { height: width * BG_RATIO }]}
+        />
+
         <View
-          style={[
-            styles.profileCardContainer,
-            isCompact && styles.compactProfileCard,
-          ]}
+          style={[styles.headerTopRow, { top: insets.top + METRICS.ms(5) }]}
         >
+          <Text style={styles.headerTitle}>{t(i18nKeys.HEADERS.PROFILE)}</Text>
+          <TouchableOpacity
+            style={styles.editButton}
+            activeOpacity={0.8}
+            onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
+          >
+            <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
+          </TouchableOpacity>
+        </View>
+
+        <View>
           <View
             style={[
-              styles.avatarWrapper,
-              isCompact && styles.compactAvatarWrapper,
+              styles.profileCardContainer,
+              isCompact && styles.compactProfileCard,
             ]}
           >
-            <Image
-              source={imageSource}
-              resizeMode="cover"
-              style={styles.avatarImage}
-            />
+            <View
+              style={[
+                styles.avatarWrapper,
+                isCompact && styles.compactAvatarWrapper,
+              ]}
+            >
+              <Image
+                source={imageSource}
+                resizeMode="cover"
+                style={styles.avatarImage}
+              />
+            </View>
+            <Text style={styles.userName}>
+              {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
+            </Text>
+            <Text style={styles.userPhone}>
+              {profileData
+                ? `${profileData.country_code} ${profileData.phone_number}`
+                : t(i18nKeys.TEXTS.FETCHING)}
+            </Text>
           </View>
-          <Text style={styles.userName}>
-            {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
-          </Text>
-          <Text style={styles.userPhone}>
-            {profileData
-              ? `${profileData.country_code} ${profileData.phone_number}`
-              : t(i18nKeys.TEXTS.FETCHING)}
+          <View style={styles.gridContainer}>
+            {actionItems.map(item => (
+              <ProfileCard
+                key={item.id}
+                item={item}
+                isCompact={isCompact}
+                switchValue={item.isSwitch ? notificationOn : undefined}
+                onToggle={item.isSwitch ? handleToggling : undefined}
+              />
+            ))}
+          </View>
+          <Text
+            style={[styles.versionText, isCompact && styles.compactVersionText]}
+          >
+            {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
+            <Text style={styles.versionNumber}>
+              {APP.readableVersion || '0.1.0'}
+            </Text>
           </Text>
         </View>
-        <View style={styles.gridContainer}>
-          {actionItems.map(item => (
-            <ProfileCard
-              key={item.id}
-              item={item}
-              isCompact={isCompact}
-              switchValue={item.isSwitch ? notificationOn : undefined}
-              onToggle={item.isSwitch ? handleToggling : undefined}
-            />
-          ))}
-        </View>
-        <Text
-          style={[styles.versionText, isCompact && styles.compactVersionText]}
-        >
-          {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-          <Text style={styles.versionNumber}>
-            {APP.readableVersion || '0.1.0'}
-          </Text>
-        </Text>
-      </View>
+      </AdaptiveScrollView>
 
       {modalVisible && (
         <DestructiveModal
@@ -463,6 +488,9 @@ MODAL VISIBILITY & PROFILE ITEMS
 export default Profile;
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   mainContainer: {
     flex: 1,
     backgroundColor: COLORS.BACKGROUND,
@@ -567,7 +595,6 @@ const styles = StyleSheet.create({
     height: METRICS.s(82),
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
-    borderBottomColor: COLORS.PRIMARY,
     padding: METRICS.ms(12),
     marginBottom: METRICS.ms(10),
     position: 'relative',

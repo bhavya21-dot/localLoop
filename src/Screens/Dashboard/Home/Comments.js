@@ -202,8 +202,8 @@ REPLIES (LAZY PAGINATION + TOGGLE)
             },
           };
         });
-        console.log('Error while loading repplies: ', error);
-        ToastMessage.error('Unable to load replies', 2500);
+        //console.log('Error while loading repplies: ', error);
+        ToastMessage.error(t(i18nKeys.TOAST.UNABLE_REPLIES), 2500);
       } finally {
         setloadingParents(prev => ({ ...prev, [key]: false }));
       }
@@ -463,7 +463,7 @@ LIKE, REPLY & ADD COMMENT
     async comment => {
       const parentId = comment?.parent_comment_id ?? null;
       const key = String(parentId ?? comment.id);
-      const snapshot = repliesMapRef.current[key]; // to restore on failure
+      const snapshot = repliesMapRef.current[key];
 
       if (parentId != null) {
         setRepliesState(prev => {
@@ -493,11 +493,10 @@ LIKE, REPLY & ADD COMMENT
           comment_id: comment.id,
           parent_comment_id: parentId,
         }).unwrap();
-        ToastMessage.success('Comment deleted', 2500);
+        ToastMessage.success(t(i18nKeys.TOAST.COMMENT_DELETED), 2500);
       } catch (error) {
-        // the cache patch is undone by the mutation; restore local replies too
         if (snapshot) setRepliesState(prev => ({ ...prev, [key]: snapshot }));
-        ToastMessage.error('Unable to delete comment', 2500);
+        ToastMessage.error(t(i18nKeys.TOAST.COMMENT_DELETE_FAILED), 2500);
         console.log('Error when deleting comment: ', error);
       }
     },
@@ -548,8 +547,9 @@ LIKE, REPLY & ADD COMMENT
       }
       setReportTargetComment(null);
       setTimeout(() => {
-        if (ok) ToastMessage.success('Comment reported', 2500);
-        else ToastMessage.error('Unable to report comment', 2500);
+        if (ok) ToastMessage.success(t(i18nKeys.TOAST.COMMENT_REPORTED), 3000);
+        else
+          ToastMessage.error(t(i18nKeys.TOAST.COMMENT_REPORTED_FAILED), 2500);
       }, 400);
     },
     [isReportingComment, reportComment, reportTargetComment],

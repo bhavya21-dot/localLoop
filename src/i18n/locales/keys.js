@@ -222,5 +222,10 @@ export const i18nKeys = {
     POST_REPORT_FAILED: 'toast:postReportFailed',
     LOCATION_PERMISSION: 'toast:permissionRequired',
     NOTIFICATION_FAILED: 'toast:failedNotification',
+    UNABLE_REPLIES: 'toast:unableReplies',
+    COMMENT_DELETED: 'toast:commentDelete',
+    COMMENT_DELETE_FAILED: 'toast:failedDeleteComment',
+    COMMENT_REPORTED: 'toast:commentReported',
+    COMMENT_REPORTED_FAILED: 'toast:failedCommentReport',
   },
 };

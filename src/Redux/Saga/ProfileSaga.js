@@ -108,14 +108,32 @@ const updateNotificationSaga = function* updateNotificationWorkerSaga({
   payload,
 }) {
   try {
-    const response = yield call(ApiService.updateNotificationStatus, payload);
+    const response = yield call(ApiService.updateNotificationStatus);
     if (response?.status === 200) {
-      yield put(updateNotificationSuccess(response?.message));
+      yield put(
+        updateNotificationSuccess({
+          ...response,
+          desired_is_notifications_on: payload?.desired_is_notifications_on,
+        }),
+      );
     } else {
-      yield put(updateNotificationFailed(response));
+      yield put(
+        updateNotificationFailed({
+          ...(response ?? {}),
+          desired_is_notifications_on: payload?.desired_is_notifications_on,
+        }),
+      );
     }
   } catch (error) {
-    yield put(updateNotificationFailed({ message: error?.message }));
+    yield put(
+      updateNotificationFailed({
+        desired_is_notifications_on: payload?.desired_is_notifications_on,
+        message:
+          error?.response?.data?.message ??
+          error?.response?.message ??
+          error?.message,
+      }),
+    );
   }
 };
 

@@ -221,6 +221,11 @@
     "postReported": "Report submitted. We’ll review this post.",
     "postReportFailed": "Couldn’t report post. Please try again.",
     "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue.",
-    "failedNotification": "Unable to fetch notifications"
+    "failedNotification": "Unable to fetch notifications",
+    "unableReplies": "Unable to load replies",
+    "commentDelete": "Comment Deleted",
+    "failedDeleteComment": "Unable to delete comment",
+    "commentReported": "Comment reported. We'll look into it",
+    "failedCommentReport": "Unable to report the comment at the moment. Please try again later"
   }
 }
