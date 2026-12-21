@@ -1,7 +1,7 @@
 import {
   Image,
+  ImageBackground,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,7 +18,10 @@ import React, {
 import { useFocusEffect } from '@react-navigation/native';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   GLOBAL,
   isAxiosNetworkError,
@@ -46,11 +49,6 @@ import {
   clearDeleteAccRes,
   clearLogoutRes,
 } from '../../../Redux/Slices/AuthSlice';
-
-const BG = Image.resolveAssetSource(IMAGES.PROFILE_BG);
-const BG_RATIO = BG.height / BG.width;
-const HEADER_CURVE_Y =
-  Platform.OS === 'android' ? METRICS.s(135) : METRICS.s(150);
 
 const ProfileCard = React.memo(function ProfileCard({
   item,
@@ -94,7 +92,7 @@ const ProfileCard = React.memo(function ProfileCard({
 const Profile = () => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const getProfileRes = useSelector(state => state.profile.getProfileRes);
   const updateNotifyRes = useSelector(state => state.profile.updateNotifyRes);
   const logoutRes = useSelector(state => state.auth.logoutRes);
@@ -111,7 +109,6 @@ const Profile = () => {
         : null,
     [getProfileRes],
   );
-  const [updatingNotification, setUpdatingNotification] = useState(false);
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource = useMemo(
@@ -129,9 +126,6 @@ const Profile = () => {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const isActionInProgress = isLoggingOut || isDeletingAccount;
   const isCompact = height - insets.top - insets.bottom - METRICS.s(60) < 620;
-
-  const avatarSize = isCompact ? METRICS.s(76) : METRICS.s(95);
-  const profileTop = HEADER_CURVE_Y - avatarSize / 2;
 
   /* ----------------------------------------------------------------
 PROFILE FETCHING
@@ -153,7 +147,10 @@ PROFILE FETCHING
 
       if (status === CONST.RESPONSES.SUCCESS) {
         const data = response?.data ?? response;
-        setNotificationOn(data?.is_notifications_on === 1);
+        setNotificationOn(
+          data?.is_notifications_on === true ||
+            Number(data?.is_notifications_on) === 1,
+        );
       } else if (status === CONST.RESPONSES.FAILED) {
         const networkFailed = isAxiosNetworkError(
           getProfileRes?.error ?? getProfileRes,
@@ -177,13 +174,20 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
   const updatingRef = useRef(false);
+  const previousNotificationRef = useRef(notificationOn);
 
   const handleToggling = useCallback(() => {
     if (updatingRef.current) return;
     updatingRef.current = true;
-    setNotificationOn(prev => !prev);
-    dispatch(updateNotificationReq());
-  }, [dispatch]);
+    const nextValue = !notificationOn;
+    previousNotificationRef.current = notificationOn;
+    setNotificationOn(nextValue);
+    dispatch(
+      updateNotificationReq({
+        desired_is_notifications_on: nextValue ? 1 : 0,
+      }),
+    );
+  }, [dispatch, notificationOn]);
 
   useEffect(() => {
     if (!updateNotifyRes || updateNotifyRes.status === CONST.RESPONSES.NULL) {
@@ -193,25 +197,33 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
     const { status, response } = updateNotifyRes;
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      setUpdatingNotification(false);
+      updatingRef.current = false;
 
-      const msg = response?.message?.toLowerCase() || '';
-      if (msg.includes('disabled')) {
-        setNotificationOn(false);
-      } else if (msg.includes('enabled')) {
-        setNotificationOn(true);
-      }
+      const msg =
+        typeof response?.message === 'string'
+          ? response.message.toLowerCase()
+          : '';
+      const confirmedValue =
+        response?.desired_is_notifications_on ??
+        (msg.includes('disabled')
+          ? 0
+          : msg.includes('enabled')
+          ? 1
+          : notificationOn
+          ? 1
+          : 0);
+      setNotificationOn(Number(confirmedValue) === 1);
       dispatch(clearUpdateNotifyRes());
     } else if (status === CONST.RESPONSES.FAILED) {
-      setUpdatingNotification(false);
-      setNotificationOn(prev => !prev);
+      updatingRef.current = false;
+      setNotificationOn(previousNotificationRef.current);
       ToastMessage.error(
         response?.message || t(i18nKeys.ERROR.NO_NOTIFICATION),
         3000,
       );
       dispatch(clearUpdateNotifyRes());
     }
-  }, [dispatch, updateNotifyRes]);
+  }, [dispatch, notificationOn, updateNotifyRes]);
 
   /* ----------------------------------------------------------------
 LOGOUT & DELETE ACCOUNT
@@ -332,7 +344,6 @@ MODAL VISIBILITY & PROFILE ITEMS
     ],
     [handleDelete, handleLogout, handleToggling, notificationOn],
   );
-
   return (
     <View
       style={[
@@ -340,122 +351,135 @@ MODAL VISIBILITY & PROFILE ITEMS
         isActionInProgress && { backgroundColor: COLORS.WHITE_10 },
       ]}
     >
-      {/* Header background: sized by width, anchored to the top */}
-      <Image
+      <ImageBackground
         source={IMAGES.PROFILE_BG}
         resizeMode="cover"
-        style={[styles.bgImage, { height: width * BG_RATIO }]}
-      />
-
-      <View style={[styles.headerTopRow, { top: insets.top + METRICS.ms(5) }]}>
-        <Text style={styles.headerTitle}>{t(i18nKeys.HEADERS.PROFILE)}</Text>
-        <TouchableOpacity
-          style={styles.editButton}
-          activeOpacity={0.8}
-          onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
-        >
-          <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Avatar is centred on the bottom edge of the blue header */}
-      <View
-        style={[
-          styles.mainContent,
-          isCompact && styles.compactMainContent,
-          { marginTop: profileTop },
-        ]}
+        style={styles.headerBackground}
       >
-        <View
-          style={[
-            styles.profileCardContainer,
-            isCompact && styles.compactProfileCard,
-          ]}
+        <SafeAreaView
+          edges={['top']}
+          style={styles.safeAreaHeader}
+          // onLayout={event => {
+          //   const nextHeight = event.nativeEvent.layout.height;
+          //   setViewportHeight(current =>
+          //     current === nextHeight ? current : nextHeight,
+          //   );
+          // }}
         >
           <View
             style={[
-              styles.avatarWrapper,
-              isCompact && styles.compactAvatarWrapper,
+              styles.headerTopRow,
+              isCompact && styles.compactHeaderTopRow,
             ]}
           >
-            <Image
-              source={imageSource}
-              resizeMode="cover"
-              style={styles.avatarImage}
-            />
+            <Text style={styles.headerTitle}>
+              {t(i18nKeys.HEADERS.PROFILE)}
+            </Text>
+            <TouchableOpacity
+              style={styles.editButton}
+              activeOpacity={0.8}
+              onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
+            >
+              <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
+            </TouchableOpacity>
           </View>
-          <Text style={styles.userName}>
-            {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
-          </Text>
-          <Text style={styles.userPhone}>
-            {profileData
-              ? `${profileData.country_code} ${profileData.phone_number}`
-              : t(i18nKeys.TEXTS.FETCHING)}
-          </Text>
-        </View>
-        <View style={styles.gridContainer}>
-          {actionItems.map(item => (
-            <ProfileCard
-              key={item.id}
-              item={item}
-              isCompact={isCompact}
-              switchValue={item.isSwitch ? notificationOn : undefined}
-              onToggle={item.isSwitch ? handleToggling : undefined}
-            />
-          ))}
-        </View>
-        <Text
-          style={[styles.versionText, isCompact && styles.compactVersionText]}
-        >
-          {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-          <Text style={styles.versionNumber}>
-            {APP.readableVersion || '0.1.0'}
-          </Text>
-        </Text>
-      </View>
-
-      {modalVisible && (
-        <DestructiveModal
-          visible={modalVisible}
-          icon={
-            modalType === 'delete'
-              ? ICONS.DELETE_ACCOUNT_MODAL
-              : ICONS.LOGOUT_MODAL
-          }
-          title={
-            modalType === 'delete'
-              ? t(i18nKeys.MODALS.DELETE)
-              : t(i18nKeys.MODALS.LOGOUT)
-          }
-          actionText={
-            modalType === 'delete'
-              ? t(i18nKeys.BUTTONS.DELETE)
-              : t(i18nKeys.BUTTONS.LOGOUT)
-          }
-          onCancel={() => setModalVisible(false)}
-          onAction={() => {
-            setModalVisible(false);
-            if (modalType === 'delete') {
-              setIsDeletingAccount(true);
-              dispatch(deleteAccRequest());
-            } else {
-              setIsLoggingOut(true);
-              dispatch(logoutRequest());
+          <View
+            style={[styles.mainContent, isCompact && styles.compactMainContent]}
+          >
+            <View
+              style={[
+                styles.profileCardContainer,
+                isCompact && styles.compactProfileCard,
+              ]}
+            >
+              <View
+                style={[
+                  styles.avatarWrapper,
+                  isCompact && styles.compactAvatarWrapper,
+                ]}
+              >
+                <Image
+                  source={imageSource}
+                  resizeMode="cover"
+                  style={styles.avatarImage}
+                />
+              </View>
+              <Text style={styles.userName}>
+                {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
+              <Text style={styles.userPhone}>
+                {profileData
+                  ? `${profileData.country_code} ${profileData.phone_number}`
+                  : t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
+            </View>
+            <View style={styles.gridContainer}>
+              {actionItems.map(item => (
+                <ProfileCard
+                  key={item.id}
+                  item={item}
+                  isCompact={isCompact}
+                  switchValue={item.isSwitch ? notificationOn : undefined}
+                  onToggle={item.isSwitch ? handleToggling : undefined}
+                />
+              ))}
+            </View>
+            <Text
+              style={[
+                styles.versionText,
+                isCompact && styles.compactVersionText,
+              ]}
+            >
+              {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
+              <Text style={styles.versionNumber}>
+                {APP.readableVersion || '0.1.0'}
+              </Text>
+            </Text>
+          </View>
+        </SafeAreaView>
+        {modalVisible && (
+          <DestructiveModal
+            visible={modalVisible}
+            icon={
+              modalType === 'delete'
+                ? ICONS.DELETE_ACCOUNT_MODAL
+                : ICONS.LOGOUT_MODAL
             }
-          }}
-        />
-      )}
-      {isActionInProgress && (
-        <Modal
-          visible={isActionInProgress}
-          animationType="fade"
-          onRequestClose={() => {}}
-        >
-          <View style={styles.logoutLoaderContainer}>
-            <Loader size="large" />
-          </View>
-        </Modal>
-      )}
+            title={
+              modalType === 'delete'
+                ? t(i18nKeys.MODALS.DELETE)
+                : t(i18nKeys.MODALS.LOGOUT)
+            }
+            actionText={
+              modalType === 'delete'
+                ? t(i18nKeys.BUTTONS.DELETE)
+                : t(i18nKeys.BUTTONS.LOGOUT)
+            }
+            onCancel={() => setModalVisible(false)}
+            onAction={() => {
+              setModalVisible(false);
+              if (modalType === 'delete') {
+                setIsDeletingAccount(true);
+                dispatch(deleteAccRequest());
+              } else {
+                setIsLoggingOut(true);
+                dispatch(logoutRequest());
+              }
+            }}
+          />
+        )}
+        {isActionInProgress && (
+          <Modal
+            visible={isActionInProgress}
+            animationType="fade"
+            onRequestClose={() => {}}
+          >
+            <View style={styles.logoutLoaderContainer}>
+              <Loader size="large" />
+            </View>
+          </Modal>
+        )}
+      </ImageBackground>
     </View>
   );
 };
@@ -466,7 +490,6 @@ const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
     backgroundColor: COLORS.BACKGROUND,
-    overflow: 'hidden',
   },
   logoutLoaderContainer: {
     flex: 1,
@@ -474,20 +497,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bgImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
+  headerBackground: {
+    width: '100%',
+    height: '100%',
+  },
+  safeAreaHeader: {
+    flex: 1,
     width: '100%',
   },
   headerTopRow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1,
+    marginTop: METRICS.ms(14),
+    position: 'relative',
+  },
+  compactHeaderTopRow: {
+    marginTop: 0,
   },
   headerTitle: {
     fontSize: Typography.fontSizes.fs18,
@@ -510,9 +536,11 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     paddingHorizontal: METRICS.ms(20),
+    marginTop: METRICS.s(15),
   },
   compactMainContent: {
     paddingHorizontal: METRICS.ms(16),
+    marginTop: METRICS.s(6),
   },
   profileCardContainer: {
     alignItems: 'center',
@@ -556,7 +584,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   gridContainer: {
-    marginTop: METRICS.ms(4),
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -602,6 +629,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'right',
+    //alignItems: 'flex-end',
     marginBottom: METRICS.ms(4),
   },
   destructiveText: {
@@ -627,7 +655,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_SECONDARY,
-    marginTop: METRICS.ms(5),
+    marginTop: METRICS.ms(10),
   },
   compactVersionText: {
     marginTop: METRICS.ms(4),
