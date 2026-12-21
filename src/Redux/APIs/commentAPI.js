@@ -1,3 +1,4 @@
+import { CONST } from '../../Config';
 import { API } from './Apis';
 import { apiSlice } from './apiSlice';
 
@@ -112,7 +113,7 @@ export const commentApi = apiSlice.injectEndpoints({
     addComment: builder.mutation({
       query: payload => ({
         url: API.ADD_COMMENT,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: payload,
       }),
       async onQueryStarted(arg, { dispatch, queryFulfilled }) {
@@ -194,7 +195,7 @@ export const commentApi = apiSlice.injectEndpoints({
     likeComment: builder.mutation({
       query: ({ comment_id }) => ({
         url: API.LIKE_COMMENT,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: { comment_id },
       }),
       async onQueryStarted(
@@ -227,7 +228,7 @@ export const commentApi = apiSlice.injectEndpoints({
     deleteComment: builder.mutation({
       query: ({ comment_id }) => ({
         url: API.DELETE_COMMENT,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: { comment_id },
       }),
       async onQueryStarted(
@@ -305,7 +306,7 @@ export const commentApi = apiSlice.injectEndpoints({
     reportComment: builder.mutation({
       query: payload => ({
         url: API.REPORT_COMMENT,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: payload,
       }),
     }),

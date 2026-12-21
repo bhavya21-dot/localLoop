@@ -14,13 +14,7 @@ import {
   editProfileSuccess,
   editProfileRequest,
   getNotificationReq,
-  createPostSuccess,
-  createPostRequest,
   editProfileFailed,
-  getProfileSuccess,
-  getProfileRequest,
-  createPostFailed,
-  getProfileFailed,
   changeNumberReq,
   getUserPostSuccess,
   getUserPostFailed,
@@ -29,26 +23,6 @@ import {
   readNotificationFailed,
   readNotificationReq,
 } from '../Slices/ProfileSlice';
-
-const getProfileSaga = function* getProfileWorkerSaga() {
-  try {
-    const response = yield call(ApiService.getProfile);
-    if (response && response?.data) {
-      yield put(getProfileSuccess(response?.data));
-    } else {
-      yield put(getProfileFailed(response));
-    }
-  } catch (error) {
-    const errorData = error?.response?.data;
-    yield put(
-      getProfileFailed({
-        ...(errorData && typeof errorData === 'object' ? errorData : {}),
-        status: error?.response?.status ?? errorData?.status,
-        message: errorData?.message ?? error?.message,
-      }),
-    );
-  }
-};
 
 const editProfileSaga = function* editProfileWorkerSaga({ payload }) {
   try {
@@ -171,7 +145,6 @@ const getUserPostSaga = function* getUserPostWorkerSaga({ payload }) {
 
 export function* watchProfileSaga() {
   yield all([
-    takeEvery(getProfileRequest.type, getProfileSaga),
     takeEvery(editProfileRequest.type, editProfileSaga),
     takeEvery(changeNumberReq.type, changeNumberSaga),
     takeEvery(verifyChangeNumberReq.type, verifyChangeNumberSaga),

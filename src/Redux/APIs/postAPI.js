@@ -1,5 +1,6 @@
 import { apiSlice } from './apiSlice';
 import { API } from './Apis';
+import { CONST } from '../../Config';
 
 const isLikedFlag = value =>
   value === true || value === 'true' || Number(value) === 1;
@@ -66,7 +67,7 @@ export const postApi = apiSlice.injectEndpoints({
     likeDislikePost: builder.mutation({
       query: ({ post_id }) => ({
         url: API.LIKE_DISLIKE_POSTS,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: { post_id },
       }),
       async onQueryStarted({ post_id, liked }, { dispatch, queryFulfilled }) {
@@ -92,7 +93,7 @@ export const postApi = apiSlice.injectEndpoints({
     reportPost: builder.mutation({
       query: payload => ({
         url: API.REPORT_POST,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: payload,
       }),
     }),
@@ -100,7 +101,7 @@ export const postApi = apiSlice.injectEndpoints({
     createPost: builder.mutation({
       query: payload => ({
         url: API.CREATE_POST,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: payload,
       }),
       async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
@@ -143,7 +144,7 @@ export const postApi = apiSlice.injectEndpoints({
     deletePost: builder.mutation({
       query: ({ post_id }) => ({
         url: API.DELTE_POST,
-        method: 'POST',
+        method: CONST.METHODS.POST,
         body: { post_id },
       }),
       async onQueryStarted({ post_id }, { dispatch, queryFulfilled }) {

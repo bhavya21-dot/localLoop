@@ -14,3 +14,8 @@ export {
   useLikeCommentMutation,
   useReportCommentMutation,
 } from './commentAPI';
+export { useLogoutMutation, useDeleteAccountMutation } from './authAPI';
+export {
+  useGetProfileQuery,
+  useUpdateNotificationSettingsMutation,
+} from './profileAPI';

@@ -1,5 +1,6 @@
 import CryptoJS from 'crypto-js';
 import { config as configureBlobUpload } from 'react-native-blob-util';
+import { CONST } from '../Config';
 
 /* ----------------------------------------------------------------
 CREDENTIAL DECRYPTION & CACHING
@@ -261,7 +262,7 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
     try {
       const { accessKeyId, secretAccessKey } = getMediaCredentials(config);
       return buildPresignedUrl({
-        method: 'GET',
+        method: CONST.METHODS.GET,
         bucket,
         region,
         key,

@@ -23,7 +23,7 @@ import {
   getProfileRequest,
 } from '../../../Redux/Slices/ProfileSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
-import { navigate, ToastMessage } from '../../../Helpers';
+import { GLOBAL, navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
 import {
   DestructiveModal,
@@ -38,6 +38,7 @@ import {
   useLikeDislikePostMutation,
   useReportPostMutation,
   useDeletePostMutation,
+  useGetProfileQuery,
 } from '../../../Redux/APIs';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
@@ -65,6 +66,12 @@ const Dashboard = () => {
   const [likeDislikePost] = useLikeDislikePostMutation();
   const [reportPost, { isLoading: isReporting }] = useReportPostMutation();
   const [deletePost] = useDeletePostMutation();
+  const { data: profileData, refetch: refetchProfile } = useGetProfileQuery(
+    undefined,
+    {
+      skip: !userToken,
+    },
+  );
 
   const isNetworkError = isError && error?.status === 'FETCH_ERROR';
   const isLoadingMore = isFetching && page > 1;
@@ -91,7 +98,7 @@ const Dashboard = () => {
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
-  const currentUserId = getProfileRes?.response?.id;
+  const currentUserId = profileData?.id;
 
   //console.log('Posts Data: ', postData);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
@@ -139,17 +146,12 @@ DERIVED DATA
   );
 
   const districtCode = useMemo(() => {
-    const profileDistricts =
-      getProfileRes?.response?.data?.districts ||
-      getProfileRes?.response?.districts ||
-      [];
+    const profileDistricts = profileData?.districts || [];
     if (Array.isArray(profileDistricts) && profileDistricts[0]?.district_code) {
       return profileDistricts[0].district_code;
     }
-
-    const firstPostDistrict = feedItems[0]?.districts?.[0]?.district_code;
-    return firstPostDistrict;
-  }, [getProfileRes, feedItems]);
+    return feedItems[0]?.districts?.[0]?.district_code;
+  }, [profileData, feedItems]);
 
   /* ----------------------------------------------------------------
 CLEANUP
@@ -168,7 +170,7 @@ REDUX RESPONSE HANDLING
 -------------------------------------------------------------------*/
 
   useEffect(() => {
-    dispatch(getProfileRequest());
+    refetchProfile();
     dispatch(getNotificationReq());
   }, [dispatch]);
 

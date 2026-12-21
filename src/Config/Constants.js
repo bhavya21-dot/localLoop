@@ -44,4 +44,10 @@ export const CONST = {
     SUCCESS: 'SUCCESS',
     FAILED: 'FAILED',
   },
+  METHODS: {
+    POST: 'POST',
+    GET: 'GET',
+    PUT: 'PUT',
+    DELETE: 'DELETE',
+  },
 };

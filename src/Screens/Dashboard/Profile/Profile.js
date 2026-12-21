@@ -1,27 +1,23 @@
 import {
   Image,
+  ImageBackground,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useRef,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   GLOBAL,
-  isAxiosNetworkError,
   navigate,
   reduxStorage,
   replace,
@@ -32,25 +28,15 @@ import {
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { DestructiveModal } from '../../../Components/Modals';
-import { Loader, AdaptiveScrollView } from '../../../Components/Common';
+import { Loader } from '../../../Components/Common';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  clearProfileState,
-  getProfileRequest,
-  updateNotificationReq,
-  clearUpdateNotifyRes,
-} from '../../../Redux/Slices/ProfileSlice';
-import {
-  logoutRequest,
-  deleteAccRequest,
-  clearDeleteAccRes,
-  clearLogoutRes,
-} from '../../../Redux/Slices/AuthSlice';
-
-const BG = Image.resolveAssetSource(IMAGES.PROFILE_BG);
-const BG_RATIO = BG.height / BG.width;
-const HEADER_CURVE_Y =
-  Platform.OS === 'android' ? METRICS.s(135) : METRICS.s(150);
+  apiSlice,
+  useDeleteAccountMutation,
+  useGetProfileQuery,
+  useLogoutMutation,
+  useUpdateNotificationSettingsMutation,
+} from '../../../Redux/APIs';
 
 const ProfileCard = React.memo(function ProfileCard({
   item,
@@ -94,23 +80,27 @@ const ProfileCard = React.memo(function ProfileCard({
 const Profile = () => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
-  const getProfileRes = useSelector(state => state.profile.getProfileRes);
-  const updateNotifyRes = useSelector(state => state.profile.updateNotifyRes);
-  const logoutRes = useSelector(state => state.auth.logoutRes);
-  const deleteRes = useSelector(state => state.auth.deleteRes);
+  const { height } = useWindowDimensions();
+  const userToken = useSelector(state => state.auth?.userToken);
   const masterDetails = useSelector(state => state.auth.masterDetails);
-
   const masterData = masterDetails?.response;
 
   // Screen States
-  const profileData = useMemo(
-    () =>
-      getProfileRes?.status === CONST.RESPONSES.SUCCESS
-        ? getProfileRes.response?.data ?? getProfileRes.response
-        : null,
-    [getProfileRes],
-  );
+  const {
+    data: profileData,
+    error: profileError,
+    isError: isProfileError,
+    refetch: refetchProfile,
+  } = useGetProfileQuery(undefined, {
+    skip: !(userToken ?? GLOBAL.userToken),
+  });
+
+  const [updateNotificationSettings, { isLoading: isUpdatingNotifications }] =
+    useUpdateNotificationSettingsMutation();
+
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const [deleteAccount, { isLoading: isDeletingAccount }] =
+    useDeleteAccountMutation();
   const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
   const imageName = profileData?.profile_image;
   const imageSource = useMemo(
@@ -124,13 +114,8 @@ const Profile = () => {
   const [notificationOn, setNotificationOn] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const isActionInProgress = isLoggingOut || isDeletingAccount;
   const isCompact = height - insets.top - insets.bottom - METRICS.s(60) < 620;
-
-  const avatarSize = isCompact ? METRICS.s(76) : METRICS.s(95);
-  const profileTop = HEADER_CURVE_Y - avatarSize / 2;
 
   /* ----------------------------------------------------------------
 PROFILE FETCHING
@@ -138,71 +123,47 @@ PROFILE FETCHING
 
   useFocusEffect(
     useCallback(() => {
-      if (!profileData) {
-        dispatch(getProfileRequest());
+      if (GLOBAL.userToken) {
+        refetchProfile();
       }
-    }, [dispatch, profileData]),
+    }, [refetchProfile]),
   );
 
   useEffect(() => {
-    const getProfile = () => {
-      if (!getProfileRes) return;
+    if (!profileData) return;
+    setNotificationOn(
+      profileData?.is_notifications_on === true ||
+        Number(profileData?.is_notifications_on) === 1,
+    );
+  }, [profileData]);
 
-      const { status, response } = getProfileRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        const data = response?.data ?? response;
-        setNotificationOn(
-          data?.is_notifications_on === true ||
-            Number(data?.is_notifications_on) === 1,
-        );
-      } else if (status === CONST.RESPONSES.FAILED) {
-        const networkFailed = isAxiosNetworkError(
-          getProfileRes?.error ?? getProfileRes,
-        );
-        dispatch(clearProfileState());
-        if (Number(response?.status) === 401) {
-          return;
-        } else if (!networkFailed) {
-          ToastMessage.error(response?.message, 3000);
-        } else {
-          ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 5000);
-        }
-        return;
-      }
-    };
-    getProfile();
-  }, [dispatch, getProfileRes]);
+  useEffect(() => {
+    if (!isProfileError) return;
+    const status = profileError?.status ?? profileError?.data?.status;
+    if (Number(status) === 401) return;
+    ToastMessage.error(
+      profileError?.data?.message || t(i18nKeys.ERROR.NO_SERVICE),
+      3000,
+    );
+  }, [isProfileError, profileError]);
 
   /* ----------------------------------------------------------------
 NOTIFICATION TOGGLE & RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
-  const updatingRef = useRef(false);
-  const previousNotificationRef = useRef(notificationOn);
+  const handleToggling = useCallback(async () => {
+    if (isUpdatingNotifications) return;
 
-  const handleToggling = useCallback(() => {
-    if (updatingRef.current) return;
-    updatingRef.current = true;
-    const nextValue = !notificationOn;
-    previousNotificationRef.current = notificationOn;
-    setNotificationOn(nextValue);
-    dispatch(
-      updateNotificationReq({
-        desired_is_notifications_on: nextValue ? 1 : 0,
-      }),
-    );
-  }, [dispatch, notificationOn]);
+    const previous = notificationOn;
+    const next = !notificationOn;
+    const desiredFlag = next ? 1 : 0;
 
-  useEffect(() => {
-    if (!updateNotifyRes || updateNotifyRes.status === CONST.RESPONSES.NULL) {
-      return;
-    }
+    setNotificationOn(next);
 
-    const { status, response } = updateNotifyRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      updatingRef.current = false;
+    try {
+      const response = await updateNotificationSettings({
+        desired_is_notifications_on: desiredFlag,
+      }).unwrap();
 
       const msg =
         typeof response?.message === 'string'
@@ -214,65 +175,18 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
           ? 0
           : msg.includes('enabled')
           ? 1
-          : notificationOn
-          ? 1
-          : 0);
+          : desiredFlag);
+
       setNotificationOn(Number(confirmedValue) === 1);
-      dispatch(clearUpdateNotifyRes());
-    } else if (status === CONST.RESPONSES.FAILED) {
-      updatingRef.current = false;
-      setNotificationOn(previousNotificationRef.current);
+    } catch (error) {
+      setNotificationOn(previous);
       ToastMessage.error(
-        response?.message || t(i18nKeys.ERROR.NO_NOTIFICATION),
-        3000,
+        error?.data?.message ||
+          error?.message ||
+          t(i18nKeys.ERROR.NO_NOTIFICATION),
       );
-      dispatch(clearUpdateNotifyRes());
     }
-  }, [dispatch, notificationOn, updateNotifyRes]);
-
-  /* ----------------------------------------------------------------
-LOGOUT & DELETE ACCOUNT
-------------------------------------------------------------------- */
-
-  useEffect(() => {
-    const handleLogoutSuccess = async () => {
-      if (!logoutRes || logoutRes.status === CONST.RESPONSES.NULL) return;
-
-      const { status } = logoutRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        GLOBAL.userToken = null;
-        await reduxStorage.removeItem('user-token');
-        dispatch(clearLogoutRes());
-        replace(CONST.SCREENS.AUTHENTICATION);
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setIsLoggingOut(false);
-        handleFailResponse(logoutRes?.response, 3000);
-        dispatch(clearLogoutRes());
-      }
-    };
-    handleLogoutSuccess();
-  }, [logoutRes, dispatch]);
-
-  useEffect(() => {
-    const deleteAccountSuccess = async () => {
-      if (!deleteRes || deleteRes?.status === CONST.RESPONSES.NULL) return;
-
-      const { status } = deleteRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        GLOBAL.userToken = null;
-        await reduxStorage.removeItem('user-token');
-        dispatch(clearDeleteAccRes());
-        replace(CONST.SCREENS.AUTHENTICATION);
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setIsDeletingAccount(false);
-        ToastMessage.error(deleteRes.response?.message, 3000);
-        dispatch(clearDeleteAccRes());
-      }
-    };
-    deleteAccountSuccess();
-  }, [deleteRes, dispatch]);
+  }, [isUpdatingNotifications, notificationOn, updateNotificationSettings]);
 
   /* ----------------------------------------------------------------
 MODAL VISIBILITY & PROFILE ITEMS
@@ -286,6 +200,34 @@ MODAL VISIBILITY & PROFILE ITEMS
     setModalType('logout');
     setModalVisible(true);
   }, []);
+
+  const handleConfirmDestructive = useCallback(async () => {
+    const isDelete = modalType === 'delete';
+    setModalVisible(false);
+
+    try {
+      if (isDelete) {
+        await deleteAccount().unwrap();
+      } else {
+        await logout().unwrap();
+      }
+      GLOBAL.userToken = null;
+      await reduxStorage.removeItem('user-token');
+      dispatch(apiSlice.util.resetApiState());
+      replace(CONST.SCREENS.AUTHENTICATION);
+    } catch (error) {
+      if (isDelete) {
+        ToastMessage.error(
+          error?.data?.message ||
+            error?.message ||
+            t(i18nKeys.ERROR.NO_SERVICE),
+          3000,
+        );
+      } else {
+        handleFailResponse(error?.data ?? error, 3000);
+      }
+    }
+  }, [deleteAccount, dispatch, logout, modalType]);
 
   const actionItems = useMemo(
     () => [
@@ -349,7 +291,6 @@ MODAL VISIBILITY & PROFILE ITEMS
     ],
     [handleDelete, handleLogout, handleToggling, notificationOn],
   );
-
   return (
     <View
       style={[
@@ -357,130 +298,117 @@ MODAL VISIBILITY & PROFILE ITEMS
         isActionInProgress && { backgroundColor: COLORS.WHITE_10 },
       ]}
     >
-      <AdaptiveScrollView
-        style={styles.flex}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.mainContent,
-          isCompact && styles.compactMainContent,
-          {
-            paddingTop: profileTop,
-            paddingBottom: insets.bottom + METRICS.s(60),
-          },
-        ]}
+      <ImageBackground
+        source={IMAGES.PROFILE_BG}
+        resizeMode="cover"
+        style={styles.headerBackground}
       >
-        {/* Header background: sized by width, anchored to the top */}
-        <Image
-          source={IMAGES.PROFILE_BG}
-          resizeMode="cover"
-          style={[styles.bgImage, { height: width * BG_RATIO }]}
-        />
-
-        <View
-          style={[styles.headerTopRow, { top: insets.top + METRICS.ms(5) }]}
-        >
-          <Text style={styles.headerTitle}>{t(i18nKeys.HEADERS.PROFILE)}</Text>
-          <TouchableOpacity
-            style={styles.editButton}
-            activeOpacity={0.8}
-            onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
-          >
-            <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
-          </TouchableOpacity>
-        </View>
-
-        <View>
+        <SafeAreaView edges={['top']} style={styles.safeAreaHeader}>
           <View
             style={[
-              styles.profileCardContainer,
-              isCompact && styles.compactProfileCard,
+              styles.headerTopRow,
+              isCompact && styles.compactHeaderTopRow,
             ]}
+          >
+            <Text style={styles.headerTitle}>
+              {t(i18nKeys.HEADERS.PROFILE)}
+            </Text>
+            <TouchableOpacity
+              style={styles.editButton}
+              activeOpacity={0.8}
+              onPress={() => navigate(CONST.SCREENS.PROFILE.EDIT_PROFILE)}
+            >
+              <Image source={ICONS.EDIT_PROFILE} resizeMode="contain" />
+            </TouchableOpacity>
+          </View>
+          <View
+            style={[styles.mainContent, isCompact && styles.compactMainContent]}
           >
             <View
               style={[
-                styles.avatarWrapper,
-                isCompact && styles.compactAvatarWrapper,
+                styles.profileCardContainer,
+                isCompact && styles.compactProfileCard,
               ]}
             >
-              <Image
-                source={imageSource}
-                resizeMode="cover"
-                style={styles.avatarImage}
-              />
+              <View
+                style={[
+                  styles.avatarWrapper,
+                  isCompact && styles.compactAvatarWrapper,
+                ]}
+              >
+                <Image
+                  source={imageSource}
+                  resizeMode="cover"
+                  style={styles.avatarImage}
+                />
+              </View>
+              <Text style={styles.userName}>
+                {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
+              <Text style={styles.userPhone}>
+                {profileData
+                  ? `${profileData.country_code} ${profileData.phone_number}`
+                  : t(i18nKeys.TEXTS.FETCHING)}
+              </Text>
             </View>
-            <Text style={styles.userName}>
-              {profileData?.full_name || t(i18nKeys.TEXTS.FETCHING)}
-            </Text>
-            <Text style={styles.userPhone}>
-              {profileData
-                ? `${profileData.country_code} ${profileData.phone_number}`
-                : t(i18nKeys.TEXTS.FETCHING)}
+            <View style={styles.gridContainer}>
+              {actionItems.map(item => (
+                <ProfileCard
+                  key={item.id}
+                  item={item}
+                  isCompact={isCompact}
+                  switchValue={item.isSwitch ? notificationOn : undefined}
+                  onToggle={item.isSwitch ? handleToggling : undefined}
+                />
+              ))}
+            </View>
+            <Text
+              style={[
+                styles.versionText,
+                isCompact && styles.compactVersionText,
+              ]}
+            >
+              {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
+              <Text style={styles.versionNumber}>
+                {APP.readableVersion || '0.1.0'}
+              </Text>
             </Text>
           </View>
-          <View style={styles.gridContainer}>
-            {actionItems.map(item => (
-              <ProfileCard
-                key={item.id}
-                item={item}
-                isCompact={isCompact}
-                switchValue={item.isSwitch ? notificationOn : undefined}
-                onToggle={item.isSwitch ? handleToggling : undefined}
-              />
-            ))}
-          </View>
-          <Text
-            style={[styles.versionText, isCompact && styles.compactVersionText]}
-          >
-            {t(i18nKeys.TEXTS.APP_VERSION)}{' '}
-            <Text style={styles.versionNumber}>
-              {APP.readableVersion || '0.1.0'}
-            </Text>
-          </Text>
-        </View>
-      </AdaptiveScrollView>
-
-      {modalVisible && (
-        <DestructiveModal
-          visible={modalVisible}
-          icon={
-            modalType === 'delete'
-              ? ICONS.DELETE_ACCOUNT_MODAL
-              : ICONS.LOGOUT_MODAL
-          }
-          title={
-            modalType === 'delete'
-              ? t(i18nKeys.MODALS.DELETE)
-              : t(i18nKeys.MODALS.LOGOUT)
-          }
-          actionText={
-            modalType === 'delete'
-              ? t(i18nKeys.BUTTONS.DELETE)
-              : t(i18nKeys.BUTTONS.LOGOUT)
-          }
-          onCancel={() => setModalVisible(false)}
-          onAction={() => {
-            setModalVisible(false);
-            if (modalType === 'delete') {
-              setIsDeletingAccount(true);
-              dispatch(deleteAccRequest());
-            } else {
-              setIsLoggingOut(true);
-              dispatch(logoutRequest());
+        </SafeAreaView>
+        {modalVisible && (
+          <DestructiveModal
+            visible={modalVisible}
+            icon={
+              modalType === 'delete'
+                ? ICONS.DELETE_ACCOUNT_MODAL
+                : ICONS.LOGOUT_MODAL
             }
-          }}
-        />
-      )}
-      {isActionInProgress && (
-        <Modal
-          visible={isActionInProgress}
-          animationType="fade"
-          onRequestClose={() => {}}
-        >
-          <View style={styles.logoutLoaderContainer}>
-            <Loader size="large" />
-          </View>
-        </Modal>
-      )}
+            title={
+              modalType === 'delete'
+                ? t(i18nKeys.MODALS.DELETE)
+                : t(i18nKeys.MODALS.LOGOUT)
+            }
+            actionText={
+              modalType === 'delete'
+                ? t(i18nKeys.BUTTONS.DELETE)
+                : t(i18nKeys.BUTTONS.LOGOUT)
+            }
+            onCancel={() => setModalVisible(false)}
+            onAction={handleConfirmDestructive}
+          />
+        )}
+        {isActionInProgress && (
+          <Modal
+            visible={isActionInProgress}
+            animationType="fade"
+            onRequestClose={() => {}}
+          >
+            <View style={styles.logoutLoaderContainer}>
+              <Loader size="large" />
+            </View>
+          </Modal>
+        )}
+      </ImageBackground>
     </View>
   );
 };
@@ -488,13 +416,9 @@ MODAL VISIBILITY & PROFILE ITEMS
 export default Profile;
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
   mainContainer: {
     flex: 1,
     backgroundColor: COLORS.BACKGROUND,
-    overflow: 'hidden',
   },
   logoutLoaderContainer: {
     flex: 1,
@@ -502,20 +426,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bgImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
+  headerBackground: {
+    width: '100%',
+    height: '100%',
+  },
+  safeAreaHeader: {
+    flex: 1,
     width: '100%',
   },
   headerTopRow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1,
+    marginTop: METRICS.ms(14),
+    position: 'relative',
+  },
+  compactHeaderTopRow: {
+    marginTop: 0,
   },
   headerTitle: {
     fontSize: Typography.fontSizes.fs18,
@@ -538,9 +465,11 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     paddingHorizontal: METRICS.ms(20),
+    marginTop: METRICS.s(15),
   },
   compactMainContent: {
     paddingHorizontal: METRICS.ms(16),
+    marginTop: METRICS.s(6),
   },
   profileCardContainer: {
     alignItems: 'center',
@@ -584,7 +513,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
   },
   gridContainer: {
-    marginTop: METRICS.ms(4),
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -595,6 +523,7 @@ const styles = StyleSheet.create({
     height: METRICS.s(82),
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
+    borderBottomColor: COLORS.PRIMARY,
     padding: METRICS.ms(12),
     marginBottom: METRICS.ms(10),
     position: 'relative',
@@ -629,6 +558,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'right',
+    //alignItems: 'flex-end',
     marginBottom: METRICS.ms(4),
   },
   destructiveText: {
@@ -654,7 +584,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_SECONDARY,
-    marginTop: METRICS.ms(5),
+    marginTop: METRICS.ms(10),
   },
   compactVersionText: {
     marginTop: METRICS.ms(4),
