@@ -13,22 +13,12 @@ import {
   refreshTokenFailed,
   getDistrictFailed,
   checkUpdateFailed,
-  resendOtpRequest,
-  resendOtpSuccess,
   deleteAccRequest,
   deleteAccSuccess,
   masterDetailsReq,
-  resendOtpFailed,
   deleteAccFailed,
-  logoutRequest,
   logoutSuccess,
-  loginRequest,
-  loginSuccess,
   logoutFailed,
-  loginFailed,
-  otpRequest,
-  otpSuccess,
-  otpFailed,
 } from '../Slices/AuthSlice';
 
 const checkUpdateSaga = function* checkUpdateWorkerSaga() {
@@ -68,49 +58,6 @@ const refreshTokenSaga = function* refreshTokenWorkerSaga() {
     }
   } catch (error) {
     yield put(refreshTokenFailed({ message: error?.message }));
-  }
-};
-
-const loginSaga = function* loginWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.login, payload);
-    if (response && response?.token) {
-      //yield put(setToken(response?.token));
-      GLOBAL.userToken = response?.token;
-      yield put(loginSuccess(response));
-    } else {
-      yield put(loginFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      loginFailed(error?.response?.data ?? { message: error?.message }),
-    );
-  }
-};
-
-const verifyOtpSaga = function* verifyOtpWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.verifyOTP, payload);
-    if (response && response?.data) {
-      yield put(otpSuccess(response));
-    } else {
-      yield put(otpFailed(response));
-    }
-  } catch (error) {
-    yield put(otpFailed(error?.response?.data ?? { message: error?.message }));
-  }
-};
-
-const resendOtpSaga = function* resendOtpWorkerSaga() {
-  try {
-    const response = yield call(ApiService.resendOtp);
-    if (response) {
-      yield put(resendOtpSuccess(response));
-    } else {
-      yield put(resendOtpFailed(response));
-    }
-  } catch (error) {
-    yield put(resendOtpFailed({ message: error?.message }));
   }
 };
 
@@ -157,11 +104,7 @@ export function* watchAuthSaga() {
     takeEvery(masterDetailsReq.type, masterDetailSaga),
     takeEvery(checkUpdateRequest.type, checkUpdateSaga),
     takeEvery(refreshTokenRequest.type, refreshTokenSaga),
-    takeEvery(loginRequest.type, loginSaga),
-    takeEvery(otpRequest.type, verifyOtpSaga),
     takeEvery(getDistrictRequest.type, getDistrictSaga),
-    takeEvery(resendOtpRequest.type, resendOtpSaga),
-    takeEvery(logoutRequest.type, logoutSaga),
     takeEvery(deleteAccRequest.type, deleteAccountSaga),
   ]);
 }

@@ -1,9 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import authReducer, {
-  deleteAccSuccess,
-  logoutFailed,
-  logoutSuccess,
-} from './AuthSlice';
+import authReducer from './AuthSlice';
 import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
 import homeReducer from './HomeSlice';
@@ -19,34 +15,34 @@ const combinedReducers = combineReducers({
   [apiSlice.reducerPath]: apiSlice.reducer,
 });
 
-export const resetApp = () => ({ type: 'app/reset' });
-
-const RESET_ACTIONS = [
-  'app/reset',
-  logoutSuccess.type,
-  logoutFailed.type,
-  deleteAccSuccess.type,
-];
+export const RESET_APP = 'app/reset';
+export const resetApp = (options = { preserveMasterDetails: true }) => ({
+  type: RESET_APP,
+  payload: options,
+});
 
 const appReducer = (state, action) => {
-  if (RESET_ACTIONS.includes(action.type)) {
-    const masterDetails = state?.auth?.masterDetails;
+  if (action.type === RESET_APP) {
+    const preserveMasterDetails = action.payload?.preserveMasterDetails ?? true;
+    const masterDetails = preserveMasterDetails
+      ? state?.auth?.masterDetails
+      : undefined;
+
     const nextState = combinedReducers(undefined, action);
 
-    if (
-      [logoutSuccess.type, logoutFailed.type, deleteAccSuccess.type].includes(
-        action.type,
-      ) &&
-      masterDetails
-    ) {
+    if (masterDetails) {
       return {
         ...nextState,
-        auth: { ...nextState.auth, masterDetails },
+        auth: {
+          ...nextState.auth,
+          masterDetails,
+        },
       };
     }
 
     return nextState;
   }
+
   return combinedReducers(state, action);
 };
 

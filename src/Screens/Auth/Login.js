@@ -21,6 +21,7 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
 import {
+  GLOBAL,
   handleFailResponse,
   navigate,
   ToastMessage,
@@ -28,8 +29,9 @@ import {
 } from '../../Helpers';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginRequest } from '../../Redux/Slices/AuthSlice';
 import ModalToastHost from '../../Components/Common/ModalToastHost';
+import { useLoginMutation } from '../../Redux/APIs';
+import { setToken } from '../../Redux/Slices/AuthSlice';
 
 const Login = () => {
   const dispatch = useDispatch();
@@ -37,9 +39,12 @@ const Login = () => {
   const insets = useSafeAreaInsets();
   const [viewportHeight, setViewportHeight] = useState(0);
 
-  const { loginRes, refreshRes, updateRes, masterDetails } = useSelector(
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation();
+
+  const { refreshRes, updateRes, masterDetails } = useSelector(
     state => state.auth,
   );
+
   const isCompact =
     (viewportHeight || height - insets.top - insets.bottom) < 720;
 
@@ -52,7 +57,6 @@ SCREEN STATE & REFS
   const [callingCode, setCallingCode] = useState('91');
   const [rememberMe, setRememberMe] = useState(false);
   const [agreed, setAgreed] = useState(true);
-  const [loading, setLoading] = useState(false);
 
   const [hasError, setHasError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -62,7 +66,6 @@ SCREEN STATE & REFS
   const [webViewUrl, setWebViewUrl] = useState('');
   const [webViewTitle, setWebViewTitle] = useState('');
 
-  const isSubmitting = useRef(false);
   const hasShownStartupApiError = useRef(false);
 
   /* ----------------------------------------------------------------
@@ -71,11 +74,9 @@ FOCUS RESET & REDUX RESPONSE HANDLING
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(false);
       setHasError(false);
       setAgreedError(false);
       setErrorMsg('');
-      isSubmitting.current = false;
     }, []),
   );
 
@@ -89,36 +90,6 @@ FOCUS RESET & REDUX RESPONSE HANDLING
       ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 2500);
     }
   }, [masterDetails, refreshRes, updateRes]);
-
-  useEffect(() => {
-    const handleLogin = async () => {
-      if (!loginRes || !isSubmitting.current) return;
-
-      const { response, status } = loginRes;
-
-      if (status === CONST.RESPONSES.NULL) {
-        setLoading(true);
-      }
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        isSubmitting.current = false;
-        setLoading(false);
-
-        navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
-          phoneNumber: phoneNumber,
-          countryCode: `+${callingCode}`,
-          rememberMe: rememberMe,
-        });
-      }
-      if (status === CONST.RESPONSES.FAILED) {
-        isSubmitting.current = false;
-        setLoading(false);
-        handleFailResponse(response);
-        return;
-      }
-    };
-    handleLogin();
-  }, [callingCode, dispatch, loginRes, phoneNumber, rememberMe]);
 
   /* ----------------------------------------------------------------
 FORM INPUTS, LEGAL MODAL & SUBMISSION
@@ -166,7 +137,7 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     });
   }, [agreedError]);
 
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
     Keyboard.dismiss();
     const validation = validatePhone(countryCode, phoneNumber);
 
@@ -190,16 +161,30 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     setErrorMsg('');
     setHasError(false);
     setAgreedError(false);
-    setLoading(true);
-    isSubmitting.current = true;
 
     const formData = new FormData();
     formData.append('country_code', `+${callingCode}`);
     formData.append('phone_number', phoneNumber);
     formData.append('step', '1');
 
-    dispatch(loginRequest(formData));
-  }, [agreed, callingCode, countryCode, dispatch, phoneNumber, t]);
+    try {
+      const response = await login(formData).unwrap();
+      const otpToken =
+        response?.data?.token ?? response?.token ?? GLOBAL.refreshToken;
+
+      if (otpToken) {
+        GLOBAL.userToken = otpToken;
+        dispatch(setToken(otpToken));
+      }
+      navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+        phoneNumber,
+        countryCode: `+${callingCode}`,
+        rememberMe,
+      });
+    } catch (error) {
+      handleFailResponse(error?.data ?? error);
+    }
+  }, [agreed, callingCode, countryCode, login, phoneNumber, rememberMe]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -306,11 +291,11 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
           >
             <Button
               title={
-                loading
+                isLoggingIn
                   ? t(i18nKeys.BUTTONS.LOGGING_IN)
                   : t(i18nKeys.BUTTONS.CONTINUE)
               }
-              loading={loading}
+              loading={isLoggingIn}
               onPress={handleContinue}
             />
             <TouchableOpacity
@@ -320,7 +305,7 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
               ]}
               activeOpacity={0.8}
               onPress={() => navigate('Placeholder')}
-              disabled={isSubmitting.current}
+              disabled={isLoggingIn}
             >
               <Text style={styles.guestButtonText}>
                 {t(i18nKeys.BUTTONS.GUEST_CONTINUE)}

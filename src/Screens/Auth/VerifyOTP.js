@@ -29,24 +29,15 @@ import { CONST, ICONS } from '../../Config';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 import { AdaptiveScrollView, Button, Header } from '../../Components/Common';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
+import { setToken } from '../../Redux/Slices/AuthSlice';
+import { updateProfile } from '../../Redux/Slices/ProfileSlice';
 import {
-  clearOtpState,
-  clearResend,
-  otpRequest,
-  resendOtpRequest,
-  setToken,
-} from '../../Redux/Slices/AuthSlice';
-import {
-  clearVerifyState,
-  updateProfile,
-  verifyChangeNumberReq,
-} from '../../Redux/Slices/ProfileSlice';
-
-/* ----------------------------------------------------------------
-CONSTANTS & FORMATTING HELPERS
-------------------------------------------------------------------- */
+  useResendOtpMutation,
+  useVerifyChangeNumberMutation,
+  useVerifyOtpMutation,
+} from '../../Redux/APIs';
 
 const OTP_CELL_COUNT = 4;
 const RESEND_TIMER_SECONDS = 60;
@@ -65,15 +56,14 @@ const VerifyOTP = ({ route }) => {
   const { phoneNumber, countryCode, rememberMe, changeNumber, isChange } =
     route.params || {};
 
-  const { resendOtpRes, otpRes } = useSelector(state => state.auth);
-  const { verifyChangeNumRes } = useSelector(state => state.profile);
+  const [verifyOtp, { isLoading: isVerifyingOtp }] = useVerifyOtpMutation();
+  const [resendOtp, { isLoading: isResendingOtp }] = useResendOtpMutation();
+  const [verifyChangeNumber, { isLoading: isVerifyingChange }] =
+    useVerifyChangeNumberMutation();
 
-  /* ----------------------------------------------------------------
-SCREEN STATE & CODE FIELD HOOKS
-------------------------------------------------------------------- */
+  const loading = isVerifyingOtp || isVerifyingChange;
 
   const [value, setValue] = useState('');
-  const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(RESEND_TIMER_SECONDS);
   const [isResendActive, setIsResendActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -87,22 +77,15 @@ SCREEN STATE & CODE FIELD HOOKS
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(false);
       setErrorMsg('');
     }, []),
   );
 
-  /* ----------------------------------------------------------------
-COUNTDOWN & REDUX RESPONSE HANDLING
-------------------------------------------------------------------- */
-
   useEffect(() => {
     if (!isChange || hasRequestedChangeOtp.current) return;
-
     hasRequestedChangeOtp.current = true;
-    dispatch(clearResend());
-    dispatch(resendOtpRequest());
-  }, [dispatch, isChange]);
+    resendOtp().catch(() => {});
+  }, [isChange, resendOtp]);
 
   useEffect(() => {
     let interval = null;
@@ -116,119 +99,6 @@ COUNTDOWN & REDUX RESPONSE HANDLING
     return () => clearInterval(interval);
   }, [timer]);
 
-  useEffect(() => {
-    const verifyChangedNumber = () => {
-      if (
-        !verifyChangeNumRes ||
-        verifyChangeNumRes.status === CONST.RESPONSES.NULL
-      )
-        return;
-
-      const { status, response } = verifyChangeNumRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        setLoading(false);
-        dispatch(
-          updateProfile({
-            phone_number: phoneNumber,
-            ...(countryCode ? { country_code: countryCode } : {}),
-          }),
-        );
-        dispatch(clearVerifyState());
-        navigate(CONST.SCREENS.MAIN, {
-          screen: CONST.SCREENS.DASHBOARD.PROFILE,
-        });
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setLoading(false);
-        dispatch(clearVerifyState());
-        handleFailResponse(response);
-        setErrorMsg(response?.message || '');
-      }
-    };
-    verifyChangedNumber();
-  }, [verifyChangeNumRes, dispatch, phoneNumber, countryCode]);
-
-  useEffect(() => {
-    const checkResend = () => {
-      if (!resendOtpRes) return;
-
-      const { response, status } = resendOtpRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        setValue('');
-        setTimer(RESEND_TIMER_SECONDS);
-        setIsResendActive(false);
-        if (!isChange) {
-          ToastMessage.success(t(i18nKeys.TOAST.NEW_OTP), 3500);
-        }
-        dispatch(clearResend());
-      } else if (status === CONST.RESPONSES.FAILED) {
-        handleFailResponse(response);
-        setErrorMsg(response?.message || '');
-        dispatch(clearResend());
-      }
-    };
-    checkResend();
-  }, [dispatch, isChange, resendOtpRes]);
-
-  useEffect(() => {
-    const checkOtp = async () => {
-      if (!otpRes || !loading || changeNumber) return;
-
-      const { response, status } = otpRes;
-      //console.log('Verify OTP: ', response);
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        if (isChange) {
-          setLoading(false);
-          dispatch(clearOtpState());
-          navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
-            phone: phoneNumber,
-          });
-          return;
-        }
-        setLoading(false);
-        const completedSteps = response?.data?.completed_steps ?? 0;
-        if (completedSteps >= 3) {
-          if (GLOBAL.userToken) {
-            dispatch(setToken(GLOBAL.userToken));
-            if (rememberMe) {
-              await reduxStorage.setItem('user-token', GLOBAL.userToken);
-            }
-          }
-          replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
-          dispatch(clearOtpState());
-        } else {
-          navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
-            phoneNumber: phoneNumber,
-            countryCode: countryCode,
-            completedSteps: completedSteps,
-            rememberMe: rememberMe,
-          });
-          dispatch(clearOtpState());
-        }
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setLoading(false);
-        handleFailResponse(response);
-        setErrorMsg(response?.message || '');
-        dispatch(clearOtpState());
-      }
-    };
-    checkOtp();
-  }, [
-    countryCode,
-    dispatch,
-    isChange,
-    loading,
-    otpRes,
-    phoneNumber,
-    rememberMe,
-  ]);
-
-  /* ----------------------------------------------------------------
-OTP INPUT, VERIFY & RESEND HANDLERS
-------------------------------------------------------------------- */
-
   const handleCodeChange = useCallback(
     text => {
       const numericText = text.replace(/[^0-9]/g, '').slice(0, OTP_CELL_COUNT);
@@ -238,11 +108,10 @@ OTP INPUT, VERIFY & RESEND HANDLERS
     [errorMsg],
   );
 
-  const handleVerify = useCallback(() => {
+  const handleVerify = useCallback(async () => {
     Keyboard.dismiss();
-    if (value.length < OTP_CELL_COUNT) return;
+    if (value.length < OTP_CELL_COUNT || loading) return;
 
-    setLoading(true);
     setErrorMsg('');
 
     if (changeNumber) {
@@ -252,19 +121,92 @@ OTP INPUT, VERIFY & RESEND HANDLERS
       formData.append('phone_number', phoneNumber);
       formData.append('otp_code', value);
 
-      dispatch(verifyChangeNumberReq(formData));
-    } else {
-      const formData = new FormData();
-      formData.append('otp_type', 'phone');
-      formData.append('otp_code', value);
-      dispatch(otpRequest(formData));
+      try {
+        await verifyChangeNumber(formData).unwrap();
+        dispatch(
+          updateProfile({
+            phone_number: phoneNumber,
+            ...(countryCode ? { country_code: countryCode } : {}),
+          }),
+        );
+        navigate(CONST.SCREENS.MAIN, {
+          screen: CONST.SCREENS.DASHBOARD.PROFILE,
+        });
+      } catch (error) {
+        const payload = error?.data ?? error;
+        handleFailResponse(payload);
+        setErrorMsg(payload?.message || '');
+      }
+      return;
     }
-  }, [changeNumber, countryCode, dispatch, phoneNumber, value]);
 
-  const handleResend = useCallback(() => {
-    if (!isResendActive) return;
-    dispatch(resendOtpRequest());
-  }, [dispatch, isResendActive]);
+    const formData = new FormData();
+    formData.append('otp_type', 'phone');
+    formData.append('otp_code', value);
+
+    try {
+      const response = await verifyOtp(formData).unwrap();
+      if (isChange) {
+        navigate(CONST.SCREENS.PROFILE.CHANGE_NUMBER, {
+          phone: phoneNumber,
+        });
+        return;
+      }
+
+      const completedSteps = response?.data?.completed_steps ?? 0;
+      if (completedSteps >= 3) {
+        const token = response?.data?.token ?? GLOBAL.userToken;
+        if (token) {
+          GLOBAL.userToken = token;
+          dispatch(setToken(token));
+          if (rememberMe) {
+            await reduxStorage.setItem('user-token', token);
+          }
+        }
+        replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
+      } else {
+        navigate(CONST.SCREENS.AUTH.COMPLETE_PROFILE, {
+          phoneNumber,
+          countryCode,
+          completedSteps,
+          rememberMe,
+        });
+      }
+    } catch (error) {
+      const payload = error?.data ?? error;
+      handleFailResponse(payload);
+      setErrorMsg(payload?.message || '');
+    }
+  }, [
+    changeNumber,
+    countryCode,
+    dispatch,
+    isChange,
+    loading,
+    phoneNumber,
+    rememberMe,
+    value,
+    verifyChangeNumber,
+    verifyOtp,
+  ]);
+
+  const handleResend = useCallback(async () => {
+    if (!isResendActive || isResendingOtp) return;
+    try {
+      await resendOtp().unwrap();
+      setValue('');
+      setTimer(RESEND_TIMER_SECONDS);
+      setIsResendActive(false);
+      setErrorMsg('');
+      if (!isChange) {
+        ToastMessage.success(t(i18nKeys.TOAST.NEW_OTP), 3500);
+      }
+    } catch (error) {
+      const payload = error?.data ?? error;
+      handleFailResponse(payload);
+      setErrorMsg(payload?.message || '');
+    }
+  }, [isChange, isResendActive, isResendingOtp, resendOtp]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -328,13 +270,14 @@ OTP INPUT, VERIFY & RESEND HANDLERS
               <View style={styles.resendContainer}>
                 <TouchableOpacity
                   onPress={handleResend}
-                  disabled={!isResendActive}
+                  disabled={!isResendActive || isResendingOtp}
                   activeOpacity={0.7}
                 >
                   <Text
                     style={[
                       styles.resendText,
-                      !isResendActive && styles.resendTextDisabled,
+                      (!isResendActive || isResendingOtp) &&
+                        styles.resendTextDisabled,
                     ]}
                   >
                     {t(i18nKeys.BUTTONS.RESEND_CODE)}

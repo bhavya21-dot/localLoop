@@ -1,9 +1,54 @@
-import { CONST } from '../../Config';
+import { Platform } from 'react-native';
+import { CONST, VARIABLE } from '../../Config';
 import { API } from './Apis';
 import { apiSlice } from './apiSlice';
+import { GLOBAL } from '../../Helpers/Global';
+
+const DEVICE_TYPE = Platform.OS === 'ios' ? 'iOS' : 'Android';
 
 export const authAPI = apiSlice.injectEndpoints({
   endpoints: builder => ({
+    login: builder.mutation({
+      query: formData => ({
+        url: API.LOGIN,
+        method: CONST.METHODS.POST,
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.userToken || GLOBAL.refreshToken}`,
+          istestdata: VARIABLE.IS_TESTDATA,
+          devicetoken: '123456',
+          devicetype: DEVICE_TYPE,
+          appversion: '1.0',
+          osversion: String(Platform.Version),
+          ipaddress: '192.168.100.168',
+          languageno: '0',
+        },
+      }),
+    }),
+
+    verifyOtp: builder.mutation({
+      query: formData => ({
+        url: API.VERIFY_OTP,
+        method: CONST.METHODS.POST,
+        body: formData,
+      }),
+    }),
+
+    resendOtp: builder.mutation({
+      query: () => ({
+        url: API.RESEND_OTP,
+        method: CONST.METHODS.GET,
+      }),
+    }),
+
+    verifyChangeNumber: builder.mutation({
+      query: formData => ({
+        url: API.VERIFY_CHANGE_NUMBER,
+        method: CONST.METHODS.POST,
+        body: formData,
+      }),
+    }),
+
     logout: builder.mutation({
       query: () => ({
         url: API.LOGOUT,
@@ -19,4 +64,11 @@ export const authAPI = apiSlice.injectEndpoints({
   }),
 });
 
-export const { useLogoutMutation, useDeleteAccountMutation } = authAPI;
+export const {
+  useLogoutMutation,
+  useDeleteAccountMutation,
+  useLoginMutation,
+  useResendOtpMutation,
+  useVerifyChangeNumberMutation,
+  useVerifyOtpMutation,
+} = authAPI;

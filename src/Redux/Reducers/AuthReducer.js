@@ -46,71 +46,11 @@ GET MASTER DETAILS
   },
 
   /* --------------------------------------------------
-LOGIN
+SET TOKEN
 ----------------------------------------------------- */
-
-  loginRequest: state => {
-    state.loginRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  loginSuccess: (state, action) => {
-    state.loginRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  loginFailed: (state, action) => {
-    state.loginRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
   setToken: (state, action) => {
     state.userToken = action.payload;
   },
-
-  /* --------------------------------------------------
-OTP
------------------------------------------------------ */
-
-  otpRequest: state => {
-    state.otpRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  otpSuccess: (state, action) => {
-    state.otpRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  otpFailed: (state, action) => {
-    state.otpRes = { status: CONST.RESPONSES.FAILED, response: action.payload };
-  },
-  clearOtpState: state => {
-    state.otpRes = null;
-  },
-
-  /* --------------------------------------------------
-RESEND OTP
------------------------------------------------------ */
-
-  resendOtpRequest: state => {
-    state.resendOtpRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  resendOtpSuccess: (state, action) => {
-    state.resendOtpRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  resendOtpFailed: (state, action) => {
-    state.resendOtpRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearResend: state => {
-    state.resendOtpRes = null;
-  },
-
   /* --------------------------------------------------
 GET DISTRICTS
 ----------------------------------------------------- */
@@ -133,35 +73,6 @@ GET DISTRICTS
       response: action.payload,
     };
   },
-
-  /* --------------------------------------------------
-LOGOUT
------------------------------------------------------ */
-
-  logoutRequest: state => {
-    state.logoutRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
-  },
-  logoutSuccess: (state, action) => {
-    state.logoutRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-    state.loginRes = null;
-    state.userToken = null;
-  },
-  logoutFailed: (state, action) => {
-    state.logoutRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearLogoutRes: state => {
-    state.logoutRes = null;
-  },
-
   /* --------------------------------------------------
 DELETE ACCOUNT
 ----------------------------------------------------- */
