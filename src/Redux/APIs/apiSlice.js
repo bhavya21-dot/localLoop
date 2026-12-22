@@ -51,6 +51,7 @@ export const apiSlice = createApi({
     'Profile',
     'DealComments',
     'Deals',
+    'Businesses',
   ],
   keepUnusedDataFor: 600,
   endpoints: () => ({}),

@@ -8,9 +8,15 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { goBack, navigate, ToastMessage, uploadImage } from '../../../Helpers';
+import { navigate, ToastMessage, uploadImage } from '../../../Helpers';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -20,79 +26,114 @@ import { Input, Button, TitleHeader } from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import ImageCropPicker from 'react-native-image-crop-picker';
-import { useDispatch, useSelector } from 'react-redux';
-import {
-  clearEditState,
-  editProfileRequest,
-  updateProfile,
-} from '../../../Redux/Slices/ProfileSlice';
+import { useSelector } from 'react-redux';
 import { ImagePickerModal } from '../../../Components/Modals';
+import {
+  authAPI,
+  useEditProfileMutation,
+  useGetProfileQuery,
+} from '../../../Redux/APIs';
 
 const EditProfile = () => {
-  const dispatch = useDispatch();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [viewportHeight, setViewportHeight] = useState(0);
-  const { editProfileRes, getProfileRes } = useSelector(state => state.profile);
-  const profileData = getProfileRes?.response?.data ?? getProfileRes?.response;
-  const { masterDetails } = useSelector(state => state.auth);
-  const masterData = masterDetails?.response;
 
-  // Screen States
+  const userToken = useSelector(state => state.auth?.userToken);
+  const authMasterDetails = useSelector(state => state.auth?.masterDetails);
+  const cachedMasterDetails = useSelector(
+    state => authAPI.endpoints.getMasterDetails.select()(state)?.data,
+  );
+
+  const masterData = useMemo(() => {
+    const raw =
+      authMasterDetails?.response ??
+      authMasterDetails?.data ??
+      cachedMasterDetails?.response ??
+      cachedMasterDetails?.data ??
+      cachedMasterDetails;
+    return raw?.mediaBaseUrl ? raw : raw?.data ?? raw;
+  }, [authMasterDetails, cachedMasterDetails]);
+
+  const { data: profileResponse } = useGetProfileQuery(undefined, {
+    skip: !userToken,
+  });
+
+  const profileData = useMemo(
+    () =>
+      profileResponse?.response?.data ??
+      profileResponse?.response ??
+      profileResponse?.data ??
+      profileResponse,
+    [profileResponse],
+  );
+
+  const [editProfileMutation, { isLoading: isSaving }] =
+    useEditProfileMutation();
+
   const [fullName, setFullName] = useState('');
   const [nameError, setNameError] = useState(false);
   const [nameErrorMsg, setNameErrorMsg] = useState('');
   const [district, setDistrict] = useState(null);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [loading, setLoading] = useState(false);
   const [profileUri, setProfileUrl] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [visible, setVisible] = useState(false);
+
   const isCompact =
     (viewportHeight || height - insets.top - insets.bottom) < 700;
-  const isSubmiting = useRef(null);
+  const selectedImageRef = useRef(selectedImage);
+  selectedImageRef.current = selectedImage;
   const profileSnapshot = useRef(null);
-  const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
+
+  const baseUrl = String(masterData?.mediaBaseUrl?.baseUrl ?? '').replace(
+    /\/+$/,
+    '',
+  );
+  const folder = String(
+    masterData?.mediaBaseUrl?.profile_image ??
+      masterData?.mediaBaseUrl?.profileImage ??
+      'profile-image',
+  ).replace(/^\/+|\/+$/g, '');
+
   const imageSource =
     profileUri && profileUri !== 'null'
       ? { uri: profileUri }
       : ICONS.PROFILE_PLACEHOLDER;
 
-  // Track changes in form
   const initialFullName = (profileData?.full_name ?? '').trim();
   const nameChanged = fullName?.trim() !== initialFullName;
   const profileChanged = Boolean(selectedImage?.path);
   const changed = nameChanged || profileChanged;
 
-  /* ----------------------------------------------------------------
-PROFILE DATA
-------------------------------------------------------------------- */
-
   useEffect(() => {
-    if (profileData) {
-      setFullName(profileData?.full_name);
-      setDistrict(profileData?.districts?.[0]?.district || null);
-      setPhoneNumber(profileData?.phone_number);
-      if (!selectedImage?.path) {
-        if (
-          profileData?.profile_image &&
-          profileData.profile_image !== 'null'
-        ) {
-          const imageName = profileData.profile_image;
-          const imageUrl = /^https?:\/\//i.test(imageName)
-            ? imageName
-            : `${IMAGE_URL}profile-image/${imageName.replace(/^\/+/, '')}`;
-          setProfileUrl(imageUrl);
+    if (!profileData) return;
+
+    setFullName(profileData?.full_name ?? '');
+    setDistrict(profileData?.districts?.[0]?.district || null);
+    setPhoneNumber(profileData?.phone_number ?? '');
+
+    if (!selectedImageRef.current?.path) {
+      const rawImage = String(profileData?.profile_image ?? '').trim();
+      if (rawImage && rawImage !== 'null' && rawImage !== 'undefined') {
+        if (/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(rawImage)) {
+          setProfileUrl(rawImage);
+        } else if (baseUrl && /^https?:\/\//i.test(baseUrl)) {
+          const cleanName = rawImage.replace(/^\/+/, '');
+          const key =
+            cleanName.includes('/') || cleanName.startsWith(`${folder}/`)
+              ? cleanName
+              : `${folder}/${cleanName}`;
+          setProfileUrl(`${baseUrl}/${key}`);
         } else {
           setProfileUrl(null);
         }
+      } else {
+        setProfileUrl(null);
       }
     }
-  }, [profileData, IMAGE_URL, selectedImage]);
+  }, [baseUrl, folder, profileData]);
 
-  /* ----------------------------------------------------------------
-IMAGE PICKER HANDLERS
-------------------------------------------------------------------- */
   const pickerOptions = {
     width: 400,
     height: 400,
@@ -102,8 +143,8 @@ IMAGE PICKER HANDLERS
     mediaType: 'photo',
   };
 
-  const handleOpenCamera = () => {
-    if (loading) return;
+  const handleOpenCamera = useCallback(() => {
+    if (isSaving) return;
     ImageCropPicker.openCamera(pickerOptions)
       .then(image => {
         setSelectedImage(image);
@@ -114,10 +155,10 @@ IMAGE PICKER HANDLERS
           console.log('Camera Error: ', error);
         }
       });
-  };
+  }, [isSaving]);
 
-  const handleOpenGallery = () => {
-    if (loading) return;
+  const handleOpenGallery = useCallback(() => {
+    if (isSaving) return;
     ImageCropPicker.openPicker(pickerOptions)
       .then(image => {
         setSelectedImage(image);
@@ -128,14 +169,10 @@ IMAGE PICKER HANDLERS
           console.log('Gallery Error: ', error);
         }
       });
-  };
+  }, [isSaving]);
 
-  /* ----------------------------------------------------------------
-SAVE PROFILE & RESPONSE HANDLING
-------------------------------------------------------------------- */
-
-  const handleSave = async () => {
-    if (loading) return;
+  const handleSave = useCallback(async () => {
+    if (isSaving) return;
     const updatedFullName = fullName?.trim();
     if (!updatedFullName) {
       setNameError(true);
@@ -145,17 +182,18 @@ SAVE PROFILE & RESPONSE HANDLING
     if (!changed) return;
 
     Keyboard.dismiss();
-    setLoading(true);
     profileSnapshot.current = {
       full_name: profileData?.full_name,
       profile_image: profileData?.profile_image,
+      profileUri,
     };
-    dispatch(updateProfile({ full_name: updatedFullName }));
 
     try {
       const formData = new FormData();
       formData.append('full_name', updatedFullName);
-      formData.append('email', profileData?.email_id);
+      if (profileData?.email_id) {
+        formData.append('email', profileData.email_id);
+      }
 
       if (selectedImage?.path) {
         const fileName = await uploadImage({
@@ -165,62 +203,54 @@ SAVE PROFILE & RESPONSE HANDLING
           media: masterData?.mediaBaseUrl,
         });
         formData.append('profile_image', fileName);
-        dispatch(updateProfile({ profile_image: fileName }));
       }
-      dispatch(editProfileRequest(formData));
-      isSubmiting.current = true;
-    } catch (e) {
+
+      await editProfileMutation(formData).unwrap();
+      profileSnapshot.current = null;
+      setSelectedImage(null);
+      navigate(CONST.SCREENS.MAIN, {
+        screen: CONST.SCREENS.DASHBOARD.PROFILE,
+      });
+    } catch (error) {
       if (profileSnapshot.current) {
-        dispatch(updateProfile(profileSnapshot.current));
+        setFullName(profileSnapshot.current.full_name ?? '');
+        setProfileUrl(profileSnapshot.current.profileUri ?? null);
         profileSnapshot.current = null;
       }
-      setLoading(false);
-      ToastMessage.error(t(i18nKeys.ERROR.IMAGE_FAILED), 2000);
+
+      const rawData = error?.data;
+      if (typeof rawData === 'string' && rawData.trim().startsWith('<')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 3500);
+        return;
+      }
+
+      ToastMessage.error(
+        rawData?.message || error?.message || t(i18nKeys.ERROR.IMAGE_FAILED),
+        3500,
+      );
     }
-  };
+  }, [
+    changed,
+    editProfileMutation,
+    fullName,
+    isSaving,
+    masterData?.config,
+    masterData?.mediaBaseUrl,
+    profileData?.email_id,
+    profileData?.full_name,
+    profileData?.profile_image,
+    profileUri,
+    selectedImage,
+  ]);
 
-  useEffect(() => {
-    const handleEditProfile = () => {
-      if (!editProfileRes) return;
-
-      const { status, response } = editProfileRes;
-      //console.log('Edit Profile: ', response);
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        isSubmiting.current = false;
-        profileSnapshot.current = null;
-        setLoading(false);
-        dispatch(clearEditState());
-        navigate(CONST.SCREENS.MAIN, {
-          screen: CONST.SCREENS.DASHBOARD.PROFILE,
-        });
-      } else if (status === CONST.RESPONSES.FAILED) {
-        isSubmiting.current = false;
-        if (profileSnapshot.current) {
-          dispatch(updateProfile(profileSnapshot.current));
-          profileSnapshot.current = null;
-        }
-        setLoading(false);
-        ToastMessage.error(response?.message, 3500);
-        dispatch(clearEditState());
-        goBack();
-      }
-    };
-    handleEditProfile();
-  }, [dispatch, editProfileRes]);
-
-  /* ----------------------------------------------------------------
-PHONE NUMBER CHANGE NAVIGATION
-------------------------------------------------------------------- */
-
-  const handleChange = () => {
-    if (loading) return;
+  const handleChange = useCallback(() => {
+    if (isSaving) return;
     navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
       phoneNumber: profileData?.phone_number,
       countryCode: profileData?.country_code,
       isChange: true,
     });
-  };
+  }, [isSaving, profileData?.country_code, profileData?.phone_number]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -242,7 +272,7 @@ PHONE NUMBER CHANGE NAVIGATION
           <TitleHeader
             title={t(i18nKeys.HEADERS.EDIT_PROFILE)}
             containerStyles={isCompact && styles.compactTitleHeader}
-            disabled={loading}
+            disabled={isSaving}
           />
           <View
             style={[
@@ -275,7 +305,7 @@ PHONE NUMBER CHANGE NAVIGATION
                   Keyboard.dismiss();
                   setVisible(true);
                 }}
-                disabled={loading}
+                disabled={isSaving}
               >
                 <Image
                   source={ICONS.CAMERA}
@@ -309,7 +339,7 @@ PHONE NUMBER CHANGE NAVIGATION
               rowStyles={[styles.inputRow, isCompact && styles.compactInputRow]}
               labelStyles={styles.labelStyles}
               wrapperStyles={styles.wrapperStyles}
-              editable={!loading}
+              editable={!isSaving}
             />
             <Input
               label={t(i18nKeys.LABELS.DISTRICT)}
@@ -340,7 +370,7 @@ PHONE NUMBER CHANGE NAVIGATION
                 style={styles.changeButton}
                 activeOpacity={0.8}
                 onPress={handleChange}
-                disabled={loading}
+                disabled={isSaving}
               >
                 <Text style={styles.changeButtonText}>
                   {t(i18nKeys.BUTTONS.CHANGE)}
@@ -357,17 +387,17 @@ PHONE NUMBER CHANGE NAVIGATION
           >
             <Button
               title={
-                loading ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
+                isSaving ? t(i18nKeys.BUTTONS.SAVING) : t(i18nKeys.BUTTONS.SAVE)
               }
-              loading={loading}
-              disabled={loading || (!changed && Boolean(fullName.trim()))}
+              loading={isSaving}
+              disabled={isSaving || (!changed && Boolean(fullName.trim()))}
               onPress={handleSave}
             />
           </View>
         </View>
 
         <ImagePickerModal
-          visible={visible && !loading}
+          visible={visible && !isSaving}
           onClose={() => setVisible(false)}
           onCameraPress={handleOpenCamera}
           onGalleryPress={handleOpenGallery}

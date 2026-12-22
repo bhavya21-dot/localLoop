@@ -62,6 +62,23 @@ export const profileAPI = apiSlice.injectEndpoints({
         body,
       }),
     }),
+
+    changePhoneNumber: builder.mutation({
+      query: body => ({
+        url: API.CHANGE_NUMBER,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+    }),
+
+    editProfile: builder.mutation({
+      query: body => ({
+        url: API.EDIT_PROFILE,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: [{ type: 'Profile', id: 'ME' }],
+    }),
   }),
 });
 
@@ -70,4 +87,6 @@ export const {
   useUpdateNotificationSettingsMutation,
   useLazyGetUserPostsQuery,
   useLikePostMutation,
+  useChangePhoneNumberMutation,
+  useEditProfileMutation,
 } = profileAPI;

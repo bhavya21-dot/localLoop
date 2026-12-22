@@ -47,7 +47,7 @@ const Splash = ({ onFinish }) => {
     }, SPLASH_TIMEOUT_MS);
 
     const runStartupChecks = async () => {
-      const refreshPromise = triggerRefreshToken()
+      await triggerRefreshToken()
         .unwrap()
         .catch(() => null)
         .finally(finishRefresh);
@@ -98,7 +98,7 @@ const Splash = ({ onFinish }) => {
         .unwrap()
         .catch(() => null);
 
-      await Promise.allSettled([refreshPromise, updatePromise, masterPromise]);
+      await Promise.allSettled([updatePromise, masterPromise]);
     };
 
     runStartupChecks();

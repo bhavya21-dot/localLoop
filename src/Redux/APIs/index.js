@@ -18,8 +18,10 @@ export {
   useReportCommentMutation,
 } from './commentAPI';
 export {
+  authAPI,
   useLazyCheckUpdateQuery,
   useLazyGetMasterDetailsQuery,
+  useGetMasterDetailsQuery,
   useLogoutMutation,
   useDeleteAccountMutation,
   useLoginMutation,
@@ -33,6 +35,8 @@ export {
   useUpdateNotificationSettingsMutation,
   useLazyGetUserPostsQuery,
   useLikePostMutation,
+  useChangePhoneNumberMutation,
+  useEditProfileMutation,
 } from './profileAPI';
 export {
   useGetBusinessDealsQuery,
@@ -46,4 +50,5 @@ export {
   useDeleteBusinessMutation,
   useReportDealMutation,
   useDeleteDealMutation,
+  usePostDealMutation,
 } from './businessAPI';

@@ -235,7 +235,15 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
   const str = String(fileName).trim();
   if (!str) return null;
 
-  if (/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(str)) {
+  if (/^https?:\/\//i.test(str)) {
+    return str;
+  }
+  if (/^content:\/\//i.test(str)) {
+    return str;
+  }
+
+  const isBundleFileUri = /^file:\/\//i.test(str) && /\.app\//i.test(str);
+  if (/^file:\/\//i.test(str) && !isBundleFileUri) {
     return str;
   }
 
@@ -246,6 +254,22 @@ export const resolveMediaUri = (fileName, mediaBaseUrl, config, folderKey) => {
     .replace(/\\/g, '/')
     .replace(/^\/+|\/+$/g, '');
   let cleanName = str.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+
+  if (isBundleFileUri) {
+    const decodedPath = decodeURIComponent(cleanName);
+    const folderMarker = folder ? `${folder}/` : '';
+    const markerIndex = folderMarker
+      ? decodedPath.lastIndexOf(folderMarker)
+      : -1;
+    if (markerIndex >= 0) {
+      cleanName = decodedPath.slice(markerIndex + folderMarker.length);
+    } else if (folder) {
+      const segments = decodedPath.split('/');
+      cleanName = segments.slice(-1).join('/');
+    } else {
+      return null;
+    }
+  }
 
   if (!cleanName) return null;
   while (folder && cleanName.startsWith(`${folder}/`)) {

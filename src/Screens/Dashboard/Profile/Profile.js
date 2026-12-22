@@ -34,6 +34,7 @@ import {
   apiSlice,
   useDeleteAccountMutation,
   useGetProfileQuery,
+  useGetMasterDetailsQuery,
   useLogoutMutation,
   useUpdateNotificationSettingsMutation,
 } from '../../../Redux/APIs';
@@ -57,7 +58,14 @@ const ProfileCard = React.memo(function ProfileCard({
           style={[styles.cardIcon, isCompact && styles.compactCardIcon]}
         />
       </View>
-      <Text style={styles.cardTitle}>{item.title}</Text>
+      <Text
+        style={[
+          styles.cardTitle,
+          (item.isDestructive || item.isLogout) && styles.destructiveText,
+        ]}
+      >
+        {item.title}
+      </Text>
       {item.isSwitch && (
         <TouchableOpacity
           style={[styles.switchStyle, isCompact && styles.compactSwitchStyle]}
@@ -82,17 +90,16 @@ const Profile = () => {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const userToken = useSelector(state => state.auth?.userToken);
-  const masterDetails = useSelector(state => state.auth.masterDetails);
-  const masterData = masterDetails?.response;
+  const activeToken = userToken ?? GLOBAL.userToken;
+  const { data: masterData } = useGetMasterDetailsQuery();
 
-  // Screen States
   const {
-    data: profileData,
+    data: profileResponse,
     error: profileError,
     isError: isProfileError,
     refetch: refetchProfile,
   } = useGetProfileQuery(undefined, {
-    skip: !(userToken ?? GLOBAL.userToken),
+    skip: !activeToken,
   });
 
   const [updateNotificationSettings, { isLoading: isUpdatingNotifications }] =
@@ -101,41 +108,74 @@ const Profile = () => {
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const [deleteAccount, { isLoading: isDeletingAccount }] =
     useDeleteAccountMutation();
-  const IMAGE_URL = masterData?.mediaBaseUrl?.baseUrl;
-  const imageName = profileData?.profile_image;
-  const imageSource = useMemo(
+
+  const profileData = useMemo(
     () =>
-      imageName && imageName !== 'null'
-        ? { uri: `${IMAGE_URL}profile-image/${imageName}` }
-        : ICONS.PROFILE_PLACEHOLDER,
-    [IMAGE_URL, imageName],
+      profileResponse?.response?.data ??
+      profileResponse?.response ??
+      profileResponse?.data ??
+      profileResponse,
+    [profileResponse],
   );
 
+  const mediaBaseUrl = masterData?.mediaBaseUrl;
+  const baseUrl = String(mediaBaseUrl?.baseUrl ?? '').replace(/\/+$/, '');
+  const folder = String(
+    mediaBaseUrl?.profile_image ??
+      mediaBaseUrl?.profileImage ??
+      'profile-image',
+  ).replace(/^\/+|\/+$/g, '');
+  const rawImage = String(
+    profileData?.profile_image ??
+      profileData?.profileImage ??
+      profileData?.avatar ??
+      profileData?.image ??
+      '',
+  ).trim();
+
+  const imageSource = useMemo(() => {
+    if (!rawImage || rawImage === 'null' || rawImage === 'undefined') {
+      return ICONS.PROFILE_PLACEHOLDER;
+    }
+    if (/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(rawImage)) {
+      return { uri: rawImage };
+    }
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
+      return ICONS.PROFILE_PLACEHOLDER;
+    }
+    const cleanName = rawImage.replace(/^\/+/, '');
+    const key =
+      cleanName.includes('/') || cleanName.startsWith(`${folder}/`)
+        ? cleanName
+        : `${folder}/${cleanName}`;
+    return { uri: `${baseUrl}/${key}` };
+  }, [baseUrl, folder, rawImage]);
+
   const [notificationOn, setNotificationOn] = useState(true);
+  const [hasSyncedNotificationFlag, setHasSyncedNotificationFlag] =
+    useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('delete');
   const isActionInProgress = isLoggingOut || isDeletingAccount;
   const isCompact = height - insets.top - insets.bottom - METRICS.s(60) < 620;
 
-  /* ----------------------------------------------------------------
-PROFILE FETCHING
-------------------------------------------------------------------- */
-
   useFocusEffect(
     useCallback(() => {
-      if (GLOBAL.userToken) {
+      if (activeToken) {
         refetchProfile();
       }
-    }, [refetchProfile]),
+    }, [activeToken, refetchProfile]),
   );
 
   useEffect(() => {
-    if (!profileData) return;
+    if (!profileData || hasSyncedNotificationFlag) return;
+    if (profileData?.is_notifications_on === undefined) return;
     setNotificationOn(
-      profileData?.is_notifications_on === true ||
-        Number(profileData?.is_notifications_on) === 1,
+      profileData.is_notifications_on === true ||
+        Number(profileData.is_notifications_on) === 1,
     );
-  }, [profileData]);
+    setHasSyncedNotificationFlag(true);
+  }, [hasSyncedNotificationFlag, profileData]);
 
   useEffect(() => {
     if (!isProfileError) return;
@@ -147,10 +187,6 @@ PROFILE FETCHING
     );
   }, [isProfileError, profileError]);
 
-  /* ----------------------------------------------------------------
-NOTIFICATION TOGGLE & RESPONSE HANDLING
-------------------------------------------------------------------- */
-
   const handleToggling = useCallback(async () => {
     if (isUpdatingNotifications) return;
 
@@ -159,6 +195,7 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
     const desiredFlag = next ? 1 : 0;
 
     setNotificationOn(next);
+    setHasSyncedNotificationFlag(true);
 
     try {
       const response = await updateNotificationSettings({
@@ -188,14 +225,11 @@ NOTIFICATION TOGGLE & RESPONSE HANDLING
     }
   }, [isUpdatingNotifications, notificationOn, updateNotificationSettings]);
 
-  /* ----------------------------------------------------------------
-MODAL VISIBILITY & PROFILE ITEMS
-------------------------------------------------------------------- */
-
   const handleDelete = useCallback(() => {
     setModalType('delete');
     setModalVisible(true);
   }, []);
+
   const handleLogout = useCallback(() => {
     setModalType('logout');
     setModalVisible(true);
@@ -216,6 +250,11 @@ MODAL VISIBILITY & PROFILE ITEMS
       dispatch(apiSlice.util.resetApiState());
       replace(CONST.SCREENS.AUTHENTICATION);
     } catch (error) {
+      const payload = error?.data ?? error;
+      if (typeof payload === 'string' && payload.trim().startsWith('<')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 3000);
+        return;
+      }
       if (isDelete) {
         ToastMessage.error(
           error?.data?.message ||
@@ -224,7 +263,7 @@ MODAL VISIBILITY & PROFILE ITEMS
           3000,
         );
       } else {
-        handleFailResponse(error?.data ?? error, 3000);
+        handleFailResponse(payload, 3000);
       }
     }
   }, [deleteAccount, dispatch, logout, modalType]);
@@ -291,6 +330,7 @@ MODAL VISIBILITY & PROFILE ITEMS
     ],
     [handleDelete, handleLogout, handleToggling, notificationOn],
   );
+
   return (
     <View
       style={[
@@ -340,6 +380,13 @@ MODAL VISIBILITY & PROFILE ITEMS
                   source={imageSource}
                   resizeMode="cover"
                   style={styles.avatarImage}
+                  onError={e => {
+                    console.log(
+                      'Profile avatar error:',
+                      e.nativeEvent?.error,
+                      imageSource,
+                    );
+                  }}
                 />
               </View>
               <Text style={styles.userName}>
@@ -438,7 +485,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: METRICS.ms(14),
+    //marginTop: METRICS.ms(14),
     position: 'relative',
   },
   compactHeaderTopRow: {
@@ -523,7 +570,6 @@ const styles = StyleSheet.create({
     height: METRICS.s(82),
     backgroundColor: COLORS.WHITE,
     borderRadius: METRICS.ms(16),
-    borderBottomColor: COLORS.PRIMARY,
     padding: METRICS.ms(12),
     marginBottom: METRICS.ms(10),
     position: 'relative',
@@ -558,7 +604,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.TEXT_SECONDARY,
     textAlign: 'right',
-    //alignItems: 'flex-end',
     marginBottom: METRICS.ms(4),
   },
   destructiveText: {

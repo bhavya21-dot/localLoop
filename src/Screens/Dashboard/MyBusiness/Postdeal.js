@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createThumbnail } from 'react-native-create-thumbnail';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { ICONS, CONST } from '../../../Config';
+import { ICONS } from '../../../Config';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
@@ -41,12 +41,8 @@ import {
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import {
-  clearPostDeal,
-  addLocalBusinessDeal,
-  postDealFailed,
-  postDealRequest,
-} from '../../../Redux/Slices/BusinessSlice';
+import { addLocalBusinessDeal } from '../../../Redux/Slices/BusinessSlice';
+import { usePostDealMutation } from '../../../Redux/APIs';
 
 const MAX_MEDIA_COUNT = 5;
 
@@ -64,7 +60,9 @@ const Postdeal = () => {
     const p = s.profile.getProfileRes;
     return p?.response?.data ?? p?.response;
   });
-  const postDealRes = useSelector(s => s.business.postDealRes);
+
+  const [postDeal, { isLoading: isPostingDeal }] = usePostDealMutation();
+
   const district = profile?.districts?.[0];
   const districtCode = district?.district_code ?? '-';
   const businessPageId = route?.params?.businessPageId;
@@ -132,20 +130,6 @@ const Postdeal = () => {
       }
     });
   }, []);
-
-  useEffect(() => {
-    if (!postDealRes || postDealRes.status === CONST.RESPONSES.NULL) {
-      return;
-    }
-
-    if (postDealRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(
-        postDealRes.response?.message || 'Unable to create deal.',
-        2500,
-      );
-    }
-    dispatch(clearPostDeal());
-  }, [dispatch, postDealRes]);
 
   const clearError = useCallback(key => {
     setErrors(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
@@ -305,7 +289,7 @@ const Postdeal = () => {
   );
 
   const handlePublish = useCallback(() => {
-    if (isSubmitting || isSelectingMedia) return;
+    if (isSubmitting || isPostingDeal || isSelectingMedia) return;
     Keyboard.dismiss();
 
     if (!businessPageId) {
@@ -386,7 +370,6 @@ const Postdeal = () => {
     };
 
     dispatch(addLocalBusinessDeal(localDeal));
-    dispatch(clearPostDeal());
 
     const publishDeal = async () => {
       try {
@@ -394,22 +377,18 @@ const Postdeal = () => {
           selectedMedia,
           masterData,
         );
-
-        dispatch(
-          postDealRequest({
-            localDealId,
-            payload: { ...requestPayload, media_files: mediaFiles },
-          }),
-        );
+        await postDeal({
+          ...requestPayload,
+          media_files: mediaFiles,
+        }).unwrap();
       } catch (error) {
-        dispatch(
-          postDealFailed({
-            localDealId,
-            message: error?.message || 'Unable to create deal.',
-          }),
+        ToastMessage.error(
+          error?.data?.message || error?.message || 'Unable to create deal.',
+          2500,
         );
       }
     };
+
     publishDeal();
     navigation.goBack();
   }, [
@@ -419,16 +398,20 @@ const Postdeal = () => {
     district,
     endDate,
     isDistrictFixed,
-    isSubmitting,
+    isPostingDeal,
     isSelectingMedia,
+    isSubmitting,
     masterData,
     navigation,
+    postDeal,
     profile,
     selectedCategory,
     selectedMedia,
     startDate,
     title,
   ]);
+
+  const busy = isSubmitting || isPostingDeal;
 
   return (
     <View
@@ -445,10 +428,7 @@ const Postdeal = () => {
         behavior={Platform.OS === 'ios' ? undefined : 'padding'}
       >
         <View style={styles.titleBlock}>
-          <TitleHeader
-            title={t(i18nKeys.HEADERS.LOCAL_DEAL)}
-            disabled={isSubmitting}
-          />
+          <TitleHeader title={t(i18nKeys.HEADERS.LOCAL_DEAL)} disabled={busy} />
           <Text style={styles.headerSubtitle}>
             {t(i18nKeys.TEXTS.LOCAL_SUB)}
           </Text>
@@ -467,7 +447,7 @@ const Postdeal = () => {
         >
           <MediaPicker
             selectedMedia={selectedMedia}
-            disabled={isSubmitting || isSelectingMedia}
+            disabled={busy || isSelectingMedia}
             onAddPress={handlePhotoPress}
             onRemove={handleRemoveMedia}
             isVideoMedia={isVideoMedia}
@@ -488,7 +468,7 @@ const Postdeal = () => {
               inputStyles={styles.dealInputText}
               returnKeyType="next"
               autocapitalize="sentences"
-              editable={!isSubmitting}
+              editable={!busy}
             />
 
             <DropdownInput
@@ -524,7 +504,7 @@ const Postdeal = () => {
                 inputStyles={styles.dealDescriptionText}
                 autocapitalize="sentences"
                 autoCorrect
-                editable={!isSubmitting}
+                editable={!busy}
               />
             </View>
             <View style={styles.datePairRow}>
@@ -539,7 +519,7 @@ const Postdeal = () => {
                     styles.dateUnderline,
                     errors.startDate && styles.underlineError,
                   ]}
-                  disabled={isSubmitting}
+                  disabled={busy}
                 >
                   <Text style={styles.underlineRowText} numberOfLines={1}>
                     {formatDateLabel(startDate)}
@@ -565,7 +545,7 @@ const Postdeal = () => {
                     styles.dateUnderline,
                     errors.endDate && styles.underlineError,
                   ]}
-                  disabled={isSubmitting}
+                  disabled={busy}
                 >
                   <Text style={styles.underlineRowText} numberOfLines={1}>
                     {formatDateLabel(endDate)}
@@ -581,7 +561,6 @@ const Postdeal = () => {
                 ) : null}
               </View>
             </View>
-            {/* District */}
             <View style={styles.sectionBlock}>
               <Text style={styles.fieldLabel}>
                 {t(i18nKeys.LABELS.DISTRICT)}
@@ -600,7 +579,7 @@ const Postdeal = () => {
                   onPress={handleToggleDistrict}
                   hitSlop={styles.hitSlop}
                   style={styles.districtToggle}
-                  disabled={isSubmitting}
+                  disabled={busy}
                 >
                   <Image
                     source={
@@ -628,13 +607,11 @@ const Postdeal = () => {
 
         <Button
           title={
-            isSubmitting
-              ? t(i18nKeys.BUTTONS.PUBLISHING)
-              : t(i18nKeys.BUTTONS.PUBLISH)
+            busy ? t(i18nKeys.BUTTONS.PUBLISHING) : t(i18nKeys.BUTTONS.PUBLISH)
           }
           onPress={handlePublish}
-          loading={isSubmitting}
-          disabled={isSubmitting || isSelectingMedia}
+          loading={busy}
+          disabled={busy || isSelectingMedia}
           style={styles.publishButton}
         />
       </View>
@@ -722,7 +699,6 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   dealDescriptionUnderline: {
-    //height: 'auto',
     minHeight: METRICS.s(48),
     marginLeft: 0,
     paddingBottom: 0,
@@ -743,8 +719,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
     paddingTop: METRICS.ms(5),
-    // paddingBottom: METRICS.ms(9),
-    // minHeight: METRICS.s(44),
     height: METRICS.s(40),
   },
   dateUnderline: {
@@ -821,7 +795,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: METRICS.ms(14),
-    //marginBottom: METRICS.ms(36),
   },
   dateColumn: {
     flex: 1,
@@ -833,7 +806,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.BORDER,
     paddingTop: METRICS.ms(5),
-    // paddingBottom: METRICS.ms(8),
     height: METRICS.s(40),
   },
   districtLeft: {

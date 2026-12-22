@@ -25,19 +25,12 @@ import {
 } from '../../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { useDispatch, useSelector } from 'react-redux';
-import {
-  changeNumberReq,
-  clearChangeNum,
-} from '../../../Redux/Slices/ProfileSlice';
+import { useChangePhoneNumberMutation } from '../../../Redux/APIs';
 
 const ChangePhone = ({ route }) => {
-  const { phone } = route.params;
-  const dispatch = useDispatch();
-  const { changeNumRes } = useSelector(state => state.profile);
+  const phone = route?.params?.phone;
+  const [changePhoneNumber, { isLoading }] = useChangePhoneNumberMutation();
 
-  // Screen States
-  const [loading, setLoading] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [hasError, setHasError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -46,7 +39,6 @@ const ChangePhone = ({ route }) => {
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(false);
       setHasError(false);
       setErrorMsg('');
     }, []),
@@ -56,53 +48,23 @@ const ChangePhone = ({ route }) => {
     if (phone) {
       setPhoneNumber(phone);
     }
-  }, [route.params]);
+  }, [phone]);
 
-  /* ----------------------------------------------------------------
-RESPONSE HANDLING & NAVIGATION
-------------------------------------------------------------------- */
-
-  useEffect(() => {
-    const changePhone = () => {
-      if (!changeNumRes) return;
-
-      const { status, response } = changeNumRes;
-      //console.log('OTP: ', response);
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        setLoading(false);
-        dispatch(clearChangeNum());
-        navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
-          phoneNumber: phoneNumber,
-          countryCode: `+${callingCode}`,
-          changeNumber: true,
-        });
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setLoading(false);
-        dispatch(clearChangeNum());
-        if (response?.message.includes('400'))
-          ToastMessage.error(t(i18nKeys.ERROR.NUMBER_EXISTS), 3000);
-        return;
-      }
-    };
-    changePhone();
-  });
-
-  /* ----------------------------------------------------------------
-COUNTRY SELECTION & VALIDATIONS
-------------------------------------------------------------------- */
-
-  const handleSelectCountry = country => {
+  const handleSelectCountry = useCallback(country => {
     setCountryCode(country.code);
     setCallingCode(country.dial_code.replace('+', ''));
     setHasError(false);
     setErrorMsg('');
-  };
+  }, []);
 
-  const handleContinue = () => {
+  const handleContinue = useCallback(async () => {
+    if (isLoading) return;
     Keyboard.dismiss();
-    const validation = validatePhone(countryCode, phoneNumber);
-    if (!phoneNumber) {
+
+    const trimmedPhone = phoneNumber.trim();
+    const validation = validatePhone(countryCode, trimmedPhone);
+
+    if (!trimmedPhone) {
       setHasError(true);
       setErrorMsg(t(i18nKeys.ERROR.NO_PHONE));
       return;
@@ -114,17 +76,42 @@ COUNTRY SELECTION & VALIDATIONS
       );
       return;
     }
+
     setErrorMsg('');
     setHasError(false);
-    setLoading(true);
 
-    const params = {
+    const payload = {
       type: 'phone',
       country_code: `+${callingCode}`,
-      phone_number: phoneNumber.trim(),
+      phone_number: trimmedPhone,
     };
-    dispatch(changeNumberReq(params));
-  };
+
+    try {
+      await changePhoneNumber(payload).unwrap();
+      navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
+        phoneNumber: trimmedPhone,
+        countryCode: `+${callingCode}`,
+        changeNumber: true,
+      });
+    } catch (error) {
+      const rawData = error?.data;
+      if (typeof rawData === 'string' && rawData.trim().startsWith('<')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 3000);
+        return;
+      }
+
+      const statusCode = Number(error?.status ?? rawData?.status);
+      const message = String(rawData?.message ?? error?.message ?? '');
+
+      if (statusCode === 400 || message.includes('400')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NUMBER_EXISTS), 3000);
+        return;
+      }
+
+      ToastMessage.error(message || t(i18nKeys.ERROR.NO_SERVICE), 3000);
+    }
+  }, [callingCode, changePhoneNumber, countryCode, isLoading, phoneNumber]);
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView style={styles.safeContainer}>
@@ -173,11 +160,12 @@ COUNTRY SELECTION & VALIDATIONS
           <View style={styles.footerContainer}>
             <Button
               title={
-                loading
+                isLoading
                   ? t(i18nKeys.BUTTONS.VERIFYING)
                   : t(i18nKeys.BUTTONS.CONTINUE)
               }
-              loading={loading}
+              loading={isLoading}
+              disabled={isLoading}
               onPress={handleContinue}
             />
           </View>
@@ -204,7 +192,6 @@ const styles = StyleSheet.create({
     width: METRICS.s(22),
     height: METRICS.s(22),
     justifyContent: 'center',
-    //marginLeft: METRICS.ms(-5),
   },
   backIcon: {
     width: '100%',

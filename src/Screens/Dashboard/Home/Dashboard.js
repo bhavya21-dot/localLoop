@@ -35,6 +35,7 @@ import {
   useReportPostMutation,
   useDeletePostMutation,
   useGetProfileQuery,
+  useGetMasterDetailsQuery,
 } from '../../../Redux/APIs';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
@@ -88,8 +89,7 @@ const Dashboard = () => {
     setPage(prev => prev + 1);
   }, [isInitialLoading, isFetching, regularPostsCount, totalCount]);
 
-  const masterDetails = useSelector(state => state.auth.masterDetails);
-  const masterData = masterDetails?.response;
+  const { data: masterData } = useGetMasterDetailsQuery();
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
   const currentUserId = profileData?.id;
@@ -166,7 +166,7 @@ REDUX RESPONSE HANDLING
   useEffect(() => {
     refetchProfile();
     dispatch(getNotificationReq());
-  }, [dispatch]);
+  }, [dispatch, refetchProfile]);
 
   useEffect(() => {
     if (isError && !isNetworkError) {

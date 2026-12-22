@@ -49,6 +49,20 @@ export const businessAPI = apiSlice.injectEndpoints({
       ],
     }),
 
+    postDeal: builder.mutation({
+      query: body => ({
+        url: API.POST_BUSINESS_DEALS,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: (result, error, body) => [
+        { type: 'Deals', id: 'LIST' },
+        ...(body?.business_page_id != null
+          ? [{ type: 'Deals', id: `BUSINESS_${body.business_page_id}` }]
+          : []),
+      ],
+    }),
+
     deleteDeal: builder.mutation({
       query: body => ({
         url: API.DELETE_DEAL,
@@ -121,4 +135,5 @@ export const {
   useDeleteDealMutation,
   useLazyGetAllBusinessesQuery,
   useDeleteBusinessMutation,
+  usePostDealMutation,
 } = businessAPI;

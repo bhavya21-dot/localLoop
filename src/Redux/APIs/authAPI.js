@@ -62,6 +62,7 @@ export const authAPI = apiSlice.injectEndpoints({
           ...getAuthHeader(GLOBAL.refreshToken),
         },
       }),
+      transformResponse: response => response?.data ?? response,
     }),
 
     getDistricts: builder.query({
@@ -161,6 +162,7 @@ export const {
   useLazyGetDistrictsQuery,
   useLazyGetMasterDetailsQuery,
   useLazyRefreshTokenQuery,
+  useGetMasterDetailsQuery,
   useGetDistrictsQuery,
   useLogoutMutation,
   useDeleteAccountMutation,
