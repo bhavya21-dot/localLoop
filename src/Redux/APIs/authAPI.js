@@ -13,15 +13,28 @@ export const authAPI = apiSlice.injectEndpoints({
         url: API.GET_DISTRICTS,
         method: CONST.METHODS.GET,
         headers: {
-          Authorization: `Bearer ${GLOBAL.refreshToken}`,
+          Authorization: `Bearer ${GLOBAL.userToken || GLOBAL.refreshToken}`,
         },
       }),
       transformResponse: response => {
-        const list = response?.data || [];
-        return list.map(item => ({
-          label: item.district,
-          value: item.id,
-        }));
+        const payload = response?.data ?? response ?? {};
+        const list = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.districts)
+            ? payload.districts
+            : Array.isArray(payload?.list)
+              ? payload.list
+              : Array.isArray(payload?.data)
+                ? payload.data
+                : [];
+
+        return list
+          .filter(Boolean)
+          .map(item => ({
+            label: item.district_name || item.district || item.name || item.district_code || '',
+            value: item.id ?? item.district_id ?? item.value,
+          }))
+          .filter(item => item.label && item.value != null);
       },
     }),
 

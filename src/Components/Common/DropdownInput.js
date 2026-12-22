@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   inputContainer: {
     height: METRICS.s(30),
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
+    borderColor: COLORS.BORDER,
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.PRIMARY,
   },
   errorContainer: {
-    borderBottomColor: COLORS.RED,
+    borderColor: COLORS.RED,
   },
   dropdown: {
     flex: 1,
