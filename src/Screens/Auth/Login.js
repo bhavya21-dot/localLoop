@@ -169,13 +169,13 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
 
     try {
       const response = await login(formData).unwrap();
-      const otpToken =
-        response?.data?.token ?? response?.token ?? GLOBAL.refreshToken;
+      const otpToken = response?.data?.token ?? response?.token;
 
       if (otpToken) {
         GLOBAL.userToken = otpToken;
         dispatch(setToken(otpToken));
       }
+
       navigate(CONST.SCREENS.AUTH.VERIFY_OTP, {
         phoneNumber,
         countryCode: `+${callingCode}`,
@@ -188,10 +188,10 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     agreed,
     callingCode,
     countryCode,
+    dispatch,
     login,
     phoneNumber,
     rememberMe,
-    dispatch,
   ]);
 
   return (

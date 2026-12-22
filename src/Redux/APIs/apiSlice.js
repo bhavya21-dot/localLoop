@@ -10,9 +10,13 @@ const DEVICE_TYPE = Platform.OS === 'ios' ? 'iOS' : 'Android';
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: VARIABLE.BASE_URL,
   prepareHeaders: (headers, { getState }) => {
-    const token = getState().auth?.userToken;
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
+    if (headers.has('x-skip-auth')) {
+      headers.delete('x-skip-auth');
+    } else if (!headers.has('Authorization')) {
+      const token = getState().auth?.userToken;
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
     }
     headers.set('Accept', 'application/json');
     headers.set('platform', DEVICE_TYPE);
