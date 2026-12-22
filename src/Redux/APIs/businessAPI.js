@@ -4,6 +4,18 @@ import { apiSlice } from './apiSlice';
 
 export const businessAPI = apiSlice.injectEndpoints({
   endpoints: builder => ({
+    getBusinessDeals: builder.query({
+      query: ({ business_page_id, page = '1' } = {}) => ({
+        url: API.GET_BUSINESS_DEALS,
+        method: CONST.METHODS.GET,
+        params: { business_page_id, page },
+      }),
+      providesTags: (result, error, arg) => [
+        { type: 'Deals', id: 'LIST' },
+        { type: 'Deals', id: `BUSINESS_${arg?.business_page_id}` },
+      ],
+    }),
+
     getDeals: builder.query({
       query: ({ page = 1 } = {}) => ({
         url: API.GET_ALL_DEALS,
@@ -77,6 +89,7 @@ export const businessAPI = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetBusinessDealsQuery,
   useGetDealsQuery,
   useLazyGetDealsQuery,
   useGetDealCommentsQuery,

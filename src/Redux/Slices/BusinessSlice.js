@@ -11,18 +11,12 @@ const BusinessSlice = createSlice({
 });
 
 export const {
-  getDealsReq,
-  getDealsSuccess,
-  getDealsFailed,
   getAllBusinessFailed,
   getAllBusinessReq,
   getAllBusinessSuccess,
   getBusinessDetailsFailed,
   getBusinessDetailsReq,
   getBusinessDetailsSuccess,
-  getBusinessDealsFailed,
-  getBusinessDealsReq,
-  getBusinessDealsSuccess,
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
@@ -38,9 +32,6 @@ export const {
   postDealSuccess,
   addLocalBusinessDeal,
   clearPostDeal,
-  getDealCommentsFailed,
-  getDealCommentsReq,
-  getDealCommentsSuccess,
   deleteDealCommentFailed,
   deleteDealCommentReq,
   deleteDealCommentSuccess,

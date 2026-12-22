@@ -1,22 +1,6 @@
 import { CONST } from '../../Config';
 
 const businessReducer = {
-  getDealsReq: state => {
-    state.getDealsRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  getDealsSuccess: (state, action) => {
-    state.getDealsRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getDealsFailed: (state, action) => {
-    state.getDealsRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-
   getAllBusinessReq: state => {
     state.getAllBusinessRes = { status: CONST.RESPONSES.NULL, response: null };
   },
@@ -47,55 +31,6 @@ const businessReducer = {
   },
   getBusinessDetailsFailed: (state, action) => {
     state.getBusinessDetailsRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-
-  getBusinessDealsReq: state => {
-    state.getBusinessDealsRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
-  },
-  getBusinessDealsSuccess: (state, action) => {
-    state.getBusinessDealsRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-    const pendingDeleteIds = new Set(
-      Object.keys(state.pendingDeleteDeals ?? {}),
-    );
-    if (pendingDeleteIds.size > 0 && Array.isArray(action.payload?.list)) {
-      const visibleDeals = action.payload.list.filter(
-        deal =>
-          !pendingDeleteIds.has(
-            String(deal?.id ?? deal?.business_deal_id ?? deal?.local_id),
-          ),
-      );
-      const removedCount = action.payload.list.length - visibleDeals.length;
-      state.getBusinessDealsRes.response.list = visibleDeals;
-      if (removedCount && action.payload.total_count != null) {
-        state.getBusinessDealsRes.response.total_count = Math.max(
-          0,
-          Number(action.payload.total_count) - removedCount,
-        );
-      }
-    }
-    const serverDealIds = new Set(
-      (action.payload?.list ?? [])
-        .map(deal => deal?.id ?? deal?.business_deal_id)
-        .filter(id => id != null)
-        .map(String),
-    );
-    if (serverDealIds.size > 0 && Array.isArray(state.localBusinessDeals)) {
-      state.localBusinessDeals = state.localBusinessDeals.filter(
-        deal => !serverDealIds.has(String(deal?.id ?? deal?.business_deal_id)),
-      );
-    }
-  },
-  getBusinessDealsFailed: (state, action) => {
-    state.getBusinessDealsRes = {
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
@@ -218,22 +153,6 @@ const businessReducer = {
   },
   clearReportDealRes: state => {
     state.reportDealRes = null;
-  },
-
-  getDealCommentsReq: state => {
-    state.getDealCommentRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  getDealCommentsSuccess: (state, action) => {
-    state.getDealCommentRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getDealCommentsFailed: (state, action) => {
-    state.getDealCommentRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
   },
 
   deleteDealCommentReq: state => {

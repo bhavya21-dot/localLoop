@@ -20,14 +20,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import {
-  clearSearchRes,
-  getPostRequest,
-  searchResultReq,
-} from '../../../Redux/Slices/HomeSlice';
+  useLazyGetPostsQuery,
+  useLazySearchResultsQuery,
+} from '../../../Redux/APIs';
 import { goBack, navigate } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
@@ -38,19 +37,16 @@ const SEARCH_DEBOUNCE_MS = 100;
 const MIN_SEARCH_LENGTH = 1;
 
 const Search = ({ navigation }) => {
-  const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 
   const masterData = useSelector(s => s.auth.masterDetails?.response);
-  const searchRes = useSelector(s => s.home.searchRes);
   const posts = useSelector(s => s.home.posts);
+
+  const [triggerGetPosts] = useLazyGetPostsQuery();
+  const [triggerSearch] = useLazySearchResultsQuery();
 
   const mediaBaseUrl = masterData?.mediaBaseUrl;
   const config = masterData?.config;
-
-  /* ----------------------------------------------------------------
-  SCREEN STATE & DERIVED DATA
-  -------------------------------------------------------------------*/
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
@@ -63,6 +59,8 @@ const Search = ({ navigation }) => {
 
   const debounceRef = useRef(null);
   const activeQueryRef = useRef('');
+  const searchRequestSeqRef = useRef(0);
+  const requestedPostsRef = useRef(false);
 
   const initialItems = useMemo(() => {
     const payload = posts?.response?.data ?? posts?.response;
@@ -75,26 +73,24 @@ const Search = ({ navigation }) => {
 
   const listData = hasSearched ? searchResults : initialItems;
 
-  /* ----------------------------------------------------------------
-  INITIAL POSTS & SEARCH
-  -------------------------------------------------------------------*/
-
-  const requestedPostsRef = useRef(false);
   useEffect(() => {
     if (requestedPostsRef.current) return;
 
     const rawPosts = posts?.response?.data?.posts ?? posts?.response?.posts;
     if (!Array.isArray(rawPosts)) {
       requestedPostsRef.current = true;
-      dispatch(getPostRequest());
+      triggerGetPosts()
+        .unwrap()
+        .catch(() => {});
     }
-  }, [dispatch, posts]);
+  }, [posts, triggerGetPosts]);
 
   const executeSearch = useCallback(
-    (queryText, pageNum = 1) => {
+    async (queryText, pageNum = 1) => {
       const trimmed = String(queryText ?? '').trim();
 
       if (!trimmed) {
+        searchRequestSeqRef.current += 1;
         activeQueryRef.current = '';
         setActiveQuery('');
         setHasSearched(false);
@@ -106,6 +102,7 @@ const Search = ({ navigation }) => {
         return;
       }
 
+      const requestSeq = ++searchRequestSeqRef.current;
       activeQueryRef.current = trimmed;
       setActiveQuery(trimmed);
       setHasSearched(true);
@@ -116,14 +113,44 @@ const Search = ({ navigation }) => {
         setIsLoadingMore(true);
       }
 
-      dispatch(
-        searchResultReq({
+      try {
+        const response = await triggerSearch({
           page: String(pageNum),
           search_text: trimmed,
-        }),
-      );
+        }).unwrap();
+
+        if (
+          requestSeq !== searchRequestSeqRef.current ||
+          trimmed !== activeQueryRef.current
+        ) {
+          return;
+        }
+
+        const payload = response?.data ?? response;
+        const answeredQuery = payload?.search_text;
+        if (answeredQuery != null && answeredQuery !== activeQueryRef.current) {
+          return;
+        }
+
+        const incomingList = Array.isArray(payload?.list) ? payload.list : [];
+        const resPage = Number(payload?.current_page) || pageNum;
+        const resTotal = Number(payload?.total_count) || incomingList.length;
+
+        setSearchResults(prev =>
+          resPage === 1 ? incomingList : [...prev, ...incomingList],
+        );
+        setCurrentPage(resPage);
+        setTotalCount(resTotal);
+      } catch {
+        if (requestSeq !== searchRequestSeqRef.current) return;
+      } finally {
+        if (requestSeq === searchRequestSeqRef.current) {
+          setIsSearching(false);
+          setIsLoadingMore(false);
+        }
+      }
     },
-    [dispatch],
+    [triggerSearch],
   );
 
   const handleResultPress = useCallback(item => {
@@ -181,6 +208,7 @@ const Search = ({ navigation }) => {
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
     }
+    searchRequestSeqRef.current += 1;
     activeQueryRef.current = '';
     setActiveQuery('');
     setHasSearched(false);
@@ -225,49 +253,6 @@ const Search = ({ navigation }) => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  /* ----------------------------------------------------------------
-  REDUX RESPONSE HANDLING
-  -------------------------------------------------------------------*/
-
-  useEffect(() => {
-    if (!searchRes) return;
-
-    const { status, response } = searchRes;
-
-    const answeredQuery = (response?.data ?? response)?.search_text;
-    if (
-      (status === CONST.RESPONSES.SUCCESS ||
-        status === CONST.RESPONSES.FAILED) &&
-      answeredQuery != null &&
-      answeredQuery !== activeQueryRef.current
-    ) {
-      return;
-    }
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const payload = response?.data ?? response;
-      const incomingList = Array.isArray(payload?.list) ? payload.list : [];
-      const resPage = Number(payload?.current_page) || 1;
-      const resTotal = Number(payload?.total_count) || incomingList.length;
-
-      setSearchResults(prev =>
-        resPage === 1 ? incomingList : [...prev, ...incomingList],
-      );
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
-      setIsSearching(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSearching(false);
-      setIsLoadingMore(false);
-      dispatch(clearSearchRes());
-    }
-  }, [dispatch, searchRes]);
-
-  /* ----------------------------------------------------------------
-  NAVIGATION / RENDER ITEMS
-  -------------------------------------------------------------------*/
 
   const handleBackPress = useCallback(() => {
     if (navigation?.canGoBack?.()) {

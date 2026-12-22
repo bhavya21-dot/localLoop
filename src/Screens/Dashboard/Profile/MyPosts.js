@@ -7,35 +7,35 @@ import {
   FlatList,
   RefreshControl,
 } from 'react-native';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader, TitleHeader } from '../../../Components/Common';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
 import {
-  clearLikePostRes,
-  clearDeletePostRes,
-  likePostRequest,
-  deletePostReq,
-} from '../../../Redux/Slices/HomeSlice';
-import { getUserPostReq } from '../../../Redux/Slices/ProfileSlice';
+  useDeletePostMutation,
+  useLazyGetUserPostsQuery,
+  useLikePostMutation,
+} from '../../../Redux/APIs';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { PostCard } from '../../../Components/RenderItems';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import { DestructiveModal, MoreModal } from '../../../Components/Modals';
 
-const MyPosts = () => {
-  const dispatch = useDispatch();
-  const isFocused = useIsFocused();
+const USER_POSTS_STALE_MS = 60 * 1000;
 
-  const { userPostRes, getProfileRes } = useSelector(state => state.profile);
-  const { likeRes, deletePostRes } = useSelector(state => state.home);
+const MyPosts = () => {
+  const { getProfileRes } = useSelector(state => state.profile);
   const { masterDetails } = useSelector(state => state.auth);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
+
+  const [triggerGetUserPosts] = useLazyGetUserPostsQuery();
+  const [likePost] = useLikePostMutation();
+  const [deletePost] = useDeletePostMutation();
 
   const [postsData, setPostsData] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -45,7 +45,6 @@ const MyPosts = () => {
   const [deleteTargetPost, setDeleteTargetPost] = useState(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
-  // Page Tracking
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMorePages, setHasMorePages] = useState(true);
@@ -54,10 +53,9 @@ const MyPosts = () => {
   const onEndReachedCalledDuringMomentum = useRef(true);
   const postsDataRef = useRef(postsData);
   postsDataRef.current = postsData;
-
-  /* ----------------------------------------------------------------
-DERIVED DATA
--------------------------------------------------------------------*/
+  const isFetchingPageRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
+  const deletingPostIdsRef = useRef(new Set());
 
   const districtCode =
     getProfileRes?.response?.data?.districts?.[0]?.district_code ??
@@ -65,106 +63,93 @@ DERIVED DATA
     postsData?.[0]?.districts?.[0]?.district_code ??
     '-';
 
-  /* ----------------------------------------------------------------
-REDUX RESPONSE HANDLING
-------------------------------------------------------------------- */
+  const fetchUserPostsPage = useCallback(
+    async (page, { isRefresh = false } = {}) => {
+      if (isFetchingPageRef.current) return;
+      isFetchingPageRef.current = true;
+
+      try {
+        const response = await triggerGetUserPosts({
+          page: String(page),
+        }).unwrap();
+        lastFetchedAtRef.current = Date.now();
+
+        const payload = response?.data ?? response;
+        const incomingList = Array.isArray(payload?.list)
+          ? payload.list
+          : Array.isArray(payload?.posts)
+          ? payload.posts
+          : [];
+        const resPage =
+          Number(payload?.current_page ?? payload?.page ?? page) || page;
+        const resTotal = Number(
+          payload?.total_count ?? payload?.total ?? payload?.total_posts ?? 0,
+        );
+
+        let nextList = incomingList;
+        if (resPage > 1 && !isRefresh) {
+          const existingIds = new Set(
+            (postsDataRef.current ?? [])
+              .filter(item => item?.id != null)
+              .map(item => String(item.id)),
+          );
+          const uniqueNewPosts = incomingList.filter(
+            item => item?.id == null || !existingIds.has(String(item.id)),
+          );
+          nextList = [...(postsDataRef.current ?? []), ...uniqueNewPosts];
+        }
+
+        const nextHasMore =
+          incomingList.length > 0 &&
+          (resTotal <= 0 || nextList.length < resTotal);
+
+        postsDataRef.current = nextList;
+        setPostsData(nextList);
+        setCurrentPage(resPage);
+        setTotalCount(resTotal);
+        setHasMorePages(nextHasMore);
+        setIsNetworkError(false);
+      } catch (error) {
+        const errorData = error?.data ?? error;
+        const isUnauthorized =
+          Number(error?.status ?? errorData?.status) === 401;
+        const networkFailed = isAxiosNetworkError(errorData);
+        setIsNetworkError(networkFailed);
+        if (!isUnauthorized && !networkFailed) {
+          ToastMessage.error(
+            errorData?.message || t(i18nKeys.ERROR.POST_FAILED),
+            3000,
+          );
+        }
+      } finally {
+        isFetchingPageRef.current = false;
+        setIsInitialLoading(false);
+        setRefreshing(false);
+        setIsLoadingMore(false);
+      }
+    },
+    [triggerGetUserPosts],
+  );
 
   useFocusEffect(
     useCallback(() => {
+      const hasData = (postsDataRef.current ?? []).length > 0;
       onEndReachedCalledDuringMomentum.current = true;
+      setRefreshing(false);
+      setIsLoadingMore(false);
+
+      if (
+        hasData &&
+        Date.now() - lastFetchedAtRef.current < USER_POSTS_STALE_MS
+      ) {
+        return;
+      }
+
+      setIsInitialLoading(!hasData);
       setCurrentPage(1);
-      dispatch(clearDeletePostRes());
-      dispatch(getUserPostReq({ page: '1' }));
-    }, [dispatch]),
+      fetchUserPostsPage(1, { isRefresh: true });
+    }, [fetchUserPostsPage]),
   );
-
-  // Fetch User Posts
-
-  useEffect(() => {
-    if (!userPostRes) return;
-
-    const { status, response } = userPostRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const payload = response?.data ?? response;
-      const incomingList = Array.isArray(payload?.list)
-        ? payload.list
-        : Array.isArray(payload?.posts)
-        ? payload.posts
-        : [];
-      const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
-      const resTotal = Number(
-        payload?.total_count ?? payload?.total ?? payload?.total_posts ?? 0,
-      );
-
-      let nextList = incomingList;
-      if (resPage > 1) {
-        const existingIds = new Set(
-          (postsDataRef.current ?? [])
-            .filter(item => item?.id != null)
-            .map(item => String(item.id)),
-        );
-        const uniqueNewPosts = incomingList.filter(
-          item => item?.id == null || !existingIds.has(String(item.id)),
-        );
-        nextList = [...(postsDataRef.current ?? []), ...uniqueNewPosts];
-      }
-
-      const nextHasMore =
-        incomingList.length > 0 &&
-        (resTotal <= 0 || nextList.length < resTotal);
-
-      setPostsData(nextList);
-      setCurrentPage(resPage);
-      setTotalCount(resTotal);
-      setHasMorePages(nextHasMore);
-      setIsNetworkError(false);
-      setIsInitialLoading(false);
-      setRefreshing(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      const isUnauthorized = Number(response?.status) === 401;
-      const networkFailed = isAxiosNetworkError(response);
-      setIsNetworkError(networkFailed);
-      setIsInitialLoading(false);
-      setRefreshing(false);
-      setIsLoadingMore(false);
-      if (!isUnauthorized && !networkFailed) {
-        ToastMessage.error(t(i18nKeys.ERROR.POST_FAILED), 3000);
-      }
-    }
-  }, [userPostRes]);
-
-  // Like Post
-
-  useEffect(() => {
-    if (!isFocused || !likeRes) return;
-
-    if (likeRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      dispatch(clearLikePostRes());
-    }
-  }, [dispatch, isFocused, likeRes]);
-
-  // Delete Post
-
-  useEffect(() => {
-    if (!isFocused || !deletePostRes) return;
-
-    if (deletePostRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
-      dispatch(clearDeletePostRes());
-      setCurrentPage(1);
-      dispatch(getUserPostReq({ page: '1' }));
-    } else if (deletePostRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error(t(i18nKeys.ERROR.POST_DELETE), 3000);
-      dispatch(clearDeletePostRes());
-    }
-  }, [deletePostRes, dispatch, isFocused]);
-
-  /* ----------------------------------------------------------------
-FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
-------------------------------------------------------------------- */
 
   const handleLoadMore = useCallback(() => {
     if (onEndReachedCalledDuringMomentum.current) return;
@@ -172,6 +157,7 @@ FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
       isInitialLoading ||
       refreshing ||
       isLoadingMore ||
+      isFetchingPageRef.current ||
       !hasMorePages ||
       postsData.length === 0 ||
       (totalCount > 0 && postsData.length >= totalCount)
@@ -182,10 +168,10 @@ FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
     const nextPage = currentPage + 1;
     onEndReachedCalledDuringMomentum.current = true;
     setIsLoadingMore(true);
-    dispatch(getUserPostReq({ page: String(nextPage) }));
+    fetchUserPostsPage(nextPage);
   }, [
     currentPage,
-    dispatch,
+    fetchUserPostsPage,
     hasMorePages,
     isInitialLoading,
     isLoadingMore,
@@ -195,29 +181,35 @@ FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
   ]);
 
   const handleLikePress = useCallback(
-    post => {
+    async post => {
+      if (post?.id == null) return;
+      const previousPosts = postsDataRef.current;
       const wasLiked = Number(post?.is_liked) === 1;
 
-      setPostsData(current => {
-        if (!Array.isArray(current)) return current;
+      const optimisticPosts = previousPosts.map(item =>
+        item.id === post.id
+          ? {
+              ...item,
+              is_liked: wasLiked ? 0 : 1,
+              total_likes: Math.max(
+                0,
+                Number(item.total_likes || 0) + (wasLiked ? -1 : 1),
+              ),
+            }
+          : item,
+      );
+      postsDataRef.current = optimisticPosts;
+      setPostsData(optimisticPosts);
 
-        return current.map(item =>
-          item.id === post.id
-            ? {
-                ...item,
-                is_liked: wasLiked ? 0 : 1,
-                total_likes: Math.max(
-                  0,
-                  Number(item.total_likes || 0) + (wasLiked ? -1 : 1),
-                ),
-              }
-            : item,
-        );
-      });
-
-      dispatch(likePostRequest({ post_id: post.id }));
+      try {
+        await likePost({ post_id: post.id }).unwrap();
+      } catch {
+        postsDataRef.current = previousPosts;
+        setPostsData(previousPosts);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      }
     },
-    [dispatch],
+    [likePost],
   );
 
   const handleRefresh = useCallback(() => {
@@ -225,8 +217,8 @@ FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
     setIsNetworkError(false);
     setCurrentPage(1);
     onEndReachedCalledDuringMomentum.current = true;
-    dispatch(getUserPostReq({ page: '1' }));
-  }, [dispatch]);
+    fetchUserPostsPage(1, { isRefresh: true });
+  }, [fetchUserPostsPage]);
 
   const handleMorePress = useCallback(post => {
     setSelectedMorePost(post);
@@ -243,18 +235,59 @@ FEED AND POST ACTIONS (LIKE, LOAD MORE, MORE, DELETE)
   }, []);
 
   const handleDeletePost = useCallback(
-    id => {
+    async id => {
       if (id == null) return;
-      dispatch(deletePostReq({ post_id: id }));
+      const targetKey = String(id);
+      if (deletingPostIdsRef.current.has(targetKey)) return;
+
+      const previousPosts = postsDataRef.current;
+      const targetIndex = previousPosts.findIndex(
+        item => String(item?.id) === targetKey,
+      );
+      if (targetIndex < 0) return;
+
+      const targetPost = previousPosts[targetIndex];
+      const previousTotal = totalCount;
+
+      deletingPostIdsRef.current.add(targetKey);
+      const remainingPosts = previousPosts.filter(
+        item => String(item?.id) !== targetKey,
+      );
+      postsDataRef.current = remainingPosts;
+      setPostsData(remainingPosts);
+      if (previousTotal > 0) {
+        setTotalCount(Math.max(0, previousTotal - 1));
+      }
       setDeleteModalVisible(false);
       setDeleteTargetPost(null);
-    },
-    [dispatch],
-  );
 
-  /* ----------------------------------------------------------------
-NAVIGATION HANDLING
-------------------------------------------------------------------- */
+      try {
+        await deletePost({ post_id: id }).unwrap();
+        ToastMessage.success(t(i18nKeys.TOAST.POST_DELETED), 3000);
+      } catch (error) {
+        const restored = [...postsDataRef.current];
+        if (!restored.some(item => String(item?.id) === targetKey)) {
+          restored.splice(
+            Math.min(targetIndex, restored.length),
+            0,
+            targetPost,
+          );
+          postsDataRef.current = restored;
+          setPostsData(restored);
+        }
+        if (previousTotal > 0) {
+          setTotalCount(previousTotal);
+        }
+        ToastMessage.error(
+          error?.data?.message || t(i18nKeys.ERROR.POST_DELETE),
+          3000,
+        );
+      } finally {
+        deletingPostIdsRef.current.delete(targetKey);
+      }
+    },
+    [deletePost, totalCount],
+  );
 
   const handleCommentPress = useCallback(post => {
     navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {

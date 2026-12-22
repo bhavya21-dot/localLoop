@@ -2,7 +2,6 @@ import { combineReducers } from '@reduxjs/toolkit';
 import authReducer from './AuthSlice';
 import profileReducer from './ProfileSlice';
 import commonReducer from './CommonSlice';
-import homeReducer from './HomeSlice';
 import businessReducer from './BusinessSlice';
 import { apiSlice } from '../APIs/apiSlice';
 
@@ -10,7 +9,6 @@ const combinedReducers = combineReducers({
   auth: authReducer,
   profile: profileReducer,
   common: commonReducer,
-  home: homeReducer,
   business: businessReducer,
   [apiSlice.reducerPath]: apiSlice.reducer,
 });

@@ -1,18 +1,12 @@
 import { put, all, takeEvery, call } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
-  getDealsReq,
-  getDealsSuccess,
-  getDealsFailed,
   getAllBusinessFailed,
   getAllBusinessReq,
   getAllBusinessSuccess,
   getBusinessDetailsFailed,
   getBusinessDetailsReq,
   getBusinessDetailsSuccess,
-  getBusinessDealsFailed,
-  getBusinessDealsReq,
-  getBusinessDealsSuccess,
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
@@ -22,11 +16,6 @@ import {
   postDealSuccess,
   postDealFailed,
   postDealRequest,
-  deleteDealSuccess,
-  deleteDealFailed,
-  getDealCommentsReq,
-  getDealCommentsSuccess,
-  getDealCommentsFailed,
   reportDealReq,
   reportDealSuccess,
   reportDealFailed,
@@ -34,43 +23,6 @@ import {
   deleteBusinessFailed,
   deleteBusinessReq,
 } from '../Slices/BusinessSlice';
-
-const getDealsSaga = function* getDealsWorkerSaga({ payload = {} }) {
-  const { page = 1, requestId } = payload;
-  try {
-    const response = yield call(ApiService.getDeals, { page });
-    if ((response && response?.data) || Array.isArray(response?.list)) {
-      yield put(
-        getDealsSuccess({
-          data: response?.data,
-          page,
-          requestId,
-        }),
-      );
-    } else {
-      yield put(
-        getDealsFailed({
-          data: response ?? { message: 'No deals data returned by the API.' },
-          page,
-          requestId,
-        }),
-      );
-    }
-  } catch (error) {
-    const errorData = error?.response?.data;
-    yield put(
-      getDealsFailed({
-        data: {
-          ...(errorData && typeof errorData === 'object' ? errorData : {}),
-          status: error?.response?.status ?? errorData?.status,
-          message: errorData?.message ?? error?.message,
-        },
-        page,
-        requestId,
-      }),
-    );
-  }
-};
 
 const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
   try {
@@ -117,30 +69,6 @@ const getBusinessDetailsSaga = function* getBusinessDetailsWorkerSaga({
     );
   }
 };
-
-const getBusinessDealsSaga = function* getBusinessDealsWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.getBusinessDeals, payload);
-    if (response?.data !== undefined && response?.data !== null) {
-      yield put(getBusinessDealsSuccess(response.data));
-    } else {
-      yield put(
-        getBusinessDealsFailed(
-          response ?? {
-            message: 'No business deals data returned by the API.',
-          },
-        ),
-      );
-    }
-  } catch (error) {
-    yield put(
-      getBusinessDealsFailed(
-        error?.response?.data ?? { message: error?.message },
-      ),
-    );
-  }
-};
-
 const createBusinessSaga = function* createBusinessWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.createBusiness, payload);
@@ -215,38 +143,6 @@ const postDealSaga = function* postDealWorkerSaga({ payload }) {
   }
 };
 
-const deleteDealSaga = function* deleteDealWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.deleteDeal, {
-      business_deal_id: payload?.business_deal_id,
-    });
-    if (response && response?.status === 200) {
-      yield put(
-        deleteDealSuccess({
-          ...response,
-          business_deal_id: payload?.business_deal_id,
-        }),
-      );
-    } else {
-      yield put(
-        deleteDealFailed({
-          ...(response ?? {}),
-          business_deal_id: payload?.business_deal_id,
-          response,
-        }),
-      );
-    }
-  } catch (error) {
-    yield put(
-      deleteDealFailed({
-        business_deal_id: payload?.business_deal_id,
-        message: error?.response?.data?.message ?? error?.message,
-        response: error?.response?.data,
-      }),
-    );
-  }
-};
-
 const reportDealSaga = function* reportDealWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.reportDeal, payload);
@@ -262,31 +158,6 @@ const reportDealSaga = function* reportDealWorkerSaga({ payload }) {
   } catch (error) {
     yield put(
       reportDealFailed(error?.response?.data ?? { message: error?.message }),
-    );
-  }
-};
-
-const getDealCommentsSaga = function* getDealCommentsWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.getDealComments, payload);
-    if (response?.data !== undefined && response?.data !== null) {
-      yield put(
-        getDealCommentsSuccess({
-          ...response.data,
-          deal_id: response.data?.deal_id ?? payload?.deal_id,
-        }),
-      );
-    } else {
-      yield put(getDealCommentsFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      getDealCommentsFailed(
-        error?.response?.data ?? {
-          message: error?.message,
-          deal_id: payload?.deal_id,
-        },
-      ),
     );
   }
 };
@@ -310,15 +181,12 @@ const deleteBusinessSaga = function* deleteBusinessWorkerSaga({ payload }) {
 
 export function* watchBusinessSaga() {
   yield all([
-    takeEvery(getDealsReq.type, getDealsSaga),
     takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
     takeEvery(getBusinessDetailsReq.type, getBusinessDetailsSaga),
-    takeEvery(getBusinessDealsReq.type, getBusinessDealsSaga),
     takeEvery(createBusinessRequest.type, createBusinessSaga),
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
     takeEvery(reportDealReq.type, reportDealSaga),
-    takeEvery(getDealCommentsReq.type, getDealCommentsSaga),
     takeEvery(deleteBusinessReq.type, deleteBusinessSaga),
   ]);
 }

@@ -42,8 +42,32 @@ export const profileAPI = apiSlice.injectEndpoints({
         }
       },
     }),
+
+    getUserPosts: builder.query({
+      query: ({ page = '1' } = {}) => ({
+        url: API.GET_MY_POSTS,
+        method: CONST.METHODS.GET,
+        params: { page: String(page) },
+      }),
+      providesTags: (result, error, args) => [
+        { type: 'Posts', id: 'USER_LIST' },
+        { type: 'Posts', id: args?.page ?? '1' },
+      ],
+    }),
+
+    likePost: builder.mutation({
+      query: body => ({
+        url: API.LIKE_DISLIKE_POSTS,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+    }),
   }),
 });
 
-export const { useGetProfileQuery, useUpdateNotificationSettingsMutation } =
-  profileAPI;
+export const {
+  useGetProfileQuery,
+  useUpdateNotificationSettingsMutation,
+  useLazyGetUserPostsQuery,
+  useLikePostMutation,
+} = profileAPI;

@@ -148,42 +148,6 @@ export const ApiService = {
         throw error;
       });
   },
-  login(params) {
-    return apiClient
-      .post(API.LOGIN, params, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Authorization: `Bearer ${GLOBAL.refreshToken}`,
-          istestdata: IS_TESTDATA,
-          devicetoken: DEVICE_TOKEN,
-          devicetype: DEVICE_TYPE,
-          appversion: '1.0',
-          osversion: '26.0',
-          ipaddress: '192.168.100.168',
-          languageno: '0',
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error while logging in: ', error);
-        throw error;
-      });
-  },
-  verifyOTP(params) {
-    return apiClient
-      .post(API.VERIFY_OTP, params, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error while verifying OTP: ', error);
-        throw error;
-      });
-  },
   resendOtp() {
     return apiClient
       .get(API.RESEND_OTP, {
@@ -195,19 +159,6 @@ export const ApiService = {
       .then(response => response?.data)
       .catch(error => {
         console.log('Error while resending OTP: ', error);
-        throw error;
-      });
-  },
-  getDistricts() {
-    return apiClient
-      .get(API.GET_DISTRICTS, {
-        headers: {
-          Authorization: `Bearer ${GLOBAL.refreshToken}`,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log('Error while fetching districts: ', error);
         throw error;
       });
   },
@@ -569,26 +520,6 @@ export const ApiService = {
       .catch(error => {
         console.log(
           'Error while editing business: ',
-          error,
-          error?.response?.data,
-          error?.code,
-        );
-        throw error;
-      });
-  },
-  getBusinessDeals(data) {
-    return apiClient
-      .get(API.GET_BUSINESS_DEALS, {
-        params: data,
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log(
-          'Error while getting business deals: ',
           error,
           error?.response?.data,
           error?.code,

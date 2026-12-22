@@ -5,6 +5,9 @@ export {
   useGetPostsQuery,
   useLikeDislikePostMutation,
   useReportPostMutation,
+  useLazyGetPostsQuery,
+  useLazySearchResultsQuery,
+  useSearchResultsQuery,
 } from './postAPI';
 export {
   useAddCommentMutation,
@@ -25,8 +28,11 @@ export {
 export {
   useGetProfileQuery,
   useUpdateNotificationSettingsMutation,
+  useLazyGetUserPostsQuery,
+  useLikePostMutation,
 } from './profileAPI';
 export {
+  useGetBusinessDealsQuery,
   useGetDealsQuery,
   useLazyGetDealsQuery,
   useGetDealCommentsQuery,

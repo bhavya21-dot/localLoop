@@ -173,6 +173,14 @@ export const postApi = apiSlice.injectEndpoints({
         }
       },
     }),
+
+    searchResults: builder.query({
+      query: ({ page = '1', search_text } = {}) => ({
+        url: API.GET_SEARCH_RESULTS,
+        method: CONST.METHODS.GET,
+        params: { page: String(page), search_text },
+      }),
+    }),
   }),
 });
 
@@ -182,4 +190,7 @@ export const {
   useReportPostMutation,
   useDeletePostMutation,
   useCreatePostMutation,
+  useSearchResultsQuery,
+  useLazySearchResultsQuery,
+  useLazyGetPostsQuery,
 } = postApi;
