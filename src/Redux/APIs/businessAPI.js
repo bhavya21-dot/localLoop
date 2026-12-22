@@ -1,0 +1,88 @@
+import { CONST } from '../../Config';
+import { API } from './Apis';
+import { apiSlice } from './apiSlice';
+
+export const businessAPI = apiSlice.injectEndpoints({
+  endpoints: builder => ({
+    getDeals: builder.query({
+      query: ({ page = 1 } = {}) => ({
+        url: API.GET_ALL_DEALS,
+        method: CONST.METHODS.GET,
+        params: { page },
+      }),
+      providesTags: (result, error, arg) => [
+        { type: 'Deals', id: 'LIST' },
+        { type: 'Deals', id: arg?.page ?? 1 },
+      ],
+    }),
+
+    deleteDeal: builder.mutation({
+      query: body => ({
+        url: API.DELETE_DEAL,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: (result, error, body) => [
+        { type: 'Deals', id: 'LIST' },
+        { type: 'DealComments', id: body?.business_deal_id },
+      ],
+    }),
+
+    getDealComments: builder.query({
+      query: dealId => ({
+        url: API.GET_DEAL_COMMENTS,
+        method: CONST.METHODS.GET,
+        params: { business_deal_id: dealId },
+      }),
+      providesTags: (result, error, dealId) => [
+        { type: 'DealComments', id: dealId },
+      ],
+    }),
+
+    addDealComment: builder.mutation({
+      query: body => ({
+        url: API.ADD_DEAL_COMMENT,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: (result, error, body) => [
+        { type: 'DealComments', id: body?.business_deal_id },
+      ],
+    }),
+
+    likeDealComment: builder.mutation({
+      query: body => ({
+        url: API.LIKE_DEAL_COMMENT,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+    }),
+
+    likeBusinessDeal: builder.mutation({
+      query: body => ({
+        url: API.LIKE_DEAL,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+    }),
+
+    reportDeal: builder.mutation({
+      query: body => ({
+        url: API.REPORT_DEAL,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+    }),
+  }),
+});
+
+export const {
+  useGetDealsQuery,
+  useLazyGetDealsQuery,
+  useGetDealCommentsQuery,
+  useAddDealCommentMutation,
+  useLikeDealCommentMutation,
+  useLikeBusinessDealMutation,
+  useReportDealMutation,
+  useDeleteDealMutation,
+} = businessAPI;

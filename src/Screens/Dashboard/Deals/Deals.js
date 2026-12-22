@@ -17,8 +17,8 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
 import { t } from 'i18next';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
@@ -33,14 +33,11 @@ import {
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { isAxiosNetworkError, navigate, ToastMessage } from '../../../Helpers';
 import {
-  getDealsReq,
-  getDealCommentsReq,
-  likeBusinessDealReq,
-  deleteDealReq,
-  clearDeleteDealRes,
-  reportDealReq,
-  clearReportDealRes,
-} from '../../../Redux/Slices/BusinessSlice';
+  useDeleteDealMutation,
+  useLazyGetDealsQuery,
+  useLikeBusinessDealMutation,
+  useReportDealMutation,
+} from '../../../Redux/APIs';
 
 const isLikedFlag = value => value === true || Number(value) === 1;
 
@@ -83,18 +80,16 @@ const DealRow = React.memo(function DealRow({
 });
 
 const Deals = () => {
-  const dispatch = useDispatch();
-  const isFocused = useIsFocused();
-
   const masterData = useSelector(s => s.auth.masterDetails?.response);
   const currentUserId = useSelector(s => {
     const p = s.profile.getProfileRes;
     return (p?.response?.data ?? p?.response)?.id;
   });
-  const getDealsRes = useSelector(s => s.business.getDealsRes);
-  const likeBusinessDealRes = useSelector(s => s.business.likeBusinessDealRes);
-  const deleteDealRes = useSelector(s => s.business.deleteDealRes);
-  const reportDealRes = useSelector(s => s.business.reportDealRes);
+
+  const [triggerGetDeals] = useLazyGetDealsQuery();
+  const [likeBusinessDeal] = useLikeBusinessDealMutation();
+  const [deleteDeal] = useDeleteDealMutation();
+  const [reportDeal, { isLoading: isReporting }] = useReportDealMutation();
 
   const reportOptions = useMemo(() => {
     const rawOptions =
@@ -130,170 +125,116 @@ const Deals = () => {
     initialIndex: 0,
   });
   const [reportTargetDeal, setReportTargetDeal] = useState(null);
-  const [isReporting, setIsReporting] = useState(false);
+
   const dealsRef = useRef(deals);
-  const activeDealsRequestRef = useRef(null);
-  const dealsRequestCounterRef = useRef(0);
+  const isFetchingPageRef = useRef(false);
   const pendingDeleteDealRef = useRef(null);
   const dealLikeSyncRef = useRef({});
   const dealLikeQueueRef = useRef([]);
   const inflightDealLikeRef = useRef(null);
-  const handledLikeDealResRef = useRef(likeBusinessDealRes);
-
-  const requestDeals = useCallback(
-    page => {
-      const requestId = `${Date.now()}-${++dealsRequestCounterRef.current}`;
-      activeDealsRequestRef.current = { page, requestId };
-      dispatch(getDealsReq({ page, requestId }));
-    },
-    [dispatch],
-  );
-
   const lastFetchedAtRef = useRef(0);
   const DEALS_STALE_MS = 60 * 1000;
+
+  const fetchDealsPage = useCallback(
+    async (page, { isRefresh = false } = {}) => {
+      if (isFetchingPageRef.current) return;
+      isFetchingPageRef.current = true;
+
+      try {
+        const result = await triggerGetDeals({ page }).unwrap();
+        lastFetchedAtRef.current = Date.now();
+
+        const payload = result?.data?.data ?? result?.data ?? result;
+        const list = Array.isArray(payload)
+          ? payload
+          : payload?.list ??
+            payload?.deals ??
+            result?.data?.list ??
+            result?.data?.deals;
+        const incomingDeals = Array.isArray(list)
+          ? list.map(deal => ({
+              ...deal,
+              is_local_deal: deal?.is_local_deal ?? 1,
+            }))
+          : [];
+
+        const responsePage =
+          Number(payload?.current_page ?? payload?.page ?? result?.page) ||
+          page;
+
+        let nextDeals = incomingDeals;
+        if (responsePage > 1 && !isRefresh) {
+          const existingIds = new Set(
+            dealsRef.current
+              .map(deal => getDealId(deal))
+              .filter(id => id != null)
+              .map(String),
+          );
+          const uniqueIncomingDeals = incomingDeals.filter(deal => {
+            const dealId = getDealId(deal);
+            if (dealId == null) return true;
+            const id = String(dealId);
+            if (existingIds.has(id)) return false;
+            existingIds.add(id);
+            return true;
+          });
+          nextDeals = [...dealsRef.current, ...uniqueIncomingDeals];
+        }
+
+        const responseTotal = Number(
+          payload?.total_count ??
+            payload?.total ??
+            payload?.total_deals ??
+            result?.data?.total_count ??
+            result?.data?.total ??
+            result?.data?.total_posts ??
+            0,
+        );
+
+        dealsRef.current = nextDeals;
+        setDeals(nextDeals);
+        setCurrentPage(responsePage);
+        setTotalCount(responseTotal);
+        setHasMorePages(
+          incomingDeals.length > 0 &&
+            (responseTotal <= 0 || nextDeals.length < responseTotal),
+        );
+        setIsNetworkError(false);
+      } catch (error) {
+        const errorData = error?.data ?? error;
+        const networkError = isAxiosNetworkError(errorData);
+        setIsNetworkError(networkError);
+        if (
+          Number(error?.status ?? errorData?.status) !== 401 &&
+          !networkError
+        ) {
+          ToastMessage.error(
+            errorData?.message || t(i18nKeys.TEXTS.FAILED_DEALS),
+            3000,
+          );
+        }
+      } finally {
+        isFetchingPageRef.current = false;
+        setIsInitialLoading(false);
+        setRefreshing(false);
+        setIsLoadingMore(false);
+      }
+    },
+    [triggerGetDeals],
+  );
 
   useFocusEffect(
     useCallback(() => {
       const hasData = dealsRef.current.length > 0;
       setRefreshing(false);
       setIsLoadingMore(false);
-      if (hasData && Date.now() - lastFetchedAtRef.current < DEALS_STALE_MS)
+      if (hasData && Date.now() - lastFetchedAtRef.current < DEALS_STALE_MS) {
         return;
+      }
       setIsInitialLoading(!hasData);
-      requestDeals(1);
-    }, [requestDeals]),
+      fetchDealsPage(1, { isRefresh: true });
+    }, [fetchDealsPage]),
   );
-
-  useEffect(() => {
-    if (!getDealsRes || getDealsRes.status === CONST.RESPONSES.NULL) return;
-
-    const { status, response: result } = getDealsRes;
-    const activeRequest = activeDealsRequestRef.current;
-    if (!activeRequest || result?.requestId !== activeRequest.requestId) {
-      return;
-    }
-    activeDealsRequestRef.current = null;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      lastFetchedAtRef.current = Date.now();
-      const payload = result?.data?.data ?? result?.data;
-      const list = Array.isArray(payload)
-        ? payload
-        : payload?.list ??
-          payload?.deals ??
-          result?.data?.list ??
-          result?.data?.deals;
-      const incomingDeals = Array.isArray(list)
-        ? list.map(deal => ({
-            ...deal,
-            is_local_deal: deal?.is_local_deal ?? 1,
-          }))
-        : [];
-      const responsePage =
-        Number(payload?.current_page ?? payload?.page ?? result?.page) ||
-        activeRequest.page;
-      let nextDeals = incomingDeals;
-      if (responsePage > 1) {
-        const existingIds = new Set(
-          dealsRef.current
-            .map(deal => deal?.id ?? deal?.business_deal_id ?? deal?.local_id)
-            .filter(id => id != null)
-            .map(String),
-        );
-        const uniqueIncomingDeals = incomingDeals.filter(deal => {
-          const dealId = deal?.id ?? deal?.business_deal_id ?? deal?.local_id;
-          if (dealId == null) return true;
-          const id = String(dealId);
-          if (existingIds.has(id)) return false;
-          existingIds.add(id);
-          return true;
-        });
-        nextDeals = [...dealsRef.current, ...uniqueIncomingDeals];
-      }
-      const responseTotal = Number(
-        payload?.total_count ??
-          payload?.total ??
-          payload?.total_deals ??
-          result?.data?.total_count ??
-          result?.data?.total ??
-          result?.data?.total_posts ??
-          0,
-      );
-      dealsRef.current = nextDeals;
-      setDeals(nextDeals);
-      setCurrentPage(responsePage);
-      setTotalCount(responseTotal);
-      setHasMorePages(
-        incomingDeals.length > 0 &&
-          (responseTotal <= 0 || nextDeals.length < responseTotal),
-      );
-      setIsNetworkError(false);
-      setIsInitialLoading(false);
-      setRefreshing(false);
-      setIsLoadingMore(false);
-    } else if (status === CONST.RESPONSES.FAILED) {
-      const response = result?.data;
-      const networkError = isAxiosNetworkError(response);
-      setIsNetworkError(networkError);
-      setIsInitialLoading(false);
-      setRefreshing(false);
-      setIsLoadingMore(false);
-      if (Number(response?.status) !== 401 && !networkError) {
-        ToastMessage.error(
-          response?.message || t(i18nKeys.TEXTS.FAILED_DEALS),
-          3000,
-        );
-      }
-    }
-  }, [getDealsRes]);
-
-  useEffect(() => {
-    if (
-      !isFocused ||
-      !deleteDealRes ||
-      deleteDealRes.status === CONST.RESPONSES.NULL
-    ) {
-      return;
-    }
-
-    const pendingDelete = pendingDeleteDealRef.current;
-    if (
-      !pendingDelete ||
-      String(deleteDealRes.response?.business_deal_id) !== pendingDelete.id
-    ) {
-      return;
-    }
-
-    if (deleteDealRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(t(i18nKeys.TOAST.DEAL_DELETED), 3000);
-    } else if (deleteDealRes.status === CONST.RESPONSES.FAILED) {
-      const restoredDeals = [...dealsRef.current];
-      if (
-        !restoredDeals.some(deal => {
-          const id = deal?.id ?? deal?.business_deal_id ?? deal?.local_id;
-          return String(id) === pendingDelete.id;
-        })
-      ) {
-        restoredDeals.splice(
-          Math.min(pendingDelete.index, restoredDeals.length),
-          0,
-          pendingDelete.deal,
-        );
-        dealsRef.current = restoredDeals;
-        setDeals(restoredDeals);
-      }
-      if (pendingDelete.totalCount > 0) {
-        setTotalCount(pendingDelete.totalCount);
-      }
-      ToastMessage.error(
-        deleteDealRes.response?.message || t(i18nKeys.ERROR.DEAL_DELETE),
-        3000,
-      );
-    }
-
-    pendingDeleteDealRef.current = null;
-    dispatch(clearDeleteDealRes());
-  }, [deleteDealRes, dispatch, isFocused]);
 
   const setDealLikeDisplay = useCallback((dealId, entry) => {
     const optimisticDelta =
@@ -311,7 +252,7 @@ const Deals = () => {
     }));
   }, []);
 
-  const pumpDealLikeQueue = useCallback(() => {
+  const pumpDealLikeQueue = useCallback(async () => {
     if (inflightDealLikeRef.current) return;
 
     while (dealLikeQueueRef.current.length > 0) {
@@ -324,22 +265,55 @@ const Deals = () => {
         continue;
       }
 
-      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      inflightDealLikeRef.current = {
+      const active = {
         dealId,
         sentLiked: entry.desiredLiked,
-        requestId,
+        requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       };
-      dispatch(
-        likeBusinessDealReq({
+      inflightDealLikeRef.current = active;
+
+      try {
+        await likeBusinessDeal({
           business_deal_id: entry.apiDealId,
-          is_liked: entry.desiredLiked,
-          request_id: requestId,
-        }),
-      );
+          is_liked: active.sentLiked,
+          request_id: active.requestId,
+        }).unwrap();
+
+        if (active.sentLiked !== entry.serverLiked) {
+          entry.serverCount = Math.max(
+            0,
+            entry.serverCount + (active.sentLiked ? 1 : -1),
+          );
+        }
+        entry.serverLiked = active.sentLiked;
+        setDealLikeDisplay(active.dealId, entry);
+
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !dealLikeQueueRef.current.includes(active.dealId)
+        ) {
+          dealLikeQueueRef.current.push(active.dealId);
+        }
+      } catch (error) {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setDealLikeDisplay(active.dealId, entry);
+        ToastMessage.error(
+          error?.data?.message || t(i18nKeys.ERROR.LIKE_FAILED),
+          2500,
+        );
+      } finally {
+        inflightDealLikeRef.current = null;
+        if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+          delete dealLikeSyncRef.current[active.dealId];
+        }
+        pumpDealLikeQueue();
+      }
       return;
     }
-  }, [dispatch]);
+  }, [likeBusinessDeal, setDealLikeDisplay]);
 
   const flushDealLike = useCallback(
     dealId => {
@@ -387,70 +361,6 @@ const Deals = () => {
     [flushDealLike, setDealLikeDisplay],
   );
 
-  useEffect(() => {
-    if (
-      !isFocused ||
-      !likeBusinessDealRes ||
-      likeBusinessDealRes === handledLikeDealResRef.current
-    ) {
-      return;
-    }
-    handledLikeDealResRef.current = likeBusinessDealRes;
-
-    const { status, response } = likeBusinessDealRes;
-    if (
-      status !== CONST.RESPONSES.SUCCESS &&
-      status !== CONST.RESPONSES.FAILED
-    ) {
-      return;
-    }
-
-    const active = inflightDealLikeRef.current;
-    if (
-      !active ||
-      String(response?.business_deal_id) !== active.dealId ||
-      response?.request_id !== active.requestId
-    ) {
-      return;
-    }
-    inflightDealLikeRef.current = null;
-
-    const entry = dealLikeSyncRef.current[active.dealId];
-    if (status === CONST.RESPONSES.SUCCESS) {
-      if (entry) {
-        if (active.sentLiked !== entry.serverLiked) {
-          entry.serverCount = Math.max(
-            0,
-            entry.serverCount + (active.sentLiked ? 1 : -1),
-          );
-        }
-        entry.serverLiked = active.sentLiked;
-        setDealLikeDisplay(active.dealId, entry);
-        if (
-          entry.desiredLiked !== entry.serverLiked &&
-          !entry.timer &&
-          !dealLikeQueueRef.current.includes(active.dealId)
-        ) {
-          dealLikeQueueRef.current.push(active.dealId);
-        }
-      }
-    } else if (entry) {
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = null;
-      entry.desiredLiked = entry.serverLiked;
-      setDealLikeDisplay(active.dealId, entry);
-      ToastMessage.error(
-        response?.message || t(i18nKeys.ERROR.LIKE_FAILED),
-        2500,
-      );
-    }
-
-    if (entry && entry.desiredLiked === entry.serverLiked && !entry.timer) {
-      delete dealLikeSyncRef.current[active.dealId];
-    }
-    pumpDealLikeQueue();
-  }, [isFocused, likeBusinessDealRes, pumpDealLikeQueue, setDealLikeDisplay]);
-
   useEffect(
     () => () => {
       Object.values(dealLikeSyncRef.current).forEach(entry => {
@@ -460,38 +370,15 @@ const Deals = () => {
     [],
   );
 
-  useEffect(() => {
-    if (!reportDealRes || reportDealRes.status === CONST.RESPONSES.NULL) return;
+  const handleOpenDeal = useCallback(deal => {
+    const dealId = deal?.id ?? deal?.business_deal_id;
+    if (dealId == null) return;
 
-    setIsReporting(false);
-    if (reportDealRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(
-        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORTED),
-        2500,
-      );
-      setReportTargetDeal(null);
-    } else {
-      ToastMessage.error(
-        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
-        2500,
-      );
-    }
-    dispatch(clearReportDealRes());
-  }, [dispatch, reportDealRes]);
-
-  const handleOpenDeal = useCallback(
-    deal => {
-      const dealId = deal?.id ?? deal?.business_deal_id;
-      if (dealId == null) return;
-
-      dispatch(getDealCommentsReq({ business_deal_id: dealId, page: 1 }));
-      navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
-        dealId,
-        deal,
-      });
-    },
-    [dispatch],
-  );
+    navigate(CONST.SCREENS.BUSINESS.DEAL_DETAILS, {
+      dealId,
+      deal,
+    });
+  }, []);
 
   const isDealOwner = useCallback(
     deal => {
@@ -520,11 +407,22 @@ const Deals = () => {
   }, [isReporting]);
 
   const handleSubmitReport = useCallback(
-    payload => {
-      setIsReporting(true);
-      dispatch(reportDealReq(payload));
+    async payload => {
+      try {
+        const response = await reportDeal(payload).unwrap();
+        ToastMessage.success(
+          response?.message || t(i18nKeys.TOAST.POST_REPORTED),
+          2500,
+        );
+        setReportTargetDeal(null);
+      } catch (error) {
+        ToastMessage.error(
+          error?.data?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
+          2500,
+        );
+      }
     },
-    [dispatch],
+    [reportDeal],
   );
 
   const handleDeleteFromMore = useCallback(deal => {
@@ -533,7 +431,7 @@ const Deals = () => {
     setSelectedMoreDeal(null);
   }, []);
 
-  const handleDeleteDeal = useCallback(() => {
+  const handleDeleteDeal = useCallback(async () => {
     const deal = deleteTargetDeal;
     const dealId = deal?.id ?? deal?.business_deal_id;
     if (dealId == null) {
@@ -545,28 +443,52 @@ const Deals = () => {
 
     const id = String(dealId);
     const dealIndex = dealsRef.current.findIndex(
-      item =>
-        String(item?.id ?? item?.business_deal_id ?? item?.local_id) === id,
+      item => String(getDealId(item)) === id,
     );
     if (dealIndex < 0 || pendingDeleteDealRef.current) return;
 
-    pendingDeleteDealRef.current = {
+    const pendingDelete = {
       id,
       deal: dealsRef.current[dealIndex],
       index: dealIndex,
       totalCount,
     };
+    pendingDeleteDealRef.current = pendingDelete;
+
     const remainingDeals = dealsRef.current.filter(
-      item =>
-        String(item?.id ?? item?.business_deal_id ?? item?.local_id) !== id,
+      item => String(getDealId(item)) !== id,
     );
     dealsRef.current = remainingDeals;
     setDeals(remainingDeals);
     if (totalCount > 0) setTotalCount(count => Math.max(0, count - 1));
     setDeleteModalVisible(false);
     setDeleteTargetDeal(null);
-    dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
-  }, [deleteTargetDeal, dispatch, totalCount]);
+
+    try {
+      await deleteDeal({ business_deal_id: dealId, deal }).unwrap();
+      ToastMessage.success(t(i18nKeys.TOAST.DEAL_DELETED), 3000);
+    } catch (error) {
+      const restoredDeals = [...dealsRef.current];
+      if (!restoredDeals.some(item => String(getDealId(item)) === id)) {
+        restoredDeals.splice(
+          Math.min(pendingDelete.index, restoredDeals.length),
+          0,
+          pendingDelete.deal,
+        );
+        dealsRef.current = restoredDeals;
+        setDeals(restoredDeals);
+      }
+      if (pendingDelete.totalCount > 0) {
+        setTotalCount(pendingDelete.totalCount);
+      }
+      ToastMessage.error(
+        error?.data?.message || t(i18nKeys.ERROR.DEAL_DELETE),
+        3000,
+      );
+    } finally {
+      pendingDeleteDealRef.current = null;
+    }
+  }, [deleteDeal, deleteTargetDeal, totalCount]);
 
   const handleSharePress = useCallback(() => {
     ToastMessage.info(t(i18nKeys.LABELS.SHARE), 1500);
@@ -603,15 +525,15 @@ const Deals = () => {
     setRefreshing(true);
     setIsNetworkError(false);
     setIsLoadingMore(false);
-    requestDeals(1);
-  }, [requestDeals]);
+    fetchDealsPage(1, { isRefresh: true });
+  }, [fetchDealsPage]);
 
   const handleLoadMore = useCallback(() => {
     if (
       isInitialLoading ||
       refreshing ||
       isLoadingMore ||
-      activeDealsRequestRef.current ||
+      isFetchingPageRef.current ||
       !hasMorePages ||
       deals.length === 0 ||
       (totalCount > 0 && deals.length >= totalCount)
@@ -620,15 +542,15 @@ const Deals = () => {
     }
 
     setIsLoadingMore(true);
-    requestDeals(currentPage + 1);
+    fetchDealsPage(currentPage + 1);
   }, [
     currentPage,
     deals.length,
+    fetchDealsPage,
     hasMorePages,
     isInitialLoading,
     isLoadingMore,
     refreshing,
-    requestDeals,
     totalCount,
   ]);
 

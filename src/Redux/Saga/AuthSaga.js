@@ -8,17 +8,12 @@ import {
   masterDetailsFailed,
   checkUpdateSuccess,
   checkUpdateRequest,
-  getDistrictRequest,
-  getDistrictSuccess,
   refreshTokenFailed,
-  getDistrictFailed,
   checkUpdateFailed,
   deleteAccRequest,
   deleteAccSuccess,
   masterDetailsReq,
   deleteAccFailed,
-  logoutSuccess,
-  logoutFailed,
 } from '../Slices/AuthSlice';
 
 const checkUpdateSaga = function* checkUpdateWorkerSaga() {
@@ -61,31 +56,6 @@ const refreshTokenSaga = function* refreshTokenWorkerSaga() {
   }
 };
 
-const getDistrictSaga = function* getDistrictWorkerSaga() {
-  try {
-    const response = yield call(ApiService.getDistricts);
-    if (response && response?.data) {
-      yield put(getDistrictSuccess(response));
-    } else {
-      yield put(getDistrictFailed(response));
-    }
-  } catch (error) {
-    yield put(getDistrictFailed({ message: error?.message }));
-  }
-};
-const logoutSaga = function* logoutWorkerSaga() {
-  try {
-    const response = yield call(ApiService.logout);
-    if (response && response?.status === 200) {
-      yield put(logoutSuccess(response));
-    } else {
-      yield put(logoutFailed(response));
-    }
-  } catch (error) {
-    yield put(logoutFailed({ message: error?.message }));
-  }
-};
-
 const deleteAccountSaga = function* deleteAccountWorkerSaga() {
   try {
     const response = yield call(ApiService.deleteAccount);
@@ -104,7 +74,6 @@ export function* watchAuthSaga() {
     takeEvery(masterDetailsReq.type, masterDetailSaga),
     takeEvery(checkUpdateRequest.type, checkUpdateSaga),
     takeEvery(refreshTokenRequest.type, refreshTokenSaga),
-    takeEvery(getDistrictRequest.type, getDistrictSaga),
     takeEvery(deleteAccRequest.type, deleteAccountSaga),
   ]);
 }

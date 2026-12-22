@@ -21,19 +21,19 @@ import React, {
   useMemo,
   useCallback,
 } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
-import { CONST, IMAGES, ICONS } from '../../../Config';
+import { IMAGES, ICONS } from '../../../Config';
 import { Loader } from '../../../Components/Common';
 import {
-  deleteDealReq,
-  addDealCommentReq,
-  likeDealCommentReq,
-  likeBusinessDealReq,
-  reportDealReq,
-  clearReportDealRes,
-} from '../../../Redux/Slices/BusinessSlice';
+  useGetDealCommentsQuery,
+  useAddDealCommentMutation,
+  useLikeDealCommentMutation,
+  useLikeBusinessDealMutation,
+  useReportDealMutation,
+  useDeleteDealMutation,
+} from '../../../Redux/APIs/businessAPI';
 import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
 import {
@@ -56,17 +56,9 @@ const isLikedFlag = value => value === true || Number(value) === 1;
 const DealDetails = ({ route }) => {
   const insets = useSafeAreaInsets();
   const screenWidth = METRICS.screenWidth;
-  const dispatch = useDispatch();
   const keyboardVisible = useKeyboardVisible();
 
   const { masterDetails } = useSelector(state => state.auth);
-  const {
-    getDealCommentRes,
-    addDealCommentRes,
-    likeDealCommentRes,
-    likeBusinessDealRes,
-    reportDealRes,
-  } = useSelector(state => state.business);
   const { getProfileRes } = useSelector(state => state.profile);
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
@@ -76,8 +68,21 @@ const DealDetails = ({ route }) => {
     [getProfileRes?.response],
   );
 
-  const initialDeal = route?.params?.deal;
+  const initialDeal = route?.params?.deal ?? route?.params?.item;
   const [deal, setDeal] = useState(initialDeal);
+  const currentDealId = deal?.id ?? deal?.business_deal_id;
+
+  const { data: commentsResponse, error: commentsError } =
+    useGetDealCommentsQuery(currentDealId, {
+      skip: currentDealId == null,
+    });
+
+  const [addDealComment] = useAddDealCommentMutation();
+  const [likeDealComment] = useLikeDealCommentMutation();
+  const [likeBusinessDeal] = useLikeBusinessDealMutation();
+  const [reportDeal, { isLoading: isReporting }] = useReportDealMutation();
+  const [deleteDeal] = useDeleteDealMutation();
+
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHelpful, setIsHelpful] = useState(
     isLikedFlag(initialDeal?.is_liked),
@@ -99,9 +104,7 @@ const DealDetails = ({ route }) => {
   const commentInputRef = useRef(null);
   const scrollViewRef = useRef(null);
   const commentSectionRef = useRef(0);
-  const pendingCommentRef = useRef(null);
-  const handledAddDealCommentRes = useRef(addDealCommentRes);
-  const handledLikeDealCommentRes = useRef(likeDealCommentRes);
+
   const commentLikeSyncRef = useRef({});
   const commentLikeQueueRef = useRef([]);
   const inflightDealCommentLikeRef = useRef(null);
@@ -112,7 +115,6 @@ const DealDetails = ({ route }) => {
   const [moreModalVisible, setMoreModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [reportTargetDeal, setReportTargetDeal] = useState(null);
-  const [isReporting, setIsReporting] = useState(false);
   const [mediaPreview, setMediaPreview] = useState({
     visible: false,
     items: [],
@@ -132,236 +134,77 @@ const DealDetails = ({ route }) => {
   }, [route?.params?.deal, route?.params?.item]);
 
   useEffect(() => {
-    if (!getDealCommentRes) return;
+    if (!commentsResponse) return;
 
-    const { status, response } = getDealCommentRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const currentDealId = deal?.id ?? deal?.business_deal_id;
-      if (
-        response?.deal_id != null &&
-        currentDealId != null &&
-        String(response.deal_id) !== String(currentDealId)
-      ) {
-        return;
-      }
-
-      const fetchedComments = response?.list ?? response?.data?.list;
-      if (Array.isArray(fetchedComments)) {
-        setComments(currentComments => {
-          const pendingTopLevel = currentComments.filter(
-            comment =>
-              comment?.is_pending && comment?.parent_comment_id == null,
-          );
-          const merged = fetchedComments.map(fetchedComment => {
-            const existing = currentComments.find(
-              comment => String(comment?.id) === String(fetchedComment?.id),
-            );
-            const fetchedReplies = Array.isArray(fetchedComment?.replies)
-              ? fetchedComment.replies
-              : Array.isArray(fetchedComment?.reply_comments)
-              ? fetchedComment.reply_comments
-              : [];
-            const existingReplies = Array.isArray(existing?.replies)
-              ? existing.replies
-              : Array.isArray(existing?.reply_comments)
-              ? existing.reply_comments
-              : [];
-            const pendingReplies = existingReplies.filter(
-              reply =>
-                reply?.is_pending &&
-                reply?.parent_comment_id != null &&
-                String(reply.parent_comment_id) === String(fetchedComment?.id),
-            );
-            const fetchedReplyIds = new Set(
-              fetchedReplies.map(reply => String(reply?.id)),
-            );
-
-            return {
-              ...fetchedComment,
-              replies: [
-                ...fetchedReplies,
-                ...pendingReplies.filter(
-                  reply => !fetchedReplyIds.has(String(reply?.id)),
-                ),
-              ],
-            };
-          });
-          const fetchedIds = new Set(
-            merged.map(comment => String(comment?.id)),
-          );
-          return [
-            ...pendingTopLevel.filter(
-              comment => !fetchedIds.has(String(comment?.id)),
-            ),
-            ...merged,
-          ];
-        });
-      }
-    } else if (status === CONST.RESPONSES.FAILED) {
-      if (Number(response?.status) !== 401) {
-        ToastMessage.error(response?.message || 'Failed to get comments', 3000);
-      }
-    }
-  }, [deal?.business_deal_id, deal?.id, getDealCommentRes]);
-
-  useEffect(() => {
     if (
-      !addDealCommentRes ||
-      handledAddDealCommentRes.current === addDealCommentRes
+      commentsResponse?.deal_id != null &&
+      currentDealId != null &&
+      String(commentsResponse.deal_id) !== String(currentDealId)
     ) {
       return;
     }
-    handledAddDealCommentRes.current = addDealCommentRes;
 
-    if (addDealCommentRes.status === CONST.RESPONSES.NULL) return;
+    const fetchedComments =
+      commentsResponse?.list ?? commentsResponse?.data?.list;
+    if (!Array.isArray(fetchedComments)) return;
 
-    const pendingComment = pendingCommentRef.current;
-    if (addDealCommentRes.status === CONST.RESPONSES.SUCCESS) {
-      setIsSubmittingComment(false);
-      setIsSubmittingReply(false);
+    setComments(currentComments => {
+      const pendingTopLevel = currentComments.filter(
+        comment => comment?.is_pending && comment?.parent_comment_id == null,
+      );
+      const merged = fetchedComments.map(fetchedComment => {
+        const existing = currentComments.find(
+          comment => String(comment?.id) === String(fetchedComment?.id),
+        );
+        const fetchedReplies = Array.isArray(fetchedComment?.replies)
+          ? fetchedComment.replies
+          : Array.isArray(fetchedComment?.reply_comments)
+          ? fetchedComment.reply_comments
+          : [];
+        const existingReplies = Array.isArray(existing?.replies)
+          ? existing.replies
+          : Array.isArray(existing?.reply_comments)
+          ? existing.reply_comments
+          : [];
+        const pendingReplies = existingReplies.filter(
+          reply =>
+            reply?.is_pending &&
+            reply?.parent_comment_id != null &&
+            String(reply.parent_comment_id) === String(fetchedComment?.id),
+        );
+        const fetchedReplyIds = new Set(
+          fetchedReplies.map(reply => String(reply?.id)),
+        );
 
-      if (pendingComment) {
-        const response = addDealCommentRes.response;
-        const responseComment =
-          response?.comment?.comment ??
-          response?.data?.comment ??
-          (typeof response?.comment === 'string' ? response.comment : null) ??
-          (typeof response?.data === 'string' ? response.data : null);
-        const responseDetails =
-          response?.comment && typeof response.comment === 'object'
-            ? response.comment
-            : response?.data && typeof response.data === 'object'
-            ? response.data
-            : response && typeof response === 'object'
-            ? response
-            : {};
-        const createdComment = {
-          ...pendingComment.optimisticComment,
-          ...responseDetails,
-          id:
-            responseDetails?.id ??
-            responseDetails?.business_deal_comment_id ??
-            pendingComment.tempId,
-          is_pending: false,
-          comment: responseComment || pendingComment.comment,
-          created_at:
-            response?.comment?.created_at ??
-            response?.data?.created_at ??
-            response?.created_at ??
-            new Date().toISOString(),
-          user_details:
-            response?.comment?.user_details ??
-            response?.data?.user_details ??
-            response?.user_details ??
-            pendingComment.optimisticComment.user_details,
-          replies: [],
+        return {
+          ...fetchedComment,
+          replies: [
+            ...fetchedReplies,
+            ...pendingReplies.filter(
+              reply => !fetchedReplyIds.has(String(reply?.id)),
+            ),
+          ],
         };
+      });
+      const fetchedIds = new Set(merged.map(comment => String(comment?.id)));
+      return [
+        ...pendingTopLevel.filter(
+          comment => !fetchedIds.has(String(comment?.id)),
+        ),
+        ...merged,
+      ];
+    });
+  }, [commentsResponse, currentDealId]);
 
-        if (pendingComment.parentCommentId != null) {
-          setComments(prev =>
-            prev.map(existingComment => {
-              if (
-                String(existingComment?.id) !==
-                String(pendingComment.parentCommentId)
-              ) {
-                return existingComment;
-              }
-              const replies = Array.isArray(existingComment?.replies)
-                ? existingComment.replies
-                : Array.isArray(existingComment?.reply_comments)
-                ? existingComment.reply_comments
-                : [];
-              const optimisticReplyIndex = replies.findIndex(
-                reply => String(reply?.id) === String(pendingComment.tempId),
-              );
-              if (optimisticReplyIndex >= 0) {
-                const nextReplies = [...replies];
-                nextReplies[optimisticReplyIndex] = createdComment;
-                return { ...existingComment, replies: nextReplies };
-              }
-              if (
-                replies.some(
-                  reply => String(reply?.id) === String(createdComment.id),
-                )
-              ) {
-                return existingComment;
-              }
-              return {
-                ...existingComment,
-                replies: [createdComment, ...replies],
-              };
-            }),
-          );
-          setReplyingToCommentId(null);
-          setReplyMention('');
-          if (replyText.trim() === pendingComment.inputText) setReplyText('');
-        } else {
-          setComments(prev => {
-            const optimisticIndex = prev.findIndex(
-              comment => String(comment?.id) === String(pendingComment.tempId),
-            );
-            if (optimisticIndex >= 0) {
-              const nextComments = [...prev];
-              nextComments[optimisticIndex] = createdComment;
-              return nextComments;
-            }
-            if (
-              prev.some(
-                comment => String(comment?.id) === String(createdComment.id),
-              )
-            ) {
-              return prev;
-            }
-            return [createdComment, ...prev];
-          });
-          if (commentInput.trim() === pendingComment.inputText) {
-            setCommentInput('');
-          }
-        }
-
-        // setTimeout(() => {
-        //   scrollViewRef.current?.scrollToEnd({ animated: true });
-        // }, 100);
-      }
-      pendingCommentRef.current = null;
-    } else if (addDealCommentRes.status === CONST.RESPONSES.FAILED) {
-      setIsSubmittingComment(false);
-      setIsSubmittingReply(false);
-      if (pendingComment) {
-        setComments(prev => {
-          if (pendingComment.parentCommentId == null) {
-            return prev.filter(
-              comment => String(comment?.id) !== String(pendingComment.tempId),
-            );
-          }
-          return prev.map(comment => {
-            if (
-              String(comment?.id) !== String(pendingComment.parentCommentId)
-            ) {
-              return comment;
-            }
-            const replies = Array.isArray(comment?.replies)
-              ? comment.replies
-              : Array.isArray(comment?.reply_comments)
-              ? comment.reply_comments
-              : [];
-            return {
-              ...comment,
-              replies: replies.filter(
-                reply => String(reply?.id) !== String(pendingComment.tempId),
-              ),
-            };
-          });
-        });
-      }
-      pendingCommentRef.current = null;
+  useEffect(() => {
+    if (!commentsError) return;
+    if (Number(commentsError?.status) !== 401) {
       ToastMessage.error(
-        addDealCommentRes.response?.message || 'Failed to add comment',
+        commentsError?.data?.message || 'Failed to get comments',
         3000,
       );
     }
-  }, [addDealCommentRes, commentInput, replyText]);
+  }, [commentsError]);
 
   const dealMediaItems = useMemo(
     () =>
@@ -397,8 +240,7 @@ const DealDetails = ({ route }) => {
   }, [currentUser, deal]);
 
   const mediaSlides = useMemo(() => {
-    const rawList = dealMediaItems;
-    const resolved = rawList
+    const resolved = dealMediaItems
       .map((entry, idx) => {
         const uri = resolveMediaUri(
           entry?.media || entry?.media_url || entry?.thumbnail_image,
@@ -407,15 +249,11 @@ const DealDetails = ({ route }) => {
           'post_media',
         );
         if (!uri) return null;
-        return {
-          id: String(entry?.id ?? idx),
-          uri,
-        };
+        return { id: String(entry?.id ?? idx), uri };
       })
       .filter(Boolean);
 
     if (resolved.length > 0) return resolved;
-
     return [{ id: 'placeholder', uri: null, isFallback: true }];
   }, [config, dealMediaItems, mediaBaseUrl]);
 
@@ -436,9 +274,7 @@ const DealDetails = ({ route }) => {
   const getAvatarSource = useCallback(
     profileImg => {
       if (!profileImg) return ICONS.PROFILE_PLACEHOLDER;
-
       const key = String(profileImg);
-
       if (!avatarCache.has(key)) {
         const uri = resolveMediaUri(
           profileImg,
@@ -492,7 +328,7 @@ const DealDetails = ({ route }) => {
     setHelpfulCount(Math.max(0, entry.serverCount + optimisticDelta));
   }, []);
 
-  const pumpDealLikeQueue = useCallback(() => {
+  const pumpDealLikeQueue = useCallback(async () => {
     if (inflightDealLikeRef.current) return;
 
     while (dealLikeQueueRef.current.length > 0) {
@@ -505,21 +341,57 @@ const DealDetails = ({ route }) => {
         continue;
       }
 
-      inflightDealLikeRef.current = {
+      const active = {
         dealId,
         sentLiked: entry.desiredLiked,
         requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       };
-      dispatch(
-        likeBusinessDealReq({
+      inflightDealLikeRef.current = active;
+
+      try {
+        await likeBusinessDeal({
           business_deal_id: entry.apiDealId,
-          is_liked: entry.desiredLiked,
-          request_id: inflightDealLikeRef.current.requestId,
-        }),
-      );
+          is_liked: active.sentLiked,
+          request_id: active.requestId,
+        }).unwrap();
+
+        if (active.sentLiked !== entry.serverLiked) {
+          entry.serverCount = Math.max(
+            0,
+            entry.serverCount + (active.sentLiked ? 1 : -1),
+          );
+        }
+        entry.serverLiked = active.sentLiked;
+        setDealLikeDisplay(entry);
+
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !dealLikeQueueRef.current.includes(active.dealId)
+        ) {
+          dealLikeQueueRef.current.push(active.dealId);
+        }
+      } catch (error) {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setDealLikeDisplay(entry);
+        ToastMessage.error(
+          error?.data?.message ||
+            t(i18nKeys.ERROR.LIKE_FAILED) ||
+            'Unable to like this deal.',
+          2500,
+        );
+      } finally {
+        inflightDealLikeRef.current = null;
+        if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+          delete dealLikeSyncRef.current[active.dealId];
+        }
+        pumpDealLikeQueue();
+      }
       return;
     }
-  }, [dispatch]);
+  }, [likeBusinessDeal, setDealLikeDisplay]);
 
   const flushDealLike = useCallback(
     dealId => {
@@ -583,73 +455,6 @@ const DealDetails = ({ route }) => {
     ],
   );
 
-  useEffect(() => {
-    if (!likeBusinessDealRes) return;
-
-    const { status, response } = likeBusinessDealRes;
-
-    if (
-      status !== CONST.RESPONSES.SUCCESS &&
-      status !== CONST.RESPONSES.FAILED
-    ) {
-      return;
-    }
-
-    // Ignore responses that belong to another screen's request
-    const active = inflightDealLikeRef.current;
-    if (
-      !active ||
-      String(response?.business_deal_id) !== String(active.dealId) ||
-      response?.request_id !== active.requestId
-    ) {
-      return;
-    }
-    inflightDealLikeRef.current = null;
-
-    const entry = dealLikeSyncRef.current[active.dealId];
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      if (entry) {
-        if (active.sentLiked !== entry.serverLiked) {
-          entry.serverCount = Math.max(
-            0,
-            entry.serverCount + (active.sentLiked ? 1 : -1),
-          );
-        }
-        entry.serverLiked = active.sentLiked;
-        setDealLikeDisplay(entry);
-
-        if (
-          entry.desiredLiked !== entry.serverLiked &&
-          !entry.timer &&
-          !dealLikeQueueRef.current.includes(active.dealId)
-        ) {
-          dealLikeQueueRef.current.push(active.dealId);
-        }
-      }
-    } else if (status === CONST.RESPONSES.FAILED) {
-      // Roll the heart and count back to the server state
-      if (entry) {
-        if (entry.timer) clearTimeout(entry.timer);
-        entry.timer = null;
-        entry.desiredLiked = entry.serverLiked;
-        setDealLikeDisplay(entry);
-      }
-      ToastMessage.error(
-        response?.message ||
-          t(i18nKeys.ERROR.LIKE_FAILED) ||
-          'Unable to like this deal.',
-        2500,
-      );
-    }
-
-    if (entry && entry.desiredLiked === entry.serverLiked && !entry.timer) {
-      delete dealLikeSyncRef.current[active.dealId];
-    }
-
-    pumpDealLikeQueue();
-  }, [dispatch, likeBusinessDealRes, pumpDealLikeQueue, setDealLikeDisplay]);
-
   useEffect(
     () => () => {
       Object.values(dealLikeSyncRef.current).forEach(entry => {
@@ -681,48 +486,48 @@ const DealDetails = ({ route }) => {
   }, [isReporting]);
 
   const handleSubmitReport = useCallback(
-    payload => {
-      setIsReporting(true);
-      dispatch(reportDealReq(payload));
+    async payload => {
+      try {
+        const response = await reportDeal(payload).unwrap();
+        ToastMessage.success(
+          response?.message || t(i18nKeys.TOAST.POST_REPORTED),
+          2500,
+        );
+        setReportTargetDeal(null);
+      } catch (error) {
+        ToastMessage.error(
+          error?.data?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
+          2500,
+        );
+      }
     },
-    [dispatch],
+    [reportDeal],
   );
-
-  useEffect(() => {
-    if (!reportDealRes || reportDealRes.status === CONST.RESPONSES.NULL) return;
-
-    setIsReporting(false);
-    if (reportDealRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(
-        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORTED),
-        2500,
-      );
-      setReportTargetDeal(null);
-    } else {
-      ToastMessage.error(
-        reportDealRes.response?.message || t(i18nKeys.TOAST.POST_REPORT_FAILED),
-        2500,
-      );
-    }
-    dispatch(clearReportDealRes());
-  }, [dispatch, reportDealRes]);
 
   const handleDeleteFromMore = useCallback(() => {
     setMoreModalVisible(false);
     setDeleteModalVisible(true);
   }, []);
 
-  const handleConfirmDeleteDeal = useCallback(() => {
+  const handleConfirmDeleteDeal = useCallback(async () => {
     const dealId = deal?.id ?? deal?.business_deal_id;
     if (dealId == null) {
       ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
       setDeleteModalVisible(false);
       return;
     }
-    dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
+
     setDeleteModalVisible(false);
-    goBack();
-  }, [deal, dispatch]);
+    try {
+      await deleteDeal({ business_deal_id: dealId, deal }).unwrap();
+      goBack();
+    } catch (error) {
+      ToastMessage.error(
+        error?.data?.message || t(i18nKeys.ERROR.DEAL_DELETE),
+        3000,
+      );
+    }
+  }, [deal, deleteDeal]);
 
   const setCommentLikedState = (comment, liked) => {
     if (isLikedFlag(comment?.is_liked) === liked) return comment;
@@ -764,14 +569,6 @@ const DealDetails = ({ route }) => {
         is_pending: true,
       };
 
-      pendingCommentRef.current = {
-        comment,
-        inputText,
-        parentCommentId,
-        tempId,
-        optimisticComment,
-      };
-
       if (parentCommentId != null) {
         setComments(prev =>
           prev.map(existingComment => {
@@ -792,11 +589,140 @@ const DealDetails = ({ route }) => {
       } else {
         setComments(prev => [optimisticComment, ...prev]);
       }
+
+      return { comment, inputText, parentCommentId, tempId, optimisticComment };
     },
     [currentUser?.full_name, currentUser?.profile_image],
   );
 
-  const pumpDealCommentLikeQueue = useCallback(() => {
+  const reconcileAddedComment = useCallback((pendingComment, response) => {
+    const responseComment =
+      response?.comment?.comment ??
+      response?.data?.comment ??
+      (typeof response?.comment === 'string' ? response.comment : null) ??
+      (typeof response?.data === 'string' ? response.data : null);
+    const responseDetails =
+      response?.comment && typeof response.comment === 'object'
+        ? response.comment
+        : response?.data && typeof response.data === 'object'
+        ? response.data
+        : response && typeof response === 'object'
+        ? response
+        : {};
+    const createdComment = {
+      ...pendingComment.optimisticComment,
+      ...responseDetails,
+      id:
+        responseDetails?.id ??
+        responseDetails?.business_deal_comment_id ??
+        pendingComment.tempId,
+      is_pending: false,
+      comment: responseComment || pendingComment.comment,
+      created_at:
+        response?.comment?.created_at ??
+        response?.data?.created_at ??
+        response?.created_at ??
+        new Date().toISOString(),
+      user_details:
+        response?.comment?.user_details ??
+        response?.data?.user_details ??
+        response?.user_details ??
+        pendingComment.optimisticComment.user_details,
+      replies: [],
+    };
+
+    if (pendingComment.parentCommentId != null) {
+      setComments(prev =>
+        prev.map(existingComment => {
+          if (
+            String(existingComment?.id) !==
+            String(pendingComment.parentCommentId)
+          ) {
+            return existingComment;
+          }
+          const replies = Array.isArray(existingComment?.replies)
+            ? existingComment.replies
+            : Array.isArray(existingComment?.reply_comments)
+            ? existingComment.reply_comments
+            : [];
+          const optimisticReplyIndex = replies.findIndex(
+            reply => String(reply?.id) === String(pendingComment.tempId),
+          );
+          if (optimisticReplyIndex >= 0) {
+            const nextReplies = [...replies];
+            nextReplies[optimisticReplyIndex] = createdComment;
+            return { ...existingComment, replies: nextReplies };
+          }
+          if (
+            replies.some(
+              reply => String(reply?.id) === String(createdComment.id),
+            )
+          ) {
+            return existingComment;
+          }
+          return {
+            ...existingComment,
+            replies: [createdComment, ...replies],
+          };
+        }),
+      );
+      setReplyingToCommentId(null);
+      setReplyMention('');
+      setReplyText(prev =>
+        prev.trim() === pendingComment.inputText ? '' : prev,
+      );
+    } else {
+      setComments(prev => {
+        const optimisticIndex = prev.findIndex(
+          comment => String(comment?.id) === String(pendingComment.tempId),
+        );
+        if (optimisticIndex >= 0) {
+          const nextComments = [...prev];
+          nextComments[optimisticIndex] = createdComment;
+          return nextComments;
+        }
+        if (
+          prev.some(
+            comment => String(comment?.id) === String(createdComment.id),
+          )
+        ) {
+          return prev;
+        }
+        return [createdComment, ...prev];
+      });
+      setCommentInput(prev =>
+        prev.trim() === pendingComment.inputText ? '' : prev,
+      );
+    }
+  }, []);
+
+  const rollbackOptimisticComment = useCallback(pendingComment => {
+    setComments(prev => {
+      if (pendingComment.parentCommentId == null) {
+        return prev.filter(
+          comment => String(comment?.id) !== String(pendingComment.tempId),
+        );
+      }
+      return prev.map(comment => {
+        if (String(comment?.id) !== String(pendingComment.parentCommentId)) {
+          return comment;
+        }
+        const replies = Array.isArray(comment?.replies)
+          ? comment.replies
+          : Array.isArray(comment?.reply_comments)
+          ? comment.reply_comments
+          : [];
+        return {
+          ...comment,
+          replies: replies.filter(
+            reply => String(reply?.id) !== String(pendingComment.tempId),
+          ),
+        };
+      });
+    });
+  }, []);
+
+  const pumpDealCommentLikeQueue = useCallback(async () => {
     if (inflightDealCommentLikeRef.current) return;
 
     while (commentLikeQueueRef.current.length > 0) {
@@ -809,18 +735,38 @@ const DealDetails = ({ route }) => {
         continue;
       }
 
-      inflightDealCommentLikeRef.current = {
-        commentId,
-        sentLiked: entry.desiredLiked,
-      };
-      dispatch(
-        likeDealCommentReq({
+      const active = { commentId, sentLiked: entry.desiredLiked };
+      inflightDealCommentLikeRef.current = active;
+
+      try {
+        await likeDealComment({
           business_deal_comment_id: entry.apiCommentId,
-        }),
-      );
+        }).unwrap();
+
+        entry.serverLiked = active.sentLiked;
+        if (
+          entry.desiredLiked !== entry.serverLiked &&
+          !entry.timer &&
+          !commentLikeQueueRef.current.includes(active.commentId)
+        ) {
+          commentLikeQueueRef.current.push(active.commentId);
+        }
+      } catch {
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.desiredLiked = entry.serverLiked;
+        setCommentLiked(active.commentId, entry.serverLiked);
+        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
+      } finally {
+        inflightDealCommentLikeRef.current = null;
+        if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
+          delete commentLikeSyncRef.current[active.commentId];
+        }
+        pumpDealCommentLikeQueue();
+      }
       return;
     }
-  }, [dispatch]);
+  }, [likeDealComment, setCommentLiked]);
 
   const flushDealCommentLike = useCallback(
     commentId => {
@@ -840,11 +786,15 @@ const DealDetails = ({ route }) => {
 
   const handleToggleCommentLike = useCallback(
     commentItem => {
-      if (commentItem?.is_pending || String(apiCommentId).startsWith('local-'))
-        return;
       const apiCommentId =
         commentItem?.id ?? commentItem?.business_deal_comment_id;
-      if (apiCommentId == null) return;
+      if (
+        apiCommentId == null ||
+        commentItem?.is_pending ||
+        String(apiCommentId).startsWith('local-')
+      ) {
+        return;
+      }
 
       const commentId = String(apiCommentId);
       let entry = commentLikeSyncRef.current[commentId];
@@ -868,53 +818,6 @@ const DealDetails = ({ route }) => {
     [flushDealCommentLike, setCommentLiked],
   );
 
-  useEffect(() => {
-    if (
-      !likeDealCommentRes ||
-      likeDealCommentRes === handledLikeDealCommentRes.current
-    ) {
-      return;
-    }
-    handledLikeDealCommentRes.current = likeDealCommentRes;
-
-    const { status } = likeDealCommentRes;
-    if (
-      status !== CONST.RESPONSES.SUCCESS &&
-      status !== CONST.RESPONSES.FAILED
-    ) {
-      return;
-    }
-
-    const active = inflightDealCommentLikeRef.current;
-    inflightDealCommentLikeRef.current = null;
-    const entry = active ? commentLikeSyncRef.current[active.commentId] : null;
-
-    if (active && entry) {
-      if (status === CONST.RESPONSES.SUCCESS) {
-        entry.serverLiked = active.sentLiked;
-        if (
-          entry.desiredLiked !== entry.serverLiked &&
-          !entry.timer &&
-          !commentLikeQueueRef.current.includes(active.commentId)
-        ) {
-          commentLikeQueueRef.current.push(active.commentId);
-        }
-      } else {
-        if (entry.timer) clearTimeout(entry.timer);
-        entry.timer = null;
-        entry.desiredLiked = entry.serverLiked;
-        setCommentLiked(active.commentId, entry.serverLiked);
-        ToastMessage.error(t(i18nKeys.ERROR.LIKE_FAILED), 2000);
-      }
-
-      if (entry.desiredLiked === entry.serverLiked && !entry.timer) {
-        delete commentLikeSyncRef.current[active.commentId];
-      }
-    }
-
-    pumpDealCommentLikeQueue();
-  }, [likeDealCommentRes, pumpDealCommentLikeQueue, setCommentLiked]);
-
   useEffect(
     () => () => {
       Object.values(commentLikeSyncRef.current).forEach(entry => {
@@ -932,7 +835,7 @@ const DealDetails = ({ route }) => {
     setReplyText('');
   }, []);
 
-  const handleSubmitInlineReply = useCallback(() => {
+  const handleSubmitInlineReply = useCallback(async () => {
     const trimmed = replyText.trim();
     if (
       !trimmed ||
@@ -943,41 +846,48 @@ const DealDetails = ({ route }) => {
       return;
     }
 
-    setIsSubmittingReply(true);
-    const formattedComment = replyMention
-      ? `@${replyMention} ${trimmed}`
-      : trimmed;
-    const businessDealId = deal?.id ?? deal?.business_deal_id;
-    if (businessDealId == null) {
-      setIsSubmittingReply(false);
+    if (currentDealId == null) {
       ToastMessage.error('Unable to identify this deal', 3000);
       return;
     }
 
-    addOptimisticComment({
+    setIsSubmittingReply(true);
+    const formattedComment = replyMention
+      ? `@${replyMention} ${trimmed}`
+      : trimmed;
+
+    const pendingComment = addOptimisticComment({
       comment: formattedComment,
       inputText: trimmed,
       parentCommentId: replyingToCommentId,
     });
     Keyboard.dismiss();
-    dispatch(
-      addDealCommentReq({
-        business_deal_id: businessDealId,
+
+    try {
+      const response = await addDealComment({
+        business_deal_id: currentDealId,
         comment: formattedComment,
         parent_comment_id: replyingToCommentId,
         media_files: [],
-      }),
-    );
+      }).unwrap();
+      reconcileAddedComment(pendingComment, response);
+    } catch (error) {
+      rollbackOptimisticComment(pendingComment);
+      ToastMessage.error(error?.data?.message || 'Failed to add comment', 3000);
+    } finally {
+      setIsSubmittingReply(false);
+    }
   }, [
-    deal?.business_deal_id,
-    deal?.id,
-    dispatch,
+    addDealComment,
+    addOptimisticComment,
+    currentDealId,
     isSubmittingComment,
     isSubmittingReply,
-    addOptimisticComment,
+    reconcileAddedComment,
     replyMention,
     replyText,
     replyingToCommentId,
+    rollbackOptimisticComment,
   ]);
 
   const renderReplyItem = useCallback(
@@ -1001,19 +911,18 @@ const DealDetails = ({ route }) => {
     [getAvatarSource],
   );
 
-  const handlePostTopComment = useCallback(() => {
+  const handlePostTopComment = useCallback(async () => {
     const trimmed = commentInput.trim();
     if (!trimmed || isSubmittingComment || isSubmittingReply) return;
 
-    const businessDealId = deal?.id ?? deal?.business_deal_id;
-    if (businessDealId == null) {
+    if (currentDealId == null) {
       ToastMessage.error('Unable to identify this deal', 3000);
       return;
     }
 
     setIsSubmittingComment(true);
     Keyboard.dismiss();
-    addOptimisticComment({
+    const pendingComment = addOptimisticComment({
       comment: trimmed,
       inputText: trimmed,
       parentCommentId: null,
@@ -1025,21 +934,29 @@ const DealDetails = ({ route }) => {
         animated: true,
       });
     }, 100);
-    dispatch(
-      addDealCommentReq({
-        business_deal_id: businessDealId,
+
+    try {
+      const response = await addDealComment({
+        business_deal_id: currentDealId,
         comment: trimmed,
         media_files: [],
-      }),
-    );
+      }).unwrap();
+      reconcileAddedComment(pendingComment, response);
+    } catch (error) {
+      rollbackOptimisticComment(pendingComment);
+      ToastMessage.error(error?.data?.message || 'Failed to add comment', 3000);
+    } finally {
+      setIsSubmittingComment(false);
+    }
   }, [
+    addDealComment,
+    addOptimisticComment,
     commentInput,
-    deal?.business_deal_id,
-    deal?.id,
-    dispatch,
+    currentDealId,
     isSubmittingComment,
     isSubmittingReply,
-    addOptimisticComment,
+    reconcileAddedComment,
+    rollbackOptimisticComment,
   ]);
 
   const renderCarouselSlide = useCallback(
@@ -1073,6 +990,7 @@ const DealDetails = ({ route }) => {
 
   const canSubmitComment =
     Boolean(commentInput.trim()) && !isSubmittingComment && !isSubmittingReply;
+
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" translucent />
@@ -1088,7 +1006,6 @@ const DealDetails = ({ route }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Top Hero Media Carousel + Floating Header */}
           <View style={styles.heroContainer}>
             <FlatList
               data={mediaSlides}
@@ -1102,12 +1019,7 @@ const DealDetails = ({ route }) => {
 
             <View style={[styles.heroOverlay, StyleSheet.absoluteFill]} />
 
-            <View
-              style={[
-                styles.heroHeader,
-                { paddingTop: insets.top + METRICS.ms(6) },
-              ]}
-            >
+            <View style={[styles.heroHeader, { paddingTop: insets.top }]}>
               <TouchableOpacity
                 onPress={goBack}
                 hitSlop={styles.hitSlop}
@@ -1155,14 +1067,12 @@ const DealDetails = ({ route }) => {
             ) : null}
           </View>
 
-          {/* Deal Summary PostCard */}
           <View style={styles.dealCardWrap}>
             <PostCard
               item={dealCardItem}
               mediaBaseUrl={mediaBaseUrl}
               config={config}
               onHelpfulPress={handleToggleHelpful}
-              //onCommentPress={handleFocusCommentComposer}
               onSharePress={handleSharePress}
               onMorePress={handleOpenMoreModal}
             />

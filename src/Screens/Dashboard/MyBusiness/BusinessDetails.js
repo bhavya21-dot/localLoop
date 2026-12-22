@@ -20,11 +20,9 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { BusinessItem, PostCard } from '../../../Components/RenderItems';
 import {
-  clearDeleteDealRes,
   deleteDealReq,
   getBusinessDealsReq,
   getDealCommentsReq,
-  likeBusinessDealReq,
 } from '../../../Redux/Slices/BusinessSlice';
 import {
   DestructiveModal,
@@ -156,7 +154,6 @@ const BusinessDetails = ({ route }) => {
 
     deleteDealRef.current = null;
     setDeleteDeal(null);
-    dispatch(clearDeleteDealRes());
   }, [deleteDealRes, dispatch]);
 
   const handleBusinessMediaPress = useCallback(() => {
@@ -288,13 +285,6 @@ const BusinessDetails = ({ route }) => {
         sentLiked: entry.desiredLiked,
         requestId,
       };
-      dispatch(
-        likeBusinessDealReq({
-          business_deal_id: entry.apiDealId,
-          is_liked: entry.desiredLiked,
-          request_id: requestId,
-        }),
-      );
       return;
     }
   }, [dispatch]);
@@ -502,7 +492,7 @@ const BusinessDetails = ({ route }) => {
               : IMAGES.NO_BUSINESS
           }
           resizeMode="cover"
-          style={[styles.cover, { paddingTop: insets.top + METRICS.ms(8) }]}
+          style={[styles.cover, { paddingTop: insets.top }]}
           onError={e => {
             console.log('Business image load error:', e.nativeEvent?.error);
           }}

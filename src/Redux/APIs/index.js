@@ -26,3 +26,13 @@ export {
   useGetProfileQuery,
   useUpdateNotificationSettingsMutation,
 } from './profileAPI';
+export {
+  useGetDealsQuery,
+  useLazyGetDealsQuery,
+  useGetDealCommentsQuery,
+  useAddDealCommentMutation,
+  useLikeDealCommentMutation,
+  useLikeBusinessDealMutation,
+  useReportDealMutation,
+  useDeleteDealMutation,
+} from './businessAPI';

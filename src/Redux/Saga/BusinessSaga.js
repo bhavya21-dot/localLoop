@@ -24,22 +24,9 @@ import {
   postDealRequest,
   deleteDealSuccess,
   deleteDealFailed,
-  deleteDealReq,
-  likeBusinessDealReq,
-  likeBusinessDealSuccess,
-  likeBusinessDealFailed,
-  likeDealCommentReq,
-  likeDealCommentSuccess,
-  likeDealCommentFailed,
   getDealCommentsReq,
   getDealCommentsSuccess,
   getDealCommentsFailed,
-  addDealCommentReq,
-  addDealCommentSuccess,
-  addDealCommentFailed,
-  deleteDealCommentReq,
-  deleteDealCommentSuccess,
-  deleteDealCommentFailed,
   reportDealReq,
   reportDealSuccess,
   reportDealFailed,
@@ -279,62 +266,6 @@ const reportDealSaga = function* reportDealWorkerSaga({ payload }) {
   }
 };
 
-const likeDealCommentSaga = function* likeDealCommentWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.likeDealComment, {
-      business_deal_comment_id: payload?.business_deal_comment_id,
-    });
-    if (response?.status === 200) {
-      yield put(likeDealCommentSuccess(response));
-    } else {
-      yield put(likeDealCommentFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      likeDealCommentFailed(
-        error?.response?.data ?? { message: error?.message },
-      ),
-    );
-  }
-};
-
-const likeBusinessDealSaga = function* likeBusinessDealWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.likeDeal, {
-      business_deal_id: payload?.business_deal_id,
-    });
-    if (response?.status === 200) {
-      yield put(
-        likeBusinessDealSuccess({
-          ...response,
-          business_deal_id: payload?.business_deal_id,
-          is_liked: payload?.is_liked,
-          request_id: payload?.request_id,
-        }),
-      );
-    } else {
-      yield put(
-        likeBusinessDealFailed({
-          ...(response ?? {}),
-          business_deal_id: payload?.business_deal_id,
-          is_liked: payload?.is_liked,
-          request_id: payload?.request_id,
-        }),
-      );
-    }
-  } catch (error) {
-    yield put(
-      likeBusinessDealFailed({
-        business_deal_id: payload?.business_deal_id,
-        is_liked: payload?.is_liked,
-        request_id: payload?.request_id,
-        message: error?.response?.data?.message ?? error?.message,
-        response: error?.response?.data,
-      }),
-    );
-  }
-};
-
 const getDealCommentsSaga = function* getDealCommentsWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.getDealComments, payload);
@@ -355,42 +286,6 @@ const getDealCommentsSaga = function* getDealCommentsWorkerSaga({ payload }) {
           message: error?.message,
           deal_id: payload?.deal_id,
         },
-      ),
-    );
-  }
-};
-
-const addDealCommentSaga = function* addDealCommentWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.addDealComment, payload);
-    if (response?.data !== undefined && response?.data !== null) {
-      yield put(addDealCommentSuccess(response.data));
-    } else {
-      yield put(addDealCommentFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      addDealCommentFailed(
-        error?.response?.data ?? { message: error?.message },
-      ),
-    );
-  }
-};
-
-const deleteDealCommentSaga = function* deleteDealCommentWorkerSaga({
-  payload,
-}) {
-  try {
-    const response = yield call(ApiService.deleteDealComment, payload);
-    if (response?.status === 200) {
-      yield put(deleteDealCommentSuccess(response));
-    } else {
-      yield put(deleteDealCommentFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      deleteDealCommentFailed(
-        error?.response?.data ?? { message: error?.message },
       ),
     );
   }
@@ -422,13 +317,8 @@ export function* watchBusinessSaga() {
     takeEvery(createBusinessRequest.type, createBusinessSaga),
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
-    takeEvery(deleteDealReq.type, deleteDealSaga),
     takeEvery(reportDealReq.type, reportDealSaga),
-    takeEvery(likeBusinessDealReq.type, likeBusinessDealSaga),
-    takeEvery(likeDealCommentReq.type, likeDealCommentSaga),
     takeEvery(getDealCommentsReq.type, getDealCommentsSaga),
-    takeEvery(addDealCommentReq.type, addDealCommentSaga),
-    takeEvery(deleteDealCommentReq.type, deleteDealCommentSaga),
     takeEvery(deleteBusinessReq.type, deleteBusinessSaga),
   ]);
 }

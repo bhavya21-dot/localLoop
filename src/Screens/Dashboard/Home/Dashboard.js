@@ -18,12 +18,9 @@ import React, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import {
-  getNotificationReq,
-  getProfileRequest,
-} from '../../../Redux/Slices/ProfileSlice';
+import { getNotificationReq } from '../../../Redux/Slices/ProfileSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
-import { GLOBAL, navigate, ToastMessage } from '../../../Helpers';
+import { navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
 import {
   DestructiveModal,
@@ -34,7 +31,6 @@ import {
 import { t } from 'i18next';
 import {
   useGetPostsQuery,
-  postApi,
   useLikeDislikePostMutation,
   useReportPostMutation,
   useDeletePostMutation,
@@ -93,8 +89,6 @@ const Dashboard = () => {
   }, [isInitialLoading, isFetching, regularPostsCount, totalCount]);
 
   const masterDetails = useSelector(state => state.auth.masterDetails);
-  const getProfileRes = useSelector(state => state.profile.getProfileRes);
-
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
@@ -122,7 +116,6 @@ const Dashboard = () => {
   /* ----------------------------------------------------------------
 DERIVED DATA
 -------------------------------------------------------------------*/
-
   const reportOptions = useMemo(() => {
     const rawOptions =
       masterData?.report_options ??
@@ -156,6 +149,7 @@ DERIVED DATA
   /* ----------------------------------------------------------------
 CLEANUP
 -------------------------------------------------------------------*/
+
   useEffect(() => {
     const likeSync = likeSyncRef.current;
     return () => {
@@ -183,6 +177,7 @@ REDUX RESPONSE HANDLING
   /* ----------------------------------------------------------------
 FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
 -------------------------------------------------------------------*/
+
   const handleLikePress = useCallback(
     async post => {
       if (!post?.id) return;
@@ -251,9 +246,7 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     setSelectedMorePost(null);
   }, []);
 
-  const handleChatFromMore = useCallback(post => {
-    //console.log('Chat with user:', post?.user_details);
-  }, []);
+  const handleChatFromMore = useCallback(post => {}, []);
 
   const handleReportFromMore = useCallback(post => {
     setSelectedMorePost(null);
@@ -307,6 +300,7 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
   /* ----------------------------------------------------------------
 NAVIGATION HANDLING
 ------------------------------------------------------------------- */
+
   const handleCommentPress = useCallback(post => {
     navigate(CONST.SCREENS.DASHBOARD.COMMENTS, {
       id: post?.id,

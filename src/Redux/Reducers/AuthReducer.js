@@ -52,28 +52,6 @@ SET TOKEN
     state.userToken = action.payload;
   },
   /* --------------------------------------------------
-GET DISTRICTS
------------------------------------------------------ */
-
-  getDistrictRequest: state => {
-    state.districtRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
-  },
-  getDistrictSuccess: (state, action) => {
-    state.districtRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getDistrictFailed: (state, action) => {
-    state.districtRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  /* --------------------------------------------------
 DELETE ACCOUNT
 ----------------------------------------------------- */
 
