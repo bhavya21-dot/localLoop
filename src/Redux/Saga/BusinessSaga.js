@@ -16,9 +16,6 @@ import {
   postDealSuccess,
   postDealFailed,
   postDealRequest,
-  reportDealReq,
-  reportDealSuccess,
-  reportDealFailed,
   deleteBusinessSuccess,
   deleteBusinessFailed,
   deleteBusinessReq,
@@ -143,25 +140,6 @@ const postDealSaga = function* postDealWorkerSaga({ payload }) {
   }
 };
 
-const reportDealSaga = function* reportDealWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.reportDeal, payload);
-    if (
-      response?.status === 200 ||
-      response?.data !== undefined ||
-      response?.success === true
-    ) {
-      yield put(reportDealSuccess(response));
-    } else {
-      yield put(reportDealFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      reportDealFailed(error?.response?.data ?? { message: error?.message }),
-    );
-  }
-};
-
 const deleteBusinessSaga = function* deleteBusinessWorkerSaga({ payload }) {
   try {
     const response = yield call(ApiService.deleteBusiness, payload);
@@ -186,7 +164,6 @@ export function* watchBusinessSaga() {
     takeEvery(createBusinessRequest.type, createBusinessSaga),
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
-    takeEvery(reportDealReq.type, reportDealSaga),
     takeEvery(deleteBusinessReq.type, deleteBusinessSaga),
   ]);
 }

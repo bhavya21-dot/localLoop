@@ -3,9 +3,6 @@ import { ApiService } from '../APIs/Apis';
 import {
   updateNotificationSuccess,
   updateNotificationFailed,
-  verifyChangeNumSuccess,
-  verifyChangeNumberReq,
-  verifyChangeNumFailed,
   updateNotificationReq,
   getNotificationSuccess,
   getNotificationFailed,
@@ -16,9 +13,6 @@ import {
   getNotificationReq,
   editProfileFailed,
   changeNumberReq,
-  getUserPostSuccess,
-  getUserPostFailed,
-  getUserPostReq,
   readNotificationSuccess,
   readNotificationFailed,
   readNotificationReq,
@@ -47,21 +41,6 @@ const changeNumberSaga = function* changeNumberWorkerSaga({ payload }) {
     }
   } catch (error) {
     yield put(changeNumberFailed({ message: error?.message }));
-  }
-};
-
-const verifyChangeNumberSaga = function* verifyChangeNumberWorkerSaga({
-  payload,
-}) {
-  try {
-    const response = yield call(ApiService.verifyChangeNumber, payload);
-    if (response && response?.status === 200) {
-      yield put(verifyChangeNumSuccess(response));
-    } else {
-      yield put(verifyChangeNumFailed(response));
-    }
-  } catch (error) {
-    yield put(verifyChangeNumFailed({ message: error?.message }));
   }
 };
 
@@ -123,34 +102,13 @@ const readNotificationSaga = function* readNotificationWorkerSaga({ payload }) {
     yield put(readNotificationFailed({ message: error?.message }));
   }
 };
-const getUserPostSaga = function* getUserPostWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.getMyPosts, payload);
-    if (response && response?.data) {
-      yield put(getUserPostSuccess(response?.data));
-    } else {
-      yield put(getUserPostFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      getUserPostFailed(
-        error?.response?.data ?? {
-          status: error?.response?.status,
-          message: error?.message,
-        },
-      ),
-    );
-  }
-};
 
 export function* watchProfileSaga() {
   yield all([
     takeEvery(editProfileRequest.type, editProfileSaga),
     takeEvery(changeNumberReq.type, changeNumberSaga),
-    takeEvery(verifyChangeNumberReq.type, verifyChangeNumberSaga),
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
     takeEvery(readNotificationReq.type, readNotificationSaga),
-    takeEvery(getUserPostReq.type, getUserPostSaga),
   ]);
 }

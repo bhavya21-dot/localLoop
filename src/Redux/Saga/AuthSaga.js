@@ -1,60 +1,10 @@
 import { put, takeEvery, call, all } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
-import { GLOBAL } from '../../Helpers/Global';
 import {
-  masterDetailsSuccess,
-  refreshTokenRequest,
-  refreshTokenSuccess,
-  masterDetailsFailed,
-  checkUpdateSuccess,
-  checkUpdateRequest,
-  refreshTokenFailed,
-  checkUpdateFailed,
   deleteAccRequest,
   deleteAccSuccess,
-  masterDetailsReq,
   deleteAccFailed,
 } from '../Slices/AuthSlice';
-
-const checkUpdateSaga = function* checkUpdateWorkerSaga() {
-  try {
-    const response = yield call(ApiService.checkUpdate);
-    if (response && response?.data) {
-      yield put(checkUpdateSuccess(response?.data));
-    } else {
-      yield put(checkUpdateFailed(response));
-    }
-  } catch (error) {
-    yield put(checkUpdateFailed({ message: error?.message }));
-  }
-};
-
-const masterDetailSaga = function* masterDetailWorkerSaga() {
-  try {
-    const response = yield call(ApiService.getMasterDetails);
-    if (response && response?.data) {
-      yield put(masterDetailsSuccess(response?.data));
-    } else {
-      yield put(masterDetailsFailed(response));
-    }
-  } catch (error) {
-    yield put(masterDetailsFailed({ message: error?.message }));
-  }
-};
-
-const refreshTokenSaga = function* refreshTokenWorkerSaga() {
-  try {
-    const response = yield call(ApiService.refreshToken);
-    if (response && response?.data) {
-      GLOBAL.refreshToken = response?.data?.refreshToken;
-      yield put(refreshTokenSuccess(response?.data));
-    } else {
-      yield put(refreshTokenFailed(response));
-    }
-  } catch (error) {
-    yield put(refreshTokenFailed({ message: error?.message }));
-  }
-};
 
 const deleteAccountSaga = function* deleteAccountWorkerSaga() {
   try {
@@ -70,10 +20,5 @@ const deleteAccountSaga = function* deleteAccountWorkerSaga() {
 };
 
 export function* watchAuthSaga() {
-  yield all([
-    takeEvery(masterDetailsReq.type, masterDetailSaga),
-    takeEvery(checkUpdateRequest.type, checkUpdateSaga),
-    takeEvery(refreshTokenRequest.type, refreshTokenSaga),
-    takeEvery(deleteAccRequest.type, deleteAccountSaga),
-  ]);
+  yield all([takeEvery(deleteAccRequest.type, deleteAccountSaga)]);
 }

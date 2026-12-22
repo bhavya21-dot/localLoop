@@ -64,29 +64,6 @@ CHANGE PHONE NUMBER
   },
 
   /* --------------------------------------------------
-VERIFY CHANGED NUMBER
------------------------------------------------------ */
-
-  verifyChangeNumberReq: state => {
-    state.verifyChangeNumRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  verifyChangeNumSuccess: (state, action) => {
-    state.verifyChangeNumRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  verifyChangeNumFailed: (state, action) => {
-    state.verifyChangeNumRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearVerifyState: state => {
-    state.verifyChangeNumRes = null;
-  },
-
-  /* --------------------------------------------------
 GET NOTIFICATIONS
 ----------------------------------------------------- */
 
@@ -169,29 +146,6 @@ READ NOTIFICATION
       status: CONST.RESPONSES.FAILED,
       response: action.payload,
     };
-  },
-
-  /* --------------------------------------------------
-FETCH USER's POSTS
------------------------------------------------------ */
-
-  getUserPostReq: state => {
-    state.userPostRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  getUserPostSuccess: (state, action) => {
-    state.userPostRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getUserPostFailed: (state, action) => {
-    state.userPostRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearUserPostRes: state => {
-    state.userPostRes = null;
   },
 };
 

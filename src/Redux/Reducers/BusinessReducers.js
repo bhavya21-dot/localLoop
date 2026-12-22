@@ -136,25 +136,6 @@ const businessReducer = {
     state.postDealRes = null;
   },
 
-  reportDealReq: state => {
-    state.reportDealRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  reportDealSuccess: (state, action) => {
-    state.reportDealRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  reportDealFailed: (state, action) => {
-    state.reportDealRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearReportDealRes: state => {
-    state.reportDealRes = null;
-  },
-
   deleteDealCommentReq: state => {
     state.deleteDealCommentRes = {
       status: CONST.RESPONSES.NULL,

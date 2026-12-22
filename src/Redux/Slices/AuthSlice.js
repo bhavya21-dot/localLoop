@@ -14,18 +14,8 @@ const AuthSlice = createSlice({
 });
 
 export const {
-  masterDetailsSuccess,
-  refreshTokenRequest,
-  refreshTokenSuccess,
-  masterDetailsFailed,
-  checkUpdateSuccess,
-  checkUpdateRequest,
-  refreshTokenFailed,
-  checkUpdateFailed,
   deleteAccRequest,
   deleteAccSuccess,
-  clearDeleteAccRes,
-  masterDetailsReq,
   deleteAccFailed,
   clearSession,
   setVersion,
