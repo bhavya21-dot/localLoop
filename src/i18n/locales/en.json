@@ -226,6 +226,7 @@
     "commentDelete": "Comment Deleted",
     "failedDeleteComment": "Unable to delete comment",
     "commentReported": "Comment reported. We'll look into it",
-    "failedCommentReport": "Unable to report the comment at the moment. Please try again later"
+    "failedCommentReport": "Unable to report the comment at the moment. Please try again later",
+    "failedBusinessFetch": "Failed to fetch businesses"
   }
 }

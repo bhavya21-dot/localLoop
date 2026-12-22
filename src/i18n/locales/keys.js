@@ -227,5 +227,6 @@ export const i18nKeys = {
     COMMENT_DELETE_FAILED: 'toast:failedDeleteComment',
     COMMENT_REPORTED: 'toast:commentReported',
     COMMENT_REPORTED_FAILED: 'toast:failedCommentReport',
+    BUSINESS_FAILED_FETCH: 'toast:failedBusinessFetch',
   },
 };

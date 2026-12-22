@@ -4,6 +4,27 @@ import { apiSlice } from './apiSlice';
 
 export const businessAPI = apiSlice.injectEndpoints({
   endpoints: builder => ({
+    getAllBusinesses: builder.query({
+      query: ({ page = '1' } = {}) => ({
+        url: API.GET_ALL_BUSINESSES,
+        method: CONST.METHODS.GET,
+        params: { page: String(page) },
+      }),
+      providesTags: (result, error, arg) => [
+        { type: 'Businesses', id: 'LIST' },
+        { type: 'Businesses', id: arg?.page ?? '1' },
+      ],
+    }),
+
+    deleteBusiness: builder.mutation({
+      query: body => ({
+        url: API.DELETE_BUSINESS,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: [{ type: 'Businesses', id: 'LIST' }],
+    }),
+
     getBusinessDeals: builder.query({
       query: ({ business_page_id, page = '1' } = {}) => ({
         url: API.GET_BUSINESS_DEALS,
@@ -98,4 +119,6 @@ export const {
   useLikeBusinessDealMutation,
   useReportDealMutation,
   useDeleteDealMutation,
+  useLazyGetAllBusinessesQuery,
+  useDeleteBusinessMutation,
 } = businessAPI;

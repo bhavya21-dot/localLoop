@@ -31,10 +31,7 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch } from 'react-redux';
 import { setToken } from '../../Redux/Slices/AuthSlice';
-import {
-  useGetDistrictsQuery,
-  useLoginMutation,
-} from '../../Redux/APIs/authAPI';
+import { useGetDistrictsQuery, useLoginMutation } from '../../Redux/APIs';
 
 const CompleteProfile = ({ route }) => {
   const dispatch = useDispatch();
@@ -47,12 +44,7 @@ const CompleteProfile = ({ route }) => {
   } = route.params;
   const profileDone = completedSteps >= 2;
 
-  const {
-    data: district = [],
-    isLoading: isDistrictsLoading,
-    isError: isDistrictsError,
-    error: districtsError,
-  } = useGetDistrictsQuery();
+  const { data: district = [] } = useGetDistrictsQuery();
   const [login, { isLoading: isSubmitting }] = useLoginMutation();
 
   /* ----------------------------------------------------------------

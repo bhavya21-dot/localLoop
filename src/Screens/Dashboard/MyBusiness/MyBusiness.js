@@ -15,10 +15,11 @@ import { navigate, ToastMessage } from '../../../Helpers';
 import {
   clearLastUpdatedBusiness,
   clearLastCreatedBusiness,
-  getAllBusinessReq,
-  deleteBusinessReq,
-  clearDeleteBusinessRes,
 } from '../../../Redux/Slices/BusinessSlice';
+import {
+  useDeleteBusinessMutation,
+  useLazyGetAllBusinessesQuery,
+} from '../../../Redux/APIs';
 import { Button, Loader, TitleHeader } from '../../../Components/Common';
 import { DestructiveModal } from '../../../Components/Modals';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,15 +29,14 @@ import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
   const dispatch = useDispatch();
-  const {
-    getAllBusinessRes,
-    lastCreatedBusiness,
-    lastUpdatedBusiness,
-    deleteBusinessRes,
-  } = useSelector(state => state.business);
+  const { lastCreatedBusiness, lastUpdatedBusiness } = useSelector(
+    state => state.business,
+  );
+
+  const [triggerGetAllBusinesses] = useLazyGetAllBusinessesQuery();
+  const [deleteBusinessMutation] = useDeleteBusinessMutation();
 
   const [businessList, setBusinessList] = useState([]);
-  //console.log('Business List: ', businessList);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,152 +44,127 @@ const MyBusiness = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const pendingDeleteBusinessRef = useRef(null);
+
+  const businessListRef = useRef(businessList);
+  businessListRef.current = businessList;
+  const isFetchingPageRef = useRef(false);
+  const deletingBusinessIdsRef = useRef(new Set());
+
+  const fetchBusinessesPage = useCallback(
+    async (page, { isRefresh = false } = {}) => {
+      if (isFetchingPageRef.current) return;
+      isFetchingPageRef.current = true;
+
+      try {
+        const response = await triggerGetAllBusinesses({
+          page: String(page),
+        }).unwrap();
+
+        const payload = response?.data ?? response;
+        const businesses =
+          response?.list ?? payload?.list ?? payload?.businesses ?? [];
+        const resPage =
+          Number(payload?.current_page ?? payload?.page ?? page) || page;
+        const resTotal = Number(
+          payload?.total_count ?? payload?.total ?? response?.total_count ?? 0,
+        );
+
+        const nextList =
+          resPage <= 1 || isRefresh
+            ? businesses
+            : (() => {
+                const current = businessListRef.current ?? [];
+                const existingIds = new Set(
+                  current.map(item => String(item?.id)),
+                );
+                const uniqueNewItems = businesses.filter(
+                  item => item?.id == null || !existingIds.has(String(item.id)),
+                );
+                return [...current, ...uniqueNewItems];
+              })();
+
+        businessListRef.current = nextList;
+        setBusinessList(nextList);
+        setCurrentPage(resPage);
+        setTotalCount(resTotal);
+      } catch {
+        ToastMessage.error(t(i18nKeys.TOAST.BUSINESS_FAILED_FETCH), 2500);
+      } finally {
+        isFetchingPageRef.current = false;
+        setIsLoading(false);
+        setRefreshing(false);
+        setIsLoadingMore(false);
+      }
+    },
+    [triggerGetAllBusinesses],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      dispatch(getAllBusinessReq());
-    }, [dispatch]),
+      setCurrentPage(1);
+      fetchBusinessesPage(1, { isRefresh: true });
+    }, [fetchBusinessesPage]),
   );
 
   useEffect(() => {
     if (!lastCreatedBusiness) return;
 
-    const alreadyListed = businessList.some(
+    const alreadyListed = businessListRef.current.some(
       business =>
         business?.id != null &&
         String(business.id) === String(lastCreatedBusiness.id),
     );
-    setBusinessList(previous => [
+    const nextList = [
       lastCreatedBusiness,
-      ...previous.filter(
+      ...businessListRef.current.filter(
         business =>
           business?.id == null ||
           String(business.id) !== String(lastCreatedBusiness.id),
       ),
-    ]);
+    ];
+    businessListRef.current = nextList;
+    setBusinessList(nextList);
     if (!alreadyListed) {
       setTotalCount(count => count + 1);
     }
     setIsLoading(false);
     dispatch(clearLastCreatedBusiness());
-  }, [businessList, dispatch, lastCreatedBusiness]);
+  }, [dispatch, lastCreatedBusiness]);
 
   useEffect(() => {
     if (!lastUpdatedBusiness) return;
 
-    const alreadyListed = businessList.some(
+    const alreadyListed = businessListRef.current.some(
       business => String(business?.id) === String(lastUpdatedBusiness.id),
     );
-    setBusinessList(previous => {
-      const updatedList = previous.map(business =>
-        String(business?.id) === String(lastUpdatedBusiness.id)
-          ? lastUpdatedBusiness
-          : business,
-      );
-      return alreadyListed
-        ? updatedList
-        : [lastUpdatedBusiness, ...updatedList];
-    });
+    const updatedList = businessListRef.current.map(business =>
+      String(business?.id) === String(lastUpdatedBusiness.id)
+        ? lastUpdatedBusiness
+        : business,
+    );
+    const nextList = alreadyListed
+      ? updatedList
+      : [lastUpdatedBusiness, ...updatedList];
+    businessListRef.current = nextList;
+    setBusinessList(nextList);
     if (!alreadyListed) {
       setTotalCount(count => count + 1);
     }
     dispatch(clearLastUpdatedBusiness());
-  }, [businessList, dispatch, lastUpdatedBusiness]);
+  }, [dispatch, lastUpdatedBusiness]);
 
-  useEffect(() => {
-    const getAllBusinesses = () => {
-      if (
-        !getAllBusinessRes ||
-        getAllBusinessRes?.status === CONST.RESPONSES.NULL
-      )
-        return;
-
-      const { status, response } = getAllBusinessRes;
-      const payload = response?.data;
-      const businesses = response?.list ?? payload?.list ?? [];
-      //console.log('Business Response: ', response);
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        const resPage = Number(payload?.current_page ?? payload?.page ?? 1);
-        const resTotal = Number(
-          payload?.total_count ?? payload?.total ?? response?.total_count ?? 0,
-        );
-
-        setBusinessList(prev => {
-          if (resPage <= 1 || !Array.isArray(prev)) {
-            return businesses;
-          }
-
-          const existingIds = new Set(prev.map(item => String(item?.id)));
-          const uniqueNewItems = businesses.filter(
-            item => item?.id == null || !existingIds.has(String(item.id)),
-          );
-          return [...prev, ...uniqueNewItems];
-        });
-
-        setCurrentPage(resPage);
-        setTotalCount(resTotal);
-        setIsLoading(false);
-        setRefreshing(false);
-        setIsLoadingMore(false);
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setIsLoading(false);
-        setRefreshing(false);
-        setIsLoadingMore(false);
-        ToastMessage.error('Failed to fetch businesses', 2500);
-      }
-    };
-    getAllBusinesses();
-  }, [getAllBusinessRes]);
-
-  useEffect(() => {
-    if (!deleteBusinessRes || deleteBusinessRes.status === CONST.RESPONSES.NULL)
-      return;
-
-    const { status, response } = deleteBusinessRes;
-
-    const pending = pendingDeleteBusinessRef.current;
-    if (status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(response?.message || 'Business deleted', 2500);
-      pendingDeleteBusinessRef.current = null;
-    } else if (status === CONST.RESPONSES.FAILED) {
-      if (pending) {
-        setBusinessList(previous => {
-          const exists = previous.some(
-            business => String(business?.id) === String(pending.business?.id),
-          );
-          if (exists) return previous;
-          const restored = [...previous];
-          restored.splice(
-            Math.min(pending.index, restored.length),
-            0,
-            pending.business,
-          );
-          return restored;
-        });
-        setTotalCount(pending.totalCount);
-      }
-      ToastMessage.error(
-        deleteBusinessRes.response?.message ||
-          'Could not delete business. Try again.',
-        2500,
-      );
-      pendingDeleteBusinessRef.current = null;
-    }
-    dispatch(clearDeleteBusinessRes());
-  }, [deleteBusinessRes, dispatch]);
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setCurrentPage(1);
-    dispatch(getAllBusinessReq({ page: '1' }));
-  }, [dispatch]);
+    fetchBusinessesPage(1, { isRefresh: true });
+  }, [fetchBusinessesPage]);
 
   const handleLoadMore = useCallback(() => {
     if (
       isLoading ||
       refreshing ||
       isLoadingMore ||
+      isFetchingPageRef.current ||
       businessList.length === 0 ||
       (totalCount > 0 && businessList.length >= totalCount)
     ) {
@@ -198,11 +173,11 @@ const MyBusiness = () => {
 
     const nextPage = currentPage + 1;
     setIsLoadingMore(true);
-    dispatch(getAllBusinessReq({ page: String(nextPage) }));
+    fetchBusinessesPage(nextPage);
   }, [
     businessList.length,
     currentPage,
-    dispatch,
+    fetchBusinessesPage,
     isLoading,
     isLoadingMore,
     refreshing,
@@ -242,7 +217,7 @@ const MyBusiness = () => {
 
   const handleCancelDelete = useCallback(() => setDeleteTarget(null), []);
 
-  const handleConfirmDelete = useCallback(() => {
+  const handleConfirmDelete = useCallback(async () => {
     const business = deleteTarget;
     const id = business?.id;
     if (id == null) {
@@ -250,27 +225,50 @@ const MyBusiness = () => {
       return;
     }
 
-    const index = businessList.findIndex(
-      item => String(item?.id) === String(id),
-    );
-    pendingDeleteBusinessRef.current = {
-      business,
-      index: index >= 0 ? index : 0,
-      totalCount,
-    };
-    setBusinessList(previous =>
-      previous.filter(item => String(item?.id) !== String(id)),
-    );
-    if (totalCount > 0) {
-      setTotalCount(count => Math.max(0, count - 1));
+    const key = String(id);
+    if (deletingBusinessIdsRef.current.has(key)) return;
+
+    const previousList = businessListRef.current;
+    const index = previousList.findIndex(item => String(item?.id) === key);
+    if (index < 0) {
+      setDeleteTarget(null);
+      return;
     }
-    dispatch(
-      deleteBusinessReq({
-        business_page_id: id,
-      }),
-    );
+
+    const previousTotal = totalCount;
+    deletingBusinessIdsRef.current.add(key);
+
+    const remaining = previousList.filter(item => String(item?.id) !== key);
+    businessListRef.current = remaining;
+    setBusinessList(remaining);
+    if (previousTotal > 0) {
+      setTotalCount(Math.max(0, previousTotal - 1));
+    }
     setDeleteTarget(null);
-  }, [businessList, deleteTarget, dispatch, totalCount]);
+
+    try {
+      const response = await deleteBusinessMutation({
+        business_page_id: id,
+      }).unwrap();
+      ToastMessage.success(response?.message || 'Business deleted', 2500);
+    } catch (error) {
+      const restored = [...businessListRef.current];
+      if (!restored.some(item => String(item?.id) === key)) {
+        restored.splice(Math.min(index, restored.length), 0, business);
+        businessListRef.current = restored;
+        setBusinessList(restored);
+      }
+      if (previousTotal > 0) {
+        setTotalCount(previousTotal);
+      }
+      ToastMessage.error(
+        error?.data?.message || 'Could not delete business. Try again.',
+        2500,
+      );
+    } finally {
+      deletingBusinessIdsRef.current.delete(key);
+    }
+  }, [deleteBusinessMutation, deleteTarget, totalCount]);
 
   const renderBusinessItem = useCallback(
     ({ item }) => (
@@ -291,6 +289,7 @@ const MyBusiness = () => {
       </View>
     );
   }
+
   return (
     <SafeAreaView style={styles.safeContainer}>
       <View style={styles.container}>
@@ -390,7 +389,6 @@ const styles = StyleSheet.create({
     paddingTop: METRICS.ms(12),
     paddingBottom: METRICS.s(40),
   },
-
   illustrationContainer: {
     width: '100%',
     height: METRICS.s(190),
@@ -424,18 +422,6 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     alignItems: 'center',
-  },
-  retryBtn: {
-    marginTop: METRICS.ms(12),
-    paddingHorizontal: METRICS.ms(18),
-    paddingVertical: METRICS.ms(8),
-    borderRadius: 999,
-    backgroundColor: COLORS.PRIMARY,
-  },
-  retryText: {
-    fontSize: Typography.fontSizes.fs13,
-    fontFamily: Typography.fontFamily.Primary.SemiBold,
-    color: COLORS.WHITE,
   },
   footerLoader: {
     paddingVertical: METRICS.ms(16),

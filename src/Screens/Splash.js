@@ -6,7 +6,7 @@ import {
   useLazyCheckUpdateQuery,
   useLazyGetMasterDetailsQuery,
   useLazyRefreshTokenQuery,
-} from '../Redux/APIs/authAPI';
+} from '../Redux/APIs';
 import { setVersion } from '../Redux/Slices/AuthSlice';
 import { isNewerVersion } from '../Helpers';
 import { version as currentVersion } from '../../package.json';

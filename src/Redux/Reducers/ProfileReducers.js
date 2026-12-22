@@ -41,29 +41,6 @@ EDIT PROFILE
   },
 
   /* --------------------------------------------------
-CHANGE PHONE NUMBER
------------------------------------------------------ */
-
-  changeNumberReq: state => {
-    state.changeNumRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  changeNumberSuccess: (state, action) => {
-    state.changeNumRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  changeNumberFailed: (state, action) => {
-    state.changeNumRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearChangeNum: state => {
-    state.changeNumRes = null;
-  },
-
-  /* --------------------------------------------------
 GET NOTIFICATIONS
 ----------------------------------------------------- */
 

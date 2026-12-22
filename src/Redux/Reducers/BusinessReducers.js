@@ -1,22 +1,6 @@
 import { CONST } from '../../Config';
 
 const businessReducer = {
-  getAllBusinessReq: state => {
-    state.getAllBusinessRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  getAllBusinessSuccess: (state, action) => {
-    state.getAllBusinessRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getAllBusinessFailed: (state, action) => {
-    state.getAllBusinessRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-
   getBusinessDetailsReq: state => {
     state.getBusinessDetailsRes = {
       status: CONST.RESPONSES.NULL,
@@ -136,47 +120,11 @@ const businessReducer = {
     state.postDealRes = null;
   },
 
-  deleteDealCommentReq: state => {
-    state.deleteDealCommentRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
-  },
-  deleteDealCommentSuccess: (state, action) => {
-    state.deleteDealCommentRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  deleteDealCommentFailed: (state, action) => {
-    state.deleteDealCommentRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-
   deleteBusinessReq: state => {
     state.deleteBusinessRes = {
       status: CONST.RESPONSES.NULL,
       response: null,
     };
-  },
-
-  deleteBusinessSuccess: (state, action) => {
-    state.deleteBusinessRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-
-  deleteBusinessFailed: (state, action) => {
-    state.deleteBusinessRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-  clearDeleteBusinessRes: state => {
-    state.deleteBusinessRes = null;
   },
 };
 

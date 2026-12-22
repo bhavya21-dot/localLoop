@@ -1,9 +1,6 @@
 import { put, all, takeEvery, call } from 'redux-saga/effects';
 import { ApiService } from '../APIs/Apis';
 import {
-  getAllBusinessFailed,
-  getAllBusinessReq,
-  getAllBusinessSuccess,
   getBusinessDetailsFailed,
   getBusinessDetailsReq,
   getBusinessDetailsSuccess,
@@ -16,31 +13,7 @@ import {
   postDealSuccess,
   postDealFailed,
   postDealRequest,
-  deleteBusinessSuccess,
-  deleteBusinessFailed,
-  deleteBusinessReq,
 } from '../Slices/BusinessSlice';
-
-const getAllBusinessesSaga = function* getAllBusinessesWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.getAllBusinesses, payload);
-    if (response?.data !== undefined && response?.data !== null) {
-      yield put(getAllBusinessSuccess(response.data));
-    } else {
-      yield put(
-        getAllBusinessFailed(
-          response ?? { message: 'No business list data returned by the API.' },
-        ),
-      );
-    }
-  } catch (error) {
-    yield put(
-      getAllBusinessFailed(
-        error?.response?.data ?? { message: error?.message },
-      ),
-    );
-  }
-};
 
 const getBusinessDetailsSaga = function* getBusinessDetailsWorkerSaga({
   payload,
@@ -140,30 +113,11 @@ const postDealSaga = function* postDealWorkerSaga({ payload }) {
   }
 };
 
-const deleteBusinessSaga = function* deleteBusinessWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.deleteBusiness, payload);
-    if (response?.status === 200) {
-      yield put(deleteBusinessSuccess(response));
-    } else {
-      yield put(deleteBusinessFailed(response));
-    }
-  } catch (error) {
-    yield put(
-      deleteBusinessFailed(
-        error?.response?.data ?? { message: error?.message },
-      ),
-    );
-  }
-};
-
 export function* watchBusinessSaga() {
   yield all([
-    takeEvery(getAllBusinessReq.type, getAllBusinessesSaga),
     takeEvery(getBusinessDetailsReq.type, getBusinessDetailsSaga),
     takeEvery(createBusinessRequest.type, createBusinessSaga),
     takeEvery(updateBusinessReq.type, updateBusinessSaga),
     takeEvery(postDealRequest.type, postDealSaga),
-    takeEvery(deleteBusinessReq.type, deleteBusinessSaga),
   ]);
 }

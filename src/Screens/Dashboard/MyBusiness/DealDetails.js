@@ -33,7 +33,7 @@ import {
   useLikeBusinessDealMutation,
   useReportDealMutation,
   useDeleteDealMutation,
-} from '../../../Redux/APIs/businessAPI';
+} from '../../../Redux/APIs';
 import { t } from 'i18next';
 import { PostCard, CommentItem } from '../../../Components/RenderItems';
 import {

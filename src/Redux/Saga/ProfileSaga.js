@@ -6,13 +6,10 @@ import {
   updateNotificationReq,
   getNotificationSuccess,
   getNotificationFailed,
-  changeNumberSuccess,
-  changeNumberFailed,
   editProfileSuccess,
   editProfileRequest,
   getNotificationReq,
   editProfileFailed,
-  changeNumberReq,
   readNotificationSuccess,
   readNotificationFailed,
   readNotificationReq,
@@ -28,19 +25,6 @@ const editProfileSaga = function* editProfileWorkerSaga({ payload }) {
     }
   } catch (error) {
     yield put(editProfileFailed({ message: error?.message }));
-  }
-};
-
-const changeNumberSaga = function* changeNumberWorkerSaga({ payload }) {
-  try {
-    const response = yield call(ApiService.changeNumber, payload);
-    if (response && response?.data) {
-      yield put(changeNumberSuccess(response?.data));
-    } else {
-      yield put(changeNumberFailed(response));
-    }
-  } catch (error) {
-    yield put(changeNumberFailed({ message: error?.message }));
   }
 };
 
@@ -106,7 +90,6 @@ const readNotificationSaga = function* readNotificationWorkerSaga({ payload }) {
 export function* watchProfileSaga() {
   yield all([
     takeEvery(editProfileRequest.type, editProfileSaga),
-    takeEvery(changeNumberReq.type, changeNumberSaga),
     takeEvery(getNotificationReq.type, getNotificationsSaga),
     takeEvery(updateNotificationReq.type, updateNotificationSaga),
     takeEvery(readNotificationReq.type, readNotificationSaga),
