@@ -49,5 +49,6 @@ export const handleFailResponse = (args, fallbackOrDuration, maybeDuration) => {
 
   if (message) {
     ToastMessage.error(message, duration);
+    console.log('Error: ', message);
   }
 };

@@ -8,6 +8,23 @@ const DEVICE_TYPE = Platform.OS === 'ios' ? 'iOS' : 'Android';
 
 export const authAPI = apiSlice.injectEndpoints({
   endpoints: builder => ({
+    getDistricts: builder.query({
+      query: () => ({
+        url: API.GET_DISTRICTS,
+        method: CONST.METHODS.GET,
+        headers: {
+          Authorization: `Bearer ${GLOBAL.refreshToken}`,
+        },
+      }),
+      transformResponse: response => {
+        const list = response?.data || [];
+        return list.map(item => ({
+          label: item.district,
+          value: item.id,
+        }));
+      },
+    }),
+
     login: builder.mutation({
       query: formData => ({
         url: API.LOGIN,
@@ -65,6 +82,7 @@ export const authAPI = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetDistrictsQuery,
   useLogoutMutation,
   useDeleteAccountMutation,
   useLoginMutation,

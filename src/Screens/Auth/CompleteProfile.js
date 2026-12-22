@@ -29,12 +29,12 @@ import {
 } from '../../Components/Common';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
+import { setToken } from '../../Redux/Slices/AuthSlice';
 import {
-  getDistrictRequest,
-  loginRequest,
-  setToken,
-} from '../../Redux/Slices/AuthSlice';
+  useGetDistrictsQuery,
+  useLoginMutation,
+} from '../../Redux/APIs/authAPI';
 
 const CompleteProfile = ({ route }) => {
   const dispatch = useDispatch();
@@ -47,7 +47,13 @@ const CompleteProfile = ({ route }) => {
   } = route.params;
   const profileDone = completedSteps >= 2;
 
-  const { districtRes, loginRes } = useSelector(state => state.auth);
+  const {
+    data: district = [],
+    isLoading: isDistrictsLoading,
+    isError: isDistrictsError,
+    error: districtsError,
+  } = useGetDistrictsQuery();
+  const [login, { isLoading: isSubmitting }] = useLoginMutation();
 
   /* ----------------------------------------------------------------
 SCREEN STATE & REFS
@@ -55,7 +61,7 @@ SCREEN STATE & REFS
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [district, setDistrict] = useState([]);
+
   const [selectedDistrict, setSelectedDistrict] = useState(null);
 
   const [nameError, setNameError] = useState(false);
@@ -67,9 +73,6 @@ SCREEN STATE & REFS
   const [districtError, setDistrictError] = useState(false);
   const [districtErrorMsg, setDistrictErrorMsg] = useState('');
 
-  const [loading, setLoading] = useState(false);
-
-  const lastStep = useRef(null);
   const emailRef = useRef(null);
   const scrollRef = useRef(null);
   const emailY = useRef(0);
@@ -78,28 +81,8 @@ SCREEN STATE & REFS
 DISTRICTS FETCH & REDUX RESPONSE HANDLING
 ------------------------------------------------------------------- */
 
-  useEffect(() => {
-    dispatch(getDistrictRequest());
-  }, [dispatch]);
-
-  useEffect(() => {
-    if (!districtRes) return;
-
-    const { response, status } = districtRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      const list = response?.data || [];
-      const options = list.map(item => ({
-        label: item.district,
-        value: item.id,
-      }));
-      setDistrict(options);
-    }
-  }, [districtRes]);
-
-  const submit = useCallback(
+  const buildForm = useCallback(
     (step, extra = {}) => {
-      lastStep.current = step;
       const formData = new FormData();
       formData.append('country_code', countryCode);
       formData.append('phone_number', phoneNumber);
@@ -107,39 +90,29 @@ DISTRICTS FETCH & REDUX RESPONSE HANDLING
       Object.entries(extra).forEach(([key, val]) =>
         formData.append(key, String(val)),
       );
-      dispatch(loginRequest(formData));
+      return formData;
     },
-    [countryCode, dispatch, phoneNumber],
+    [countryCode, phoneNumber],
   );
 
-  useEffect(() => {
-    const login = async () => {
-      if (!loginRes || !loading) return;
+  const finalizeBoarding = useCallback(
+    async response => {
+      const completedSteps = response?.data?.completed_steps ?? 0;
+      if (completedSteps >= 3) {
+        const token = response?.data?.token ?? GLOBAL.userToken;
 
-      const { response, status } = loginRes;
-
-      if (status === CONST.RESPONSES.SUCCESS) {
-        const doneSteps = response?.data?.completed_steps ?? 0;
-
-        if (lastStep.current === 2 && doneSteps === 2) {
-          submit(3, { district_id: selectedDistrict });
-        } else if (doneSteps >= 3 || lastStep.current === 3) {
-          setLoading(false);
-          if (GLOBAL.userToken) {
-            dispatch(setToken(GLOBAL.userToken));
-            if (rememberMe) {
-              await reduxStorage.setItem('user-token', GLOBAL.userToken);
-            }
+        if (token) {
+          GLOBAL.userToken = token;
+          dispatch(setToken(token));
+          if (rememberMe) {
+            await reduxStorage.setItem('user-token', token);
           }
-          replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
         }
-      } else if (status === CONST.RESPONSES.FAILED) {
-        setLoading(false);
-        handleFailResponse(response);
+        replace(CONST.SCREENS.MAIN, { screen: CONST.SCREENS.DASHBOARD.HOME });
       }
-    };
-    login();
-  }, [dispatch, loading, loginRes, rememberMe, selectedDistrict, submit]);
+    },
+    [dispatch, rememberMe],
+  );
 
   /* ----------------------------------------------------------------
 FORM INPUTS, VALIDATION & SUBMISSION
@@ -186,7 +159,7 @@ FORM INPUTS, VALIDATION & SUBMISSION
     [districtError],
   );
 
-  const handleContinue = useCallback(() => {
+  const handleContinue = useCallback(async () => {
     Keyboard.dismiss();
 
     let isValid = true;
@@ -224,15 +197,45 @@ FORM INPUTS, VALIDATION & SUBMISSION
       setDistrictErrorMsg('');
     }
 
-    if (!isValid) return;
+    if (!isValid || isSubmitting) return;
 
-    setLoading(true);
-    if (profileDone) {
-      submit(3, { district_id: selectedDistrict });
-    } else {
-      submit(2, { full_name: fullName.trim(), email_id: email.trim() });
+    try {
+      let response;
+
+      if (profileDone) {
+        response = await login(
+          buildForm(3, { district_id: selectedDistrict }),
+        ).unwrap();
+      } else {
+        response = await login(
+          buildForm(2, {
+            full_name: fullName.trim(),
+            email_id: email.trim(),
+          }),
+        ).unwrap();
+
+        const doneSteps = response?.data?.completed_steps ?? 0;
+        if (doneSteps === 2) {
+          response = await login(
+            buildForm(3, { district_id: selectedDistrict }),
+          ).unwrap();
+        }
+      }
+
+      await finalizeBoarding(response);
+    } catch (error) {
+      handleFailResponse(error?.data ?? error);
     }
-  }, [email, fullName, profileDone, selectedDistrict, submit, t]);
+  }, [
+    buildForm,
+    email,
+    finalizeBoarding,
+    fullName,
+    isSubmitting,
+    login,
+    profileDone,
+    selectedDistrict,
+  ]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -324,11 +327,11 @@ FORM INPUTS, VALIDATION & SUBMISSION
             <View style={styles.footerContainer}>
               <Button
                 title={
-                  loading
+                  isSubmitting
                     ? t(i18nKeys.BUTTONS.SAVING)
                     : t(i18nKeys.BUTTONS.CONTINUE)
                 }
-                loading={loading}
+                loading={isSubmitting}
                 onPress={handleContinue}
               />
             </View>

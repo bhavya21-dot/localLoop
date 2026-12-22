@@ -184,7 +184,15 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     } catch (error) {
       handleFailResponse(error?.data ?? error);
     }
-  }, [agreed, callingCode, countryCode, login, phoneNumber, rememberMe]);
+  }, [
+    agreed,
+    callingCode,
+    countryCode,
+    login,
+    phoneNumber,
+    rememberMe,
+    dispatch,
+  ]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
