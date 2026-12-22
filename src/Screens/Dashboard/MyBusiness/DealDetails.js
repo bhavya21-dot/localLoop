@@ -389,7 +389,11 @@ const DealDetails = ({ route }) => {
 
   const isDealOwner = useMemo(() => {
     const ownerId =
-      deal?.user_id ?? deal?.user_details?.id ?? deal?.user_details?.user_id;
+      deal?.user_id ??
+      deal?.owner_id ??
+      deal?.created_by_id ??
+      deal?.user_details?.id ??
+      deal?.user_details?.user_id;
     const userId = currentUser?.id ?? currentUser?.user_id;
     return (
       userId != null && ownerId != null && String(userId) === String(ownerId)
@@ -708,11 +712,19 @@ const DealDetails = ({ route }) => {
   }, [dispatch, reportDealRes]);
 
   const handleDeleteFromMore = useCallback(() => {
+    if (!isDealOwner) {
+      setMoreModalVisible(false);
+      return;
+    }
     setMoreModalVisible(false);
     setDeleteModalVisible(true);
-  }, []);
+  }, [isDealOwner]);
 
   const handleConfirmDeleteDeal = useCallback(() => {
+    if (!isDealOwner) {
+      setDeleteModalVisible(false);
+      return;
+    }
     const dealId = deal?.id ?? deal?.business_deal_id;
     if (dealId == null) {
       ToastMessage.error(t(i18nKeys.ERROR.DEAL_DELETE), 3000);
@@ -722,7 +734,7 @@ const DealDetails = ({ route }) => {
     dispatch(deleteDealReq({ business_deal_id: dealId, deal }));
     setDeleteModalVisible(false);
     goBack();
-  }, [deal, dispatch]);
+  }, [deal, dispatch, isDealOwner]);
 
   const setCommentLikedState = (comment, liked) => {
     if (isLikedFlag(comment?.is_liked) === liked) return comment;
@@ -1124,17 +1136,19 @@ const DealDetails = ({ route }) => {
                 {t(i18nKeys.HEADERS.DEAL_DETAILS || 'Deal Details')}
               </Text>
 
-              <TouchableOpacity
-                onPress={() => setDeleteModalVisible(true)}
-                hitSlop={styles.hitSlop}
-                style={styles.heroIconBtn}
-              >
-                <Image
-                  source={ICONS.DELETE_DEAL}
-                  resizeMode="contain"
-                  style={styles.heroIcon}
-                />
-              </TouchableOpacity>
+              {isDealOwner && (
+                <TouchableOpacity
+                  onPress={() => setDeleteModalVisible(true)}
+                  hitSlop={styles.hitSlop}
+                  style={styles.heroIconBtn}
+                >
+                  <Image
+                    source={ICONS.DELETE_DEAL}
+                    resizeMode="contain"
+                    style={styles.heroIcon}
+                  />
+                </TouchableOpacity>
+              )}
             </View>
 
             {mediaSlides.length > 1 ? (
