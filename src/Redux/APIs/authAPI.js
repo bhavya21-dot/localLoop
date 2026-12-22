@@ -6,8 +6,7 @@ import { GLOBAL } from '../../Helpers/Global';
 
 const DEVICE_TYPE = Platform.OS === 'ios' ? 'iOS' : 'Android';
 
-const getRefreshAuthHeader = () => {
-  const token = GLOBAL.refreshToken;
+const getAuthHeader = (token = GLOBAL.refreshToken) => {
   if (typeof token !== 'string') return {};
   const trimmed = token.trim();
   if (!trimmed || trimmed === 'undefined' || trimmed === 'null') return {};
@@ -18,12 +17,59 @@ const getRefreshAuthHeader = () => {
 
 export const authAPI = apiSlice.injectEndpoints({
   endpoints: builder => ({
+    refreshToken: builder.query({
+      query: () => ({
+        url: API.REFRESH_TOKEN,
+        method: CONST.METHODS.GET,
+        headers: {
+          'x-skip-auth': '1',
+        },
+      }),
+      transformResponse: response => {
+        const payload = response?.data ?? response ?? {};
+        const token =
+          payload?.refreshToken ??
+          payload?.refresh_token ??
+          payload?.token ??
+          response?.refreshToken ??
+          response?.refresh_token ??
+          response?.token;
+
+        if (typeof token === 'string' && token.trim()) {
+          GLOBAL.refreshToken = token.trim();
+        }
+        return payload;
+      },
+    }),
+
+    checkUpdate: builder.query({
+      query: () => ({
+        url: API.CHECK_UPDATE,
+        method: CONST.METHODS.GET,
+        headers: {
+          'x-skip-auth': '1',
+          ...getAuthHeader(GLOBAL.refreshToken),
+        },
+      }),
+    }),
+
+    getMasterDetails: builder.query({
+      query: () => ({
+        url: API.MASTER_DETAILS,
+        method: CONST.METHODS.GET,
+        headers: {
+          'x-skip-auth': '1',
+          ...getAuthHeader(GLOBAL.refreshToken),
+        },
+      }),
+    }),
+
     getDistricts: builder.query({
       query: () => ({
         url: API.GET_DISTRICTS,
         method: CONST.METHODS.GET,
         headers: {
-          ...getRefreshAuthHeader(),
+          ...getAuthHeader(GLOBAL.userToken || GLOBAL.refreshToken),
         },
       }),
       transformResponse: response => {
@@ -60,7 +106,7 @@ export const authAPI = apiSlice.injectEndpoints({
         body: formData,
         headers: {
           'x-skip-auth': '1',
-          ...getRefreshAuthHeader(),
+          ...getAuthHeader(GLOBAL.refreshToken || GLOBAL.userToken),
           istestdata: VARIABLE.IS_TESTDATA,
           devicetoken: '123456',
           devicetype: DEVICE_TYPE,
@@ -111,6 +157,10 @@ export const authAPI = apiSlice.injectEndpoints({
 });
 
 export const {
+  useLazyCheckUpdateQuery,
+  useLazyGetDistrictsQuery,
+  useLazyGetMasterDetailsQuery,
+  useLazyRefreshTokenQuery,
   useGetDistrictsQuery,
   useLogoutMutation,
   useDeleteAccountMutation,

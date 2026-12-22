@@ -30,7 +30,10 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import ModalToastHost from '../../Components/Common/ModalToastHost';
-import { useLoginMutation } from '../../Redux/APIs';
+import {
+  useLazyRefreshTokenQuery,
+  useLoginMutation,
+} from '../../Redux/APIs';
 import { setToken } from '../../Redux/Slices/AuthSlice';
 
 const Login = () => {
@@ -40,6 +43,8 @@ const Login = () => {
   const [viewportHeight, setViewportHeight] = useState(0);
 
   const [login, { isLoading: isLoggingIn }] = useLoginMutation();
+  const [triggerRefreshToken, { isFetching: isRefreshingToken }] =
+    useLazyRefreshTokenQuery();
 
   const { refreshRes, updateRes, masterDetails } = useSelector(
     state => state.auth,
@@ -168,6 +173,13 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     formData.append('step', '1');
 
     try {
+      if (!GLOBAL.refreshToken) {
+        await triggerRefreshToken().unwrap();
+      }
+      if (!GLOBAL.refreshToken) {
+        throw new Error('Authorization token is missing.');
+      }
+
       const response = await login(formData).unwrap();
       const otpToken = response?.data?.token ?? response?.token;
 
@@ -182,7 +194,16 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
         rememberMe,
       });
     } catch (error) {
-      handleFailResponse(error?.data ?? error);
+      const payload = error?.data ?? error;
+      const message =
+        payload?.message ||
+        payload?.error ||
+        (typeof payload === 'string'
+          ? payload
+          : t(i18nKeys.ERROR.NO_SERVICE));
+      setHasError(true);
+      setErrorMsg(message);
+      handleFailResponse(payload);
     }
   }, [
     agreed,
@@ -192,6 +213,7 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
     login,
     phoneNumber,
     rememberMe,
+    triggerRefreshToken,
   ]);
 
   return (
@@ -299,11 +321,11 @@ FORM INPUTS, LEGAL MODAL & SUBMISSION
           >
             <Button
               title={
-                isLoggingIn
+                isLoggingIn || isRefreshingToken
                   ? t(i18nKeys.BUTTONS.LOGGING_IN)
                   : t(i18nKeys.BUTTONS.CONTINUE)
               }
-              loading={isLoggingIn}
+              loading={isLoggingIn || isRefreshingToken}
               onPress={handleContinue}
             />
             <TouchableOpacity

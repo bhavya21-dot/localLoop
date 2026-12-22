@@ -1,83 +1,134 @@
-import { Alert, Linking, Platform, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { CONST } from '../Config';
+import { useDispatch } from 'react-redux';
 import { COLORS } from '../Config/AppStyling';
 import {
-  checkUpdateRequest,
-  masterDetailsReq,
-  refreshTokenRequest,
-  setVersion,
-} from '../Redux/Slices/AuthSlice';
+  useLazyCheckUpdateQuery,
+  useLazyGetMasterDetailsQuery,
+  useLazyRefreshTokenQuery,
+} from '../Redux/APIs/authAPI';
+import { setVersion } from '../Redux/Slices/AuthSlice';
 import { isNewerVersion } from '../Helpers';
 import { version as currentVersion } from '../../package.json';
 
 const STORE_URL = Platform.select({
-  ios: 'https://apps.apple.com/app/idYOUR_APP_ID',
-  android: 'https://play.google.com/store/apps/details?id=YOUR_PACKAGE_NAME',
+  ios: 'https://apps.apple.com/app/id',
+  android: 'https://play.google.com/store/apps/details?id=',
 });
+
+const SPLASH_TIMEOUT_MS = 8000;
 
 const Splash = ({ onFinish }) => {
   const dispatch = useDispatch();
-  const { refreshRes, updateRes } = useSelector(state => state.auth);
+  const [triggerRefreshToken] = useLazyRefreshTokenQuery();
+  const [triggerCheckUpdate] = useLazyCheckUpdateQuery();
+  const [triggerMasterDetails] = useLazyGetMasterDetailsQuery();
+
   const [updateDone, setUpdateDone] = useState(false);
   const [refreshDone, setRefreshDone] = useState(false);
   const isForceUpdate = useRef(false);
+  const hasFinishedRef = useRef(false);
 
   useEffect(() => {
-    dispatch(refreshTokenRequest());
-    dispatch(checkUpdateRequest());
-    dispatch(masterDetailsReq());
+    let isMounted = true;
+
+    const finishRefresh = () => {
+      if (isMounted) setRefreshDone(true);
+    };
+
+    const finishUpdate = () => {
+      if (isMounted) setUpdateDone(true);
+    };
 
     const timeout = setTimeout(() => {
-      setUpdateDone(true);
-      setRefreshDone(true);
-    }, 8000);
-    return () => clearTimeout(timeout);
-  }, [dispatch]);
+      if (isForceUpdate.current) return;
+      finishUpdate();
+      finishRefresh();
+    }, SPLASH_TIMEOUT_MS);
+
+    const runStartupChecks = async () => {
+      const refreshPromise = triggerRefreshToken()
+        .unwrap()
+        .catch(() => null)
+        .finally(finishRefresh);
+
+      const updatePromise = triggerCheckUpdate()
+        .unwrap()
+        .then(response => {
+          if (!isMounted) return;
+
+          const appSettings =
+            response?.app_settings ?? response?.data?.app_settings;
+          const platformConfig = Platform.select({
+            ios: appSettings?.ios,
+            android: appSettings?.android,
+          });
+
+          if (platformConfig) {
+            const { app_version: serverVersion, is_force_update } =
+              platformConfig;
+            dispatch(setVersion(currentVersion));
+
+            if (
+              is_force_update &&
+              isNewerVersion(serverVersion, currentVersion)
+            ) {
+              isForceUpdate.current = true;
+              Alert.alert(
+                'Update Required',
+                'A critical update is available. Please update the app to continue.',
+                [
+                  {
+                    text: 'Update Now',
+                    onPress: () => Linking.openURL(STORE_URL),
+                  },
+                ],
+                { cancelable: false },
+              );
+              return;
+            }
+          }
+          finishUpdate();
+        })
+        .catch(() => {
+          finishUpdate();
+        });
+
+      const masterPromise = triggerMasterDetails()
+        .unwrap()
+        .catch(() => null);
+
+      await Promise.allSettled([refreshPromise, updatePromise, masterPromise]);
+    };
+
+    runStartupChecks();
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeout);
+    };
+  }, [dispatch, triggerCheckUpdate, triggerMasterDetails, triggerRefreshToken]);
 
   useEffect(() => {
-    if (!updateRes) return;
-
-    if (updateRes.status === CONST.RESPONSES.SUCCESS) {
-      const appSettings = updateRes.response?.app_settings;
-      const platformConfig = Platform.select({
-        ios: appSettings?.ios,
-        android: appSettings?.android,
-      });
-
-      if (platformConfig) {
-        const { app_version: serverVersion, is_force_update } = platformConfig;
-        dispatch(setVersion(currentVersion));
-
-        if (is_force_update && isNewerVersion(serverVersion, currentVersion)) {
-          isForceUpdate.current = true;
-          Alert.alert(
-            'Update Required',
-            'A critical update is available. Please update the app to continue.',
-            [{ text: 'Update Now', onPress: () => Linking.openURL(STORE_URL) }],
-            { cancelable: false },
-          );
-          return;
-        }
-      }
-    }
-    setUpdateDone(true);
-  }, [updateRes, dispatch]);
-
-  useEffect(() => {
-    if (!refreshRes) return;
-
-    setRefreshDone(true);
-  }, [refreshRes]);
-
-  useEffect(() => {
-    if (updateDone && refreshDone && !isForceUpdate.current) {
+    if (
+      updateDone &&
+      refreshDone &&
+      !isForceUpdate.current &&
+      !hasFinishedRef.current
+    ) {
+      hasFinishedRef.current = true;
       onFinish?.();
     }
   }, [updateDone, refreshDone, onFinish]);
 
-  return <View style={{ flex: 1, backgroundColor: COLORS.BACKGROUND }} />;
+  return <View style={styles.main} />;
 };
 
 export default Splash;
+
+const styles = StyleSheet.create({
+  main: {
+    flex: 1,
+    backgroundColor: COLORS.BACKGROUND,
+  },
+});

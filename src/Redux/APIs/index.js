@@ -24,6 +24,7 @@ export {
   useResendOtpMutation,
   useVerifyChangeNumberMutation,
   useVerifyOtpMutation,
+  useLazyRefreshTokenQuery,
 } from './authAPI';
 export {
   useGetProfileQuery,
