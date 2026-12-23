@@ -137,7 +137,7 @@ const MyBusiness = () => {
         setIsLoading(false);
         setRefreshing(false);
         setIsLoadingMore(false);
-        ToastMessage.error('Failed to fetch businesses', 2500);
+        ToastMessage.error(t(i18nKeys.TOAST.BUSINESS_FETCH_FAILED), 2500);
       }
     };
     getAllBusinesses();
@@ -151,7 +151,10 @@ const MyBusiness = () => {
 
     const pending = pendingDeleteBusinessRef.current;
     if (status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success(response?.message || 'Business deleted', 2500);
+      ToastMessage.success(
+        response?.message || t(i18nKeys.TOAST.BUSINESS_DELETED),
+        2500,
+      );
       pendingDeleteBusinessRef.current = null;
     } else if (status === CONST.RESPONSES.FAILED) {
       if (pending) {
@@ -172,7 +175,7 @@ const MyBusiness = () => {
       }
       ToastMessage.error(
         deleteBusinessRes.response?.message ||
-          'Could not delete business. Try again.',
+          t(i18nKeys.TOAST.DELETE_BUSINESS_FAILED),
         2500,
       );
       pendingDeleteBusinessRef.current = null;
@@ -227,7 +230,7 @@ const MyBusiness = () => {
       longitude < -180 ||
       longitude > 180
     ) {
-      ToastMessage.error('Business location is unavailable', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.LOCATION_UNAVAILABLE), 2500);
       return;
     }
 

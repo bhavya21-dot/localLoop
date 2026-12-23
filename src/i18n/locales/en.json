@@ -226,6 +226,10 @@
     "postUploaded": "Your post has been uploaded. Refresh the page if it doesn't appear right away.",
     "postDeleted": "Post deleted",
     "dealDeleted": "Deal deleted",
+    "commentDeleted": "Comment deleted",
+    "commentDeleteFail": "Unable to delete comment",
+    "commentReported": "Comment reported",
+    "commentReportFailed": "Unable to report comment",
     "postReported": "Report submitted. We’ll review this post.",
     "postReportFailed": "Couldn’t report post. Please try again.",
     "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue.",
@@ -234,6 +238,18 @@
     "districtUnavailable": "Your district is unavailable.",
     "createDealFailed": "Unable to create deal",
     "businessUpdated": "Business updated successfully",
-    "businessUpdateFail": "Failed to update business"
+    "businessUpdateFail": "Failed to update business",
+    "loadFailed": "Unable to load replies",
+    "postCommentFailed": "Unable to post comment",
+    "fetchDealsFailed": "Failed to fetch deals",
+    "locationUnavailable": "Business location is unavailable",
+    "createBusinessFailed": "Failed to create business",
+    "commentsFailed": "Failed to get comments",
+    "addCommentFailed": "Failed to add comment",
+    "likeDealFailed": "Unable to like this deal",
+    "dealUnavailable": "Unable to identify this deal",
+    "fetchBusinessFail": "Failed to fetch businesses",
+    "businessDeleted": "Business deleted",
+    "deleteBusinessFailed": "Could not delete business. Try again."
   }
 }

@@ -124,7 +124,8 @@ const BusinessDetails = ({ route }) => {
   useEffect(() => {
     if (getBusinessDealsRes?.status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(
-        getBusinessDealsRes?.response?.message || 'Failed to fetch deals',
+        getBusinessDealsRes?.response?.message ||
+          t(i18nKeys.TOAST.GET_DEALS_FAILED),
         2500,
       );
     }
@@ -209,7 +210,7 @@ const BusinessDetails = ({ route }) => {
       longitude < -180 ||
       longitude > 180
     ) {
-      ToastMessage.error('Business location is unavailable', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.LOCATION_UNAVAILABLE), 2500);
       return;
     }
 
@@ -317,7 +318,6 @@ const BusinessDetails = ({ route }) => {
 
   const handleToggleDealLike = useCallback(
     likeTarget => {
-      //if (likeTarget?.is_pending || likeTarget?.local_id != null) return;
       const apiDealId = likeTarget?.id ?? likeTarget?.business_deal_id;
       if (apiDealId == null) return;
 

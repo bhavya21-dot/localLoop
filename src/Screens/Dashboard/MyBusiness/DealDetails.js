@@ -200,7 +200,10 @@ const DealDetails = ({ route }) => {
       }
     } else if (status === CONST.RESPONSES.FAILED) {
       if (Number(response?.status) !== 401) {
-        ToastMessage.error(response?.message || 'Failed to get comments', 3000);
+        ToastMessage.error(
+          response?.message || t(i18nKeys.TOAST.COMMENTS_FAILED),
+          3000,
+        );
       }
     }
   }, [deal?.business_deal_id, deal?.id, getDealCommentRes]);
@@ -357,7 +360,8 @@ const DealDetails = ({ route }) => {
       }
       pendingCommentRef.current = null;
       ToastMessage.error(
-        addDealCommentRes.response?.message || 'Failed to add comment',
+        addDealCommentRes.response?.message ||
+          t(i18nKeys.TOAST.ADD_COMMENT_FAILED),
         3000,
       );
     }
@@ -642,7 +646,7 @@ const DealDetails = ({ route }) => {
       ToastMessage.error(
         response?.message ||
           t(i18nKeys.ERROR.LIKE_FAILED) ||
-          'Unable to like this deal.',
+          t(i18nKeys.TOAST.LIKE_DEAL_FAILED),
         2500,
       );
     }
@@ -962,7 +966,7 @@ const DealDetails = ({ route }) => {
     const businessDealId = deal?.id ?? deal?.business_deal_id;
     if (businessDealId == null) {
       setIsSubmittingReply(false);
-      ToastMessage.error('Unable to identify this deal', 3000);
+      ToastMessage.error(t(i18nKeys.TOAST.DEAL_UNAVAILABLE), 3000);
       return;
     }
 
@@ -1019,7 +1023,7 @@ const DealDetails = ({ route }) => {
 
     const businessDealId = deal?.id ?? deal?.business_deal_id;
     if (businessDealId == null) {
-      ToastMessage.error('Unable to identify this deal', 3000);
+      ToastMessage.error(t(i18nKeys.TOAST.DEAL_UNAVAILABLE), 3000);
       return;
     }
 

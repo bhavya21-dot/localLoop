@@ -98,7 +98,6 @@ const Dashboard = () => {
   const currentUserId = getProfileRes?.response?.id;
 
   const [postData, setPostData] = useState(null);
-  //console.log('Posts Data: ', postData);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMorePost, setSelectedMorePost] = useState(null);
   const [reportTargetPost, setReportTargetPost] = useState(null);
@@ -445,8 +444,7 @@ REDUX RESPONSE HANDLING
   useEffect(() => {
     if (!isFocused || !deletePostRes) return;
 
-    const { status, response } = deletePostRes;
-    //console.log('Response: ', response);
+    const { status } = deletePostRes;
 
     if (status === CONST.RESPONSES.SUCCESS) {
       const deletedId = deletingPostIdRef.current;
@@ -467,7 +465,6 @@ REDUX RESPONSE HANDLING
       return;
 
     const { status, response } = reportPostRes;
-    //console.log('Report Response: ', response, status);
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsReporting(false);
@@ -594,9 +591,7 @@ FEED AND POST ACTIONS (LIKE, COMMENT, MORE, DELETE)
     setSelectedMorePost(null);
   }, []);
 
-  const handleChatFromMore = useCallback(post => {
-    //console.log('Chat with user:', post?.user_details);
-  }, []);
+  const handleChatFromMore = useCallback(post => {}, []);
 
   const handleReportFromMore = useCallback(post => {
     setSelectedMorePost(null);
@@ -837,7 +832,6 @@ RENDER ITEMS
         mediaBaseUrl={mediaBaseUrl}
         config={masterData?.config}
         onClose={handleCloseMediaPreview}
-        //isLoading={}
       />
     </View>
   );

@@ -86,12 +86,6 @@ const applyPendingCommentLikes = (comments, entries) => {
   });
 };
 
-const getCommentReplies = comment => {
-  if (Array.isArray(comment?.replies)) return comment.replies;
-  if (Array.isArray(comment?.reply_comments)) return comment.reply_comments;
-  return [];
-};
-
 const EMPTY_LIST = [];
 const EMPTY_REPLIES = {
   list: EMPTY_LIST,
@@ -344,8 +338,8 @@ FETCH COMMENTS / PAGINATION
           },
         };
       });
-      console.log('Replies Error: ', response);
-      ToastMessage.error('Unable to load replies', 2500);
+      //console.log('Replies Error: ', response);
+      ToastMessage.error(t(i18nKeys.TOAST.LOAD_REPLY_FAILED), 2500);
     }
   }, [repliesRes]);
 
@@ -365,11 +359,9 @@ FETCH COMMENTS / PAGINATION
 
       const entry = repliesMapRef.current[key];
       if (!entry || entry.page === 0) {
-        // older replies were never loaded: load them (the new one comes with them)
         fetchReplies(parentId, 1);
         return;
       }
-      // normalise the author field to what the list items use
       const reply = {
         ...created,
         user_details: created?.user_details ?? created?.user,
@@ -398,7 +390,6 @@ FETCH COMMENTS / PAGINATION
     id => {
       const key = String(id);
 
-      // a loaded reply?
       const parentKey = Object.keys(repliesMapRef.current).find(k =>
         repliesMapRef.current[k].list.some(r => String(r?.id) === key),
       );
@@ -429,8 +420,6 @@ FETCH COMMENTS / PAGINATION
         );
         return;
       }
-
-      // a top-level comment (drop its loaded replies too)
       setRepliesMap(prev => {
         if (!(key in prev)) return prev;
         const { [key]: _removed, ...rest } = prev;
@@ -554,9 +543,9 @@ REDUX RESPONSE HANDLING
       return;
     handledDeleteRes.current = deleteCommentRes;
     if (deleteCommentRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success('Comment deleted', 2500);
+      ToastMessage.success(t(i18nKeys.TOAST.COMMENT_DELETED), 2500);
     } else if (deleteCommentRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Unable to delete comment', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.COMMENT_DELETE_FAILED), 2500);
       fetchCommentsPage(1);
     }
     dispatch(clearDeleteCommentRes());
@@ -573,11 +562,11 @@ REDUX RESPONSE HANDLING
     handledReportCommentRes.current = reportCommentRes;
 
     if (reportCommentRes.status === CONST.RESPONSES.SUCCESS) {
-      ToastMessage.success('Comment reported', 2500);
+      ToastMessage.success(t(i18nKeys.TOAST.COMMENT_REPORTED), 2500);
       setReportTargetComment(null);
       setIsReportingComment(false);
     } else if (reportCommentRes.status === CONST.RESPONSES.FAILED) {
-      ToastMessage.error('Unable to report comment', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.COMMENT_REPORT_FAIL), 2500);
       setIsReportingComment(false);
     }
     dispatch(clearReportCommentRes());
@@ -951,8 +940,11 @@ REPLY & ADD A COMMENT
         fetchCommentsPage(1);
       }
     } else if (status === CONST.RESPONSES.FAILED) {
-      setIsSubmitting(false); // keep the typed text so the user can retry
-      ToastMessage.error(response?.message || 'Unable to post comment', 2500);
+      setIsSubmitting(false);
+      ToastMessage.error(
+        response?.message || t(i18nKeys.TOAST.POST_COMMENT_FAILED),
+        2500,
+      );
     }
   }, [addCommentRes, addReplyLocally, fetchCommentsPage]);
 

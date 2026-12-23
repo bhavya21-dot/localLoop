@@ -378,7 +378,7 @@ const CreateBusiness = ({ navigation, route }) => {
     } else if (status === CONST.RESPONSES.FAILED) {
       isSubmittingRef.current = false;
       setLoading(false);
-      ToastMessage.error('Failed to create business');
+      ToastMessage.error(t(i18nKeys.TOAST.CREATE_BUSINESS_FAILED), 2500);
       dispatch(clearCreateBusinessRes());
     }
   }, [createBusinessRes, dispatch]);
