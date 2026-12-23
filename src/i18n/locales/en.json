@@ -232,6 +232,8 @@
     "failedNotification": "Unable to fetch notifications",
     "noBusinessInfo": "Business information is unavailable.",
     "districtUnavailable": "Your district is unavailable.",
-    "createDealFailed": "Unable to create deal"
+    "createDealFailed": "Unable to create deal",
+    "businessUpdated": "Business updated successfully",
+    "businessUpdateFail": "Failed to update business"
   }
 }

@@ -167,14 +167,6 @@ const Postdeal = () => {
     [clearError, keepDescriptionVisible],
   );
 
-  const handleCategoryChange = useCallback(
-    item => {
-      setSelectedCategory({ id: item.id, label: item.label });
-      clearError('category');
-    },
-    [clearError],
-  );
-
   const handleCategoryPress = useCallback(() => {
     Keyboard.dismiss();
     navigation.navigate(CONST.SCREENS.BUSINESS.CATEGORY, {

@@ -233,5 +233,7 @@ export const i18nKeys = {
     NO_BUSINESS_INFO: 'toast:noBusinessInfo',
     DISTRICT_UNAVAILABLE: 'toast:districtUnavailable',
     CREATE_DEAL_FAIL: 'toast:createDealFailed',
+    BUSINESS_UPDATED: 'toast:businessUpdated',
+    UPDATE_FAILED: 'toast:businessUpdateFail',
   },
 };

@@ -30,6 +30,7 @@ import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import {
   goBack,
+  navigate,
   ToastMessage,
   uploadImage,
   validatePhone,
@@ -75,7 +76,7 @@ const getBusinessImageUri = (imageName, mediaBaseUrl) => {
   return `${baseUrl.replace(/\/+$/, '')}/${key}`;
 };
 
-const CreateBusiness = ({ route }) => {
+const CreateBusiness = ({ navigation, route }) => {
   const dispatch = useDispatch();
   const createBusinessRes = useSelector(s => s.business.createBusinessRes);
   const updateBusinessRes = useSelector(s => s.business.updateBusinessRes);
@@ -389,7 +390,8 @@ const CreateBusiness = ({ route }) => {
       isSubmittingRef.current = false;
       setLoading(false);
       ToastMessage.success(
-        updateBusinessRes.response?.message || 'Business updated successfully',
+        updateBusinessRes.response?.message ||
+          t(i18nKeys.TOAST.BUSINESS_UPDATED),
         2500,
       );
       dispatch(clearUpdateBusinessRes());
@@ -398,7 +400,7 @@ const CreateBusiness = ({ route }) => {
       isSubmittingRef.current = false;
       setLoading(false);
       ToastMessage.error(
-        updateBusinessRes.response?.message || 'Failed to update business',
+        updateBusinessRes.response?.message || t(i18nKeys.TOAST.UPDATE_FAILED),
         3000,
       );
       dispatch(clearUpdateBusinessRes());
@@ -448,13 +450,29 @@ const CreateBusiness = ({ route }) => {
     requestAnimationFrame(() => keepVisible(addressWrapRef));
   }, [keepVisible]);
 
-  const handleTypeChange = useCallback(
-    item => {
-      setBusinessType(item.value);
-      clearFieldError('businessType');
-    },
-    [clearFieldError],
+  const selectedTypeLabel = useMemo(
+    () =>
+      businessTypeOptions.find(
+        option => String(option.value) === String(businessType),
+      )?.label,
+    [businessTypeOptions, businessType],
   );
+
+  const handleTypePress = useCallback(() => {
+    Keyboard.dismiss();
+    navigate(CONST.SCREENS.BUSINESS.CATEGORY, {
+      returnKey: route.key,
+      selectedId: businessType,
+    });
+  }, [businessType, route.key]);
+
+  useEffect(() => {
+    const picked = route?.params?.selectedCategory;
+    if (!picked) return;
+    setBusinessType(String(picked.id));
+    clearFieldError('businessType');
+  }, [clearFieldError, route?.params?.selectedCategory]);
+
   const handleDistrictChange = useCallback(
     item => {
       setDistrict(item.value);
@@ -703,19 +721,34 @@ const CreateBusiness = ({ route }) => {
               editable={!loading}
             />
 
-            <DropdownInput
-              label={t(i18nKeys.LABELS.BUSINESS_TYPE)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.BUSINESS_TYPE)}
-              data={businessTypeOptions}
-              value={businessType}
-              onChange={handleTypeChange}
-              containerStyles={styles.dropdownContainer}
-              labelStyles={styles.fieldLabel}
-              error={!!errors.businessType}
-              errorMessage={errors.businessType}
-              disabeld={loading}
-              wrapperStyles={styles.dropdownWrapper}
-            />
+            <View style={styles.typeField}>
+              <Text style={styles.fieldLabel}>
+                {t(i18nKeys.LABELS.BUSINESS_TYPE)}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={handleTypePress}
+                disabled={loading}
+                style={[
+                  styles.typeRow,
+                  errors.businessType && styles.typeRowError,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.typeText,
+                    !selectedTypeLabel && styles.typePlaceholder,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {selectedTypeLabel ?? t(i18nKeys.PLACEHOLDERS.BUSINESS_TYPE)}
+                </Text>
+                <Image source={ICONS.RIGHT_ARROW} resizeMode="contain" />
+              </TouchableOpacity>
+              {errors.businessType ? (
+                <Text style={styles.typeErrorText}>{errors.businessType}</Text>
+              ) : null}
+            </View>
 
             <Input
               label={t(i18nKeys.LABELS.PHONE_NUMBER)}
@@ -736,6 +769,7 @@ const CreateBusiness = ({ route }) => {
               pickerStyles={styles.phonePicker}
               error={!!errors.phoneNumber}
               erroMessage={errors.phoneNumber}
+              errorTextStyles={{ marginLeft: METRICS.s(70) }}
               returnKeyType="next"
               onSubmitEditing={focusDescription}
               editable={!loading}
@@ -946,5 +980,35 @@ const styles = StyleSheet.create({
     width: '67%',
     height: METRICS.s(49),
     borderRadius: METRICS.s(16),
+  },
+  typeField: {
+    marginBottom: METRICS.ms(28),
+  },
+  typeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: METRICS.ms(34),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.BORDER,
+  },
+  typeRowError: {
+    borderBottomColor: COLORS.RED,
+  },
+  typeText: {
+    flex: 1,
+    paddingRight: METRICS.ms(8),
+    fontSize: Typography.fontSizes.fs14,
+    fontFamily: Typography.fontFamily.Primary.SemiBold,
+    color: COLORS.TEXT_DARK,
+  },
+  typePlaceholder: {
+    color: COLORS.TEXT_MUTED,
+  },
+  typeErrorText: {
+    marginTop: METRICS.ms(4),
+    fontSize: Typography.fontSizes.fs11,
+    fontFamily: Typography.fontFamily.Primary.Medium,
+    color: COLORS.RED,
   },
 });

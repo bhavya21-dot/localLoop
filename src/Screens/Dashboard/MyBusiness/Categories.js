@@ -128,7 +128,7 @@ const Categories = ({ navigation, route }) => {
         columnWrapperStyle={styles.row}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: insets.bottom + METRICS.ms(24) },
+          { paddingTop: insets.bottom },
         ]}
         ListEmptyComponent={
           <View style={styles.emptyState}>
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: METRICS.ms(16),
+    paddingHorizontal: METRICS.ms(24),
   },
   listContent: {
     flexGrow: 1,
