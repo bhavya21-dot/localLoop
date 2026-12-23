@@ -83,7 +83,6 @@ const NavigationTheme = {
 };
 
 const Routes = ({ onReady }) => {
-  const [authToken, setAuthToken] = useState(null);
   const [initialRoute, setInitialRoute] = useState(null);
   const dispatch = useDispatch();
   useEffect(() => {
@@ -92,7 +91,6 @@ const Routes = ({ onReady }) => {
         const savedToken = await reduxStorage.getItem('user-token');
         if (savedToken) {
           dispatch(setToken(savedToken));
-          setAuthToken(savedToken);
           GLOBAL.userToken = savedToken;
           setInitialRoute(CONST.SCREENS.MAIN);
         } else {
