@@ -18,6 +18,7 @@ export const i18nKeys = {
     EDIT_BUSINESS: 'headers:editBusiness',
     MY_DEALS: 'headers:myDeals',
     LOCAL_DEAL: 'headers:createLocalDeal',
+    CATEGORIES: 'headers:categories',
   },
   LABELS: {
     EMAIL: 'labels:email',
@@ -167,6 +168,7 @@ export const i18nKeys = {
     LOCAL_SUB: 'texts:localSub',
     SUPPORT_PHONE: 'texts:supportPhone',
     SUPPORT_EMAIL: 'texts:supportEmail',
+    NO_CATEGORIES: 'texts:noCategories',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',
@@ -202,6 +204,12 @@ export const i18nKeys = {
     BUSINESS_ADDRESS_REQUIRED: 'error:businessAddressRequired',
     BUSINESS_DISTRICT_REQUIRED: 'error:businessDistrictRequired',
     BUSINESS_IMAGE_REQUIRED: 'error:businessImageRequired',
+    DEAL_TITLE: 'error:dealTitle',
+    DEAL_CATEGORY: 'error:dealCategory',
+    DESCRIPTION_MISSING: 'error:descriptionMissing',
+    START_DATE: 'error:startDate',
+    END_DATE: 'error:endDate',
+    END_DATE_VALID: 'endDateValid',
   },
   MODALS: {
     DELETE: 'modal:delete',
@@ -222,5 +230,8 @@ export const i18nKeys = {
     POST_REPORT_FAILED: 'toast:postReportFailed',
     LOCATION_PERMISSION: 'toast:permissionRequired',
     NOTIFICATION_FAILED: 'toast:failedNotification',
+    NO_BUSINESS_INFO: 'toast:noBusinessInfo',
+    DISTRICT_UNAVAILABLE: 'toast:districtUnavailable',
+    CREATE_DEAL_FAIL: 'toast:createDealFailed',
   },
 };

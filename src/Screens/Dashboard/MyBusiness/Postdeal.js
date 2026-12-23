@@ -24,7 +24,6 @@ import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
   AdaptiveScrollView,
   Button,
-  DropdownInput,
   Input,
   TitleHeader,
 } from '../../../Components/Common';
@@ -140,7 +139,7 @@ const Postdeal = () => {
 
     if (postDealRes.status === CONST.RESPONSES.FAILED) {
       ToastMessage.error(
-        postDealRes.response?.message || 'Unable to create deal.',
+        postDealRes.response?.message || t(i18nKeys.TOAST.CREATE_DEAL_FAIL),
         2500,
       );
     }
@@ -175,6 +174,21 @@ const Postdeal = () => {
     },
     [clearError],
   );
+
+  const handleCategoryPress = useCallback(() => {
+    Keyboard.dismiss();
+    navigation.navigate(CONST.SCREENS.BUSINESS.CATEGORY, {
+      returnKey: route.key,
+      selectedId: selectedCategory?.id,
+    });
+  }, [navigation, route.key, selectedCategory?.id]);
+
+  useEffect(() => {
+    const picked = route?.params?.selectedCategory;
+    if (!picked) return;
+    setSelectedCategory(picked);
+    clearError('category');
+  }, [clearError, route?.params?.selectedCategory]);
 
   const handlePhotoPress = useCallback(() => {
     Keyboard.dismiss();
@@ -309,11 +323,11 @@ const Postdeal = () => {
     Keyboard.dismiss();
 
     if (!businessPageId) {
-      ToastMessage.error('Business information is unavailable.', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.NO_BUSINESS_INFO), 2500);
       return;
     }
     if (!district?.id || !district?.district_code) {
-      ToastMessage.error('Your district is unavailable.', 2500);
+      ToastMessage.error(t(i18nKeys.TOAST.DISTRICT_UNAVAILABLE), 2500);
       return;
     }
 
@@ -326,15 +340,17 @@ const Postdeal = () => {
       new Date(endDate).getTime() < new Date(startDate).getTime();
 
     const nextErrors = {
-      title: title.trim() ? '' : 'Please enter a deal title.',
-      category: selectedCategory ? '' : 'Please select a category.',
-      description: description.trim() ? '' : 'Please enter a description.',
-      startDate: validStartDate ? '' : 'Please select a start date.',
+      title: title.trim() ? '' : t(i18nKeys.ERROR.DEAL_TITLE),
+      category: selectedCategory ? '' : t(i18nKeys.ERROR.DEAL_CATEGORY),
+      description: description.trim()
+        ? ''
+        : t(i18nKeys.ERROR.DESCRIPTION_MISSING),
+      startDate: validStartDate ? '' : t(i18nKeys.ERROR.START_DATE),
       endDate: endBeforeStart
-        ? 'End date must be on or after the start date.'
+        ? t(i18nKeys.ERROR.END_DATE_VALID)
         : validEndDate
         ? ''
-        : 'Please select an end date.',
+        : t(i18nKeys.ERROR.END_DATE),
     };
 
     setErrors(nextErrors);
@@ -405,7 +421,7 @@ const Postdeal = () => {
         dispatch(
           postDealFailed({
             localDealId,
-            message: error?.message || 'Unable to create deal.',
+            message: error?.message || t(i18nKeys.TOAST.CREATE_DEAL_FAIL),
           }),
         );
       }
@@ -491,17 +507,34 @@ const Postdeal = () => {
               editable={!isSubmitting}
             />
 
-            <DropdownInput
-              label={t(i18nKeys.LABELS.CATEGORY)}
-              placeholder={t(i18nKeys.PLACEHOLDERS.CATEGORY)}
-              data={categoryData}
-              value={selectedCategory ? String(selectedCategory.id) : null}
-              onChange={handleCategoryChange}
-              error={!!errors.category}
-              errorMessage={errors.category}
-              containerStyles={styles.dropdownField}
-              wrapperStyles={styles.dealInputContainer}
-            />
+            <View>
+              <Text style={styles.dealInputLabel}>
+                {t(i18nKeys.LABELS.CATEGORY)}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={handleCategoryPress}
+                disabled={isSubmitting}
+                style={[
+                  styles.dateUnderline,
+                  errors.category && styles.underlineError,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.underlineRowText,
+                    !selectedCategory && styles.placeholderText,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {selectedCategory?.label ?? t(i18nKeys.PLACEHOLDERS.CATEGORY)}
+                </Text>
+                <Image source={ICONS.RIGHT_ARROW} />
+              </TouchableOpacity>
+              {errors.category ? (
+                <Text style={styles.errorText}>{errors.category}</Text>
+              ) : null}
+            </View>
 
             <View
               ref={descriptionWrapRef}

@@ -17,7 +17,8 @@
     "createBusiness": "Create Business",
     "editBusiness": "Edit Business",
     "myDeals": "My Deals",
-    "createLocalDeal": "Post a Local Deal"
+    "createLocalDeal": "Post a Local Deal",
+    "categories": "Category"
   },
   "labels": {
     "email": "Email ID",
@@ -165,7 +166,8 @@
     "dealsFlexibleDisclaimer2": "Users in other districts can see this deal too.",
     "localSub": "Visible only to locals in your district",
     "supportPhone": "+1 1234567890",
-    "supportEmail": "support@localoop.com"
+    "supportEmail": "support@localoop.com",
+    "noCategories": "No categories available"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",
@@ -200,7 +202,13 @@
     "businessDescriptionRequired": "Enter a business description.",
     "businessAddressRequired": "Enter a business address.",
     "businessDistrictRequired": "Select a district.",
-    "businessImageRequired": "Select a business image."
+    "businessImageRequired": "Select a business image.",
+    "dealTitle": "Please enter a deal title",
+    "dealCategory": "Please select a category",
+    "descriptionMissing": "Please enter a description",
+    "startDate": "Please select a start date",
+    "endDate": "Please select a end date",
+    "endDateValid": "End date must be on or after the start date."
   },
 
   "modal": {
@@ -221,6 +229,9 @@
     "postReported": "Report submitted. We’ll review this post.",
     "postReportFailed": "Couldn’t report post. Please try again.",
     "permissionRequired": "Location permission is required to select a store. Please enable it in your settings to continue.",
-    "failedNotification": "Unable to fetch notifications"
+    "failedNotification": "Unable to fetch notifications",
+    "noBusinessInfo": "Business information is unavailable.",
+    "districtUnavailable": "Your district is unavailable.",
+    "createDealFailed": "Unable to create deal"
   }
 }

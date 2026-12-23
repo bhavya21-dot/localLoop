@@ -30,6 +30,7 @@ export const CONST = {
       MAP: 'businessMap',
       BUSINESS_DETAILS: 'businessDetails',
       POST_DEAL: 'postDeal',
+      CATEGORY: 'Category',
     },
     DEAL: {
       DEALS: 'deals',
