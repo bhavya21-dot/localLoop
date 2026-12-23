@@ -56,7 +56,6 @@ export const ICONS = {
   REMOVE_MODAL: require('../Assets/Icons/removeimg.png'),
   HEADER_LOGO: require('../Assets/Icons/headerlogo.png'),
   NOTIFY: require('../Assets/Icons/noti.png'),
-  //NOTIFY_WO_DOT: require('../Assets/Icons/notificationwithoutdot.png'),
   COMMENT: require('../Assets/Icons/commentPost.png'),
   HELPFUL: require('../Assets/Icons/helpful.png'),
   HELPFUL_SELECTED: require('../Assets/Icons/helpfulSelected.png'),
@@ -88,6 +87,7 @@ export const ICONS = {
   CALENDAR: require('../Assets/Icons/calendar.png'),
   DELETE_DEAL: require('../Assets/Icons/deleteDeal.png'),
   BELL: require('../Assets/Icons/bell.png'),
+  NOTIFICATION_WO_DOT: require('../Assets/Icons/notificationwodot.png'),
 };
 
 export const IMAGES = {

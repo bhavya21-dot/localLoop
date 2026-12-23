@@ -325,7 +325,7 @@ MODAL VISIBILITY & PROFILE ITEMS
         isSwitch: true,
         value: notificationOn,
         onToggle: handleToggling,
-        onPress: () => navigate(CONST.SCREENS.PROFILE.NOTIFICATIONS),
+        onPress: () => {},
       },
       {
         id: '7',

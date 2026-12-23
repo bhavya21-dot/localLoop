@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    marginVertical: METRICS.ms(19),
+    marginVertical: METRICS.ms(20),
   },
   compactAvatarSection: {
     marginVertical: METRICS.ms(8),

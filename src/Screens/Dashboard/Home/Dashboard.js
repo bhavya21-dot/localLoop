@@ -92,6 +92,13 @@ const Dashboard = () => {
   const deletePostRes = useSelector(state => state.home.deletePostRes);
   const reportPostRes = useSelector(state => state.home.reportPostRes);
 
+  const hasUnreadNotifications = useSelector(state => {
+    const res = state.profile.notificationRes;
+    if (res?.status !== CONST.RESPONSES.SUCCESS) return false;
+    const list = res?.response?.list;
+    return Array.isArray(list) && list.some(n => Number(n?.is_read) === 0);
+  });
+
   const masterData = masterDetails?.response;
   const mediaBaseUrl = masterData?.mediaBaseUrl;
 
@@ -189,12 +196,12 @@ REDUX RESPONSE HANDLING
       if (Date.now() - lastFetchRef.current < 600000) return;
       lastFetchRef.current = Date.now();
       dispatch(getPostRequest());
+      dispatch(getNotificationReq());
     }, [dispatch]),
   );
 
   useEffect(() => {
     dispatch(getProfileRequest());
-    dispatch(getNotificationReq());
   }, [dispatch]);
 
   // Fetch Posts
@@ -718,9 +725,17 @@ RENDER ITEMS
             style={styles.iconButton}
           >
             <Image
-              source={ICONS.NOTIFY}
+              source={
+                hasUnreadNotifications
+                  ? ICONS.NOTIFY
+                  : ICONS.NOTIFICATION_WO_DOT
+              }
               resizeMode="contain"
-              style={styles.headerIcon}
+              style={
+                hasUnreadNotifications
+                  ? styles.headerIcon
+                  : styles.notificationIcon
+              }
             />
           </TouchableOpacity>
         </View>
@@ -885,6 +900,10 @@ const styles = StyleSheet.create({
   headerIcon: {
     width: METRICS.s(26),
     height: METRICS.s(26),
+  },
+  notificationIcon: {
+    width: METRICS.s(21),
+    height: METRICS.s(21),
   },
   listContent: {
     flexGrow: 1,

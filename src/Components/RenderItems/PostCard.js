@@ -108,7 +108,7 @@ const PostCard = ({
       'profile_image',
     );
     if (avatarUrl) return { uri: avatarUrl };
-    return ICONS.PROFILE_PLACEHOLDER;
+    return ICONS.LOGO_1024;
   }, [item?.user_details?.profile_image, mediaBaseUrl, config]);
 
   const avatarImageSource = useMemo(
@@ -215,9 +215,7 @@ const PostCard = ({
             />
           ) : (
             <Image
-              source={
-                avatarSource?.uri ? ICONS.PROFILE_PLACEHOLDER : avatarSource
-              }
+              source={avatarSource?.uri ? ICONS.LOGO_1024 : avatarSource}
               resizeMode="cover"
               style={styles.avatar}
             />
