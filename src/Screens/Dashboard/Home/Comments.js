@@ -28,6 +28,8 @@ import {
   HighlightBlink,
   Loader,
   CommentActionMenu,
+  CommentPhotos,
+  getCommentPhotos,
 } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS, IMAGES } from '../../../Config';
@@ -38,6 +40,7 @@ import {
   navigate,
   ToastMessage,
   formatCommentTimestamp,
+  preparePostMediaFiles,
 } from '../../../Helpers';
 import {
   getPostCommentReq,
@@ -50,8 +53,9 @@ import {
   getCommentReplyReq,
 } from '../../../Redux/Slices/HomeSlice';
 import { CommentItem } from '../../../Components/RenderItems';
-import { ReportPostModal } from '../../../Components/Modals';
+import { ReportPostModal, ImagePickerModal } from '../../../Components/Modals';
 import { useKeyboardVisible } from '../../../Components/Hooks';
+import ImageCropPicker from 'react-native-image-crop-picker';
 
 /* ----------------------------------------------------------------
 CACHE STORAGE
@@ -61,6 +65,11 @@ const commentsCache = new Map();
 const LIKE_SYNC_DEBOUNCE_MS = 400;
 
 const isLikedFlag = value => value === true || Number(value) === 1;
+const toSafeText = value => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return '';
+};
 
 const setCommentLikedState = (comment, liked) => {
   const wasLiked = isLikedFlag(comment?.is_liked);
@@ -96,6 +105,16 @@ const EMPTY_REPLIES = {
   expanded: false,
 };
 const INSERT_NEW_REPLY_AT_START = true;
+const MAX_COMMENT_PHOTOS = 3;
+const PHOTO_OPTIONS = {
+  mediaType: 'photo',
+  cropping: false,
+  forceJpg: true,
+  compressImageQuality: 0.8,
+};
+const logPickerError = e => {
+  if (e?.code !== 'E_PICKER_CANCELLED') console.log('Picker error: ', e);
+};
 
 const Comments = ({ route, navigation }) => {
   const dispatch = useDispatch();
@@ -144,7 +163,14 @@ const Comments = ({ route, navigation }) => {
   const [replyingTo, setReplyingTo] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [attachedMediaFiles, setAttachedMediaFiles] = useState([]);
+  const [commentMedia, setCommentMedia] = useState([]);
+  const [replyMedia, setReplyMedia] = useState([]);
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const pickerTargetRef = useRef('comment');
+  const commentMediaRef = useRef(commentMedia);
+  commentMediaRef.current = commentMedia;
+  const replyMediaRef = useRef(replyMedia);
+  replyMediaRef.current = replyMedia;
   const handledAddCommentRes = useRef(addCommentRes);
   const [reportTargetComment, setReportTargetComment] = useState(null);
   const [isReportingComment, setIsReportingComment] = useState(false);
@@ -208,6 +234,8 @@ FETCH COMMENTS / PAGINATION
     setHasMorePages(cachedHasMore);
     setReplyingTo(null);
     setReplyText('');
+    setReplyMedia([]);
+    setCommentMedia([]);
     setIsLoading(cachedList.length === 0);
     setIsLoadingMore(false);
     setRepliesMap({});
@@ -431,33 +459,127 @@ FETCH COMMENTS / PAGINATION
     [updateCommentsList],
   );
 
+  const getTargetMedia = () =>
+    pickerTargetRef.current === 'reply'
+      ? replyMediaRef.current
+      : commentMediaRef.current;
+
+  const openMediaPicker = useCallback(target => {
+    const current =
+      target === 'reply' ? replyMediaRef.current : commentMediaRef.current;
+    if (current.length >= MAX_COMMENT_PHOTOS) {
+      ToastMessage.error(
+        `You can add up to ${MAX_COMMENT_PHOTOS} photos`,
+        2000,
+      );
+      return;
+    }
+    pickerTargetRef.current = target;
+    setPickerVisible(true);
+  }, []);
+
+  const closeMediaPicker = useCallback(() => setPickerVisible(false), []);
+
+  const addPickedPhotos = useCallback(result => {
+    const picked = (Array.isArray(result) ? result : [result]).filter(
+      p => p?.path,
+    );
+    const isReply = pickerTargetRef.current === 'reply';
+    const current = getTargetMedia();
+    const room = MAX_COMMENT_PHOTOS - current.length;
+    const known = new Set(current.map(p => p.path));
+    const fresh = picked.filter(p => !known.has(p.path)).slice(0, room);
+
+    if (picked.length > room) {
+      ToastMessage.error(`Only ${MAX_COMMENT_PHOTOS} photos allowed`, 2000);
+    }
+    if (fresh.length === 0) return;
+    (isReply ? setReplyMedia : setCommentMedia)(prev =>
+      [...prev, ...fresh].slice(0, MAX_COMMENT_PHOTOS),
+    );
+  }, []);
+
+  const handlePickCamera = useCallback(() => {
+    ImageCropPicker.openCamera(PHOTO_OPTIONS)
+      .then(addPickedPhotos)
+      .catch(logPickerError);
+  }, [addPickedPhotos]);
+
+  const handlePickGallery = useCallback(() => {
+    const room = MAX_COMMENT_PHOTOS - getTargetMedia().length;
+    ImageCropPicker.openPicker({
+      ...PHOTO_OPTIONS,
+      multiple: true,
+      maxFiles: room, // iOS only; addPickedPhotos also enforces it for Android
+    })
+      .then(addPickedPhotos)
+      .catch(logPickerError);
+  }, [addPickedPhotos]);
+
+  const removeCommentPhoto = useCallback(
+    key => setCommentMedia(prev => prev.filter(p => p.path !== key)),
+    [],
+  );
+  const removeReplyPhoto = useCallback(
+    key => setReplyMedia(prev => prev.filter(p => p.path !== key)),
+    [],
+  );
+
+  const commentPreview = useMemo(
+    () => commentMedia.map(p => ({ key: p.path, uri: p.path })),
+    [commentMedia],
+  );
+  const replyPreview = useMemo(
+    () => replyMedia.map(p => ({ key: p.path, uri: p.path })),
+    [replyMedia],
+  );
+
+  const getPhotoUri = useCallback(
+    file => resolveMediaUri(file, mediaBaseUrl, config, 'post_media'),
+    [config, mediaBaseUrl],
+  );
+
   const submitComment = useCallback(
-    (text, parentId = null) => {
+    async (text, parentId = null, photos = []) => {
       const trimmed = (text ?? '').trim();
       if (!trimmed || !postId || isSubmitting) return;
+
+      setIsSubmitting(true);
+      let mediaFiles = [];
+      try {
+        if (photos.length > 0) {
+          mediaFiles = await preparePostMediaFiles(photos, masterData);
+        }
+      } catch (error) {
+        setIsSubmitting(false);
+        ToastMessage.error(
+          error?.message ?? t(i18nKeys.ERROR.IMAGE_UPLOAD_FAIL),
+          3000,
+        );
+        return;
+      }
 
       const payload = {
         post_id: postId,
         comment: trimmed,
-        media_files: attachedMediaFiles,
+        media_files: mediaFiles,
       };
       if (parentId != null) payload.parent_comment_id = parentId;
 
       pendingSubmitRef.current = { parentId };
-      setIsSubmitting(true);
       dispatch(postCommentRequest(payload));
     },
-    [attachedMediaFiles, dispatch, isSubmitting, postId],
+    [dispatch, isSubmitting, masterData, postId],
   );
 
   const handleSubmitTopLevel = useCallback(
-    () => submitComment(commentText),
-    [commentText, submitComment],
+    () => submitComment(commentText, null, commentMedia),
+    [commentText, commentMedia, submitComment],
   );
 
   const handleSubmitInlineReply = useCallback(
-    () => submitComment(replyText, replyingTo?.id ?? null),
-    [replyText, replyingTo, submitComment],
+    () => submitComment(replyText, replyingTo?.id ?? null, replyMedia),
+    [replyText, replyMedia, replyingTo, submitComment],
   );
 
   const myUserId = useSelector(state => {
@@ -860,15 +982,18 @@ REPLY & ADD A COMMENT
 ------------------------------------------------------------------- */
 
   const handleReplyPress = useCallback(commentItem => {
-    const fullName = commentItem?.user_details?.full_name?.trim() || 'User';
+    const fullName =
+      toSafeText(commentItem?.user_details?.full_name).trim() || 'User';
     const mention = fullName.split(/\s+/)[0] || 'User';
 
     setReplyingTo(prev => {
       if (prev && Number(prev.id) === Number(commentItem?.id)) {
         setReplyText('');
+        setReplyMedia([]);
         return null;
       }
       setReplyText('');
+      setReplyMedia([]);
       return {
         id: commentItem?.id,
         name: fullName,
@@ -878,44 +1003,8 @@ REPLY & ADD A COMMENT
   }, []);
 
   const handlePickReplyMedia = useCallback(() => {
-    console.log('Pick media for reply');
-  }, []);
-
-  const handleSubmitComment = useCallback(
-    overrideText => {
-      const sourceText =
-        typeof overrideText === 'string'
-          ? overrideText
-          : replyingTo?.id != null
-          ? replyText
-          : commentText;
-      const trimmed = sourceText.trim();
-      if (!trimmed || !postId || isSubmitting) return;
-
-      const payload = {
-        post_id: postId,
-        comment: trimmed,
-        media_files: attachedMediaFiles,
-      };
-
-      if (replyingTo?.id != null) {
-        payload.parent_comment_id = replyingTo.id;
-      }
-      setCommentText('');
-      setIsSubmitting(true);
-      //Keyboard.dismiss();
-      dispatch(postCommentRequest(payload));
-    },
-    [
-      attachedMediaFiles,
-      commentText,
-      dispatch,
-      isSubmitting,
-      postId,
-      replyText,
-      replyingTo,
-    ],
-  );
+    openMediaPicker('reply');
+  }, [openMediaPicker]);
 
   useEffect(() => {
     if (!addCommentRes || handledAddCommentRes.current === addCommentRes)
@@ -930,13 +1019,14 @@ REPLY & ADD A COMMENT
 
     if (status === CONST.RESPONSES.SUCCESS) {
       setIsSubmitting(false);
-      setAttachedMediaFiles([]);
       if (pending?.parentId != null) {
         setReplyText('');
         setReplyingTo(null);
+        setReplyMedia([]);
         addReplyLocally(pending.parentId, response?.data ?? response);
       } else {
         setCommentText('');
+        setCommentMedia([]);
         fetchCommentsPage(1);
       }
     } else if (status === CONST.RESPONSES.FAILED) {
@@ -986,7 +1076,8 @@ NAVIGATION / RENDER ITEMS
   );
   const renderReplyItem = useCallback(
     reply => {
-      const replyAuthor = reply?.user_details?.full_name || 'User';
+      const replyAuthor = toSafeText(reply?.user_details?.full_name) || 'User';
+      const replyBodyText = toSafeText(reply?.comment);
       return (
         <Pressable
           key={String(reply?.id)}
@@ -1009,12 +1100,17 @@ NAVIGATION / RENDER ITEMS
             <Text style={styles.replyAuthor} numberOfLines={1}>
               {replyAuthor}
             </Text>
-            <Text style={styles.replyBody}>{reply?.comment || ''}</Text>
+            <Text style={styles.replyBody}>{replyBodyText}</Text>
+            <CommentPhotos
+              photos={getCommentPhotos(reply, getPhotoUri)}
+              size={METRICS.ms(56)}
+              style={styles.replyPhotos}
+            />
           </View>
         </Pressable>
       );
     },
-    [getAvatarSource, highlighted, openCommentMenu],
+    [getAvatarSource, highlighted, openCommentMenu, getPhotoUri],
   );
 
   const renderCommentItem = useCallback(
@@ -1039,6 +1135,9 @@ NAVIGATION / RENDER ITEMS
           onChangeReplyText={setReplyText}
           onSubmitInlineReply={handleSubmitInlineReply}
           onPickReplyMedia={handlePickReplyMedia}
+          replyMedia={isReplyingHere ? replyPreview : EMPTY_LIST}
+          onRemoveReplyMedia={removeReplyPhoto}
+          getPhotoUri={getPhotoUri}
           isSubmittingReply={isReplyingHere && isSubmitting}
           isHighlighted={String(item?.id) === highlighted}
           onLongPress={openCommentMenu}
@@ -1067,6 +1166,9 @@ NAVIGATION / RENDER ITEMS
       repliesMap,
       handleToggleReplies,
       handleLoadMoreReplies,
+      replyPreview,
+      removeReplyPhoto,
+      getPhotoUri,
     ],
   );
 
@@ -1159,7 +1261,26 @@ NAVIGATION / RENDER ITEMS
             },
           ]}
         >
+          <CommentPhotos
+            photos={commentPreview}
+            onRemove={removeCommentPhoto}
+            size={METRICS.s(56)}
+            style={styles.composerPhotos}
+          />
           <View style={styles.inputPill}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => openMediaPicker('comment')}
+              disabled={isSubmitting}
+              hitSlop={styles.hitSlop}
+              style={styles.composerMediaBtn}
+            >
+              <Image
+                source={ICONS.COMMENT_MEDIA}
+                resizeMode="contain"
+                style={styles.composerMediaIcon}
+              />
+            </TouchableOpacity>
             <TextInput
               value={commentText}
               onChangeText={setCommentText}
@@ -1213,6 +1334,14 @@ NAVIGATION / RENDER ITEMS
         onReport={handleReportComment}
         onDelete={handleDeleteComment}
       />
+
+      <ImagePickerModal
+        visible={pickerVisible}
+        onClose={closeMediaPicker}
+        onCameraPress={handlePickCamera}
+        onGalleryPress={handlePickGallery}
+      />
+
       <ReportPostModal
         visible={Boolean(reportTargetComment)}
         comment={reportTargetComment}
@@ -1332,7 +1461,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.LIGHT_BLUE_10,
     borderRadius: METRICS.ms(16),
-    paddingLeft: METRICS.ms(16),
+    paddingLeft: METRICS.ms(5),
     paddingRight: METRICS.ms(2),
     paddingVertical: METRICS.ms(2),
     gap: METRICS.ms(8),
@@ -1375,6 +1504,22 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.SemiBold,
     color: COLORS.WHITE,
+  },
+  composerPhotos: {
+    marginBottom: METRICS.ms(8),
+  },
+  composerMediaBtn: {
+    width: METRICS.s(35),
+    height: METRICS.s(35),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composerMediaIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  replyPhotos: {
+    marginTop: METRICS.ms(6),
   },
   hitSlop: {
     top: 10,

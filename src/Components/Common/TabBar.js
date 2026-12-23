@@ -21,6 +21,7 @@ import {
 } from '../../Redux/Slices/ProfileSlice';
 import { i18nKeys } from '../../i18n/locales/keys';
 import { t } from 'i18next';
+import { Profile } from '../../Screens/Dashboard/Profile';
 
 const TAB_ICONS = {
   Home: {
@@ -44,6 +45,8 @@ const TAB_ICONS = {
   },
 };
 
+const ICON_NUDGE = { Profile: METRICS.s(2) };
+
 const MODAL_TRANSITION_MS = 150;
 const DEFAULT_DISTRICT_ID = 9;
 
@@ -52,14 +55,12 @@ const TabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
 
   const { masterDetails } = useSelector(state => state.auth);
-  //console.log('Master Details: ', masterDetails);
   const district = useSelector(
     state => state.profile?.getProfileRes?.response?.districts?.[0],
   );
   const { createPostRes } = useSelector(state => state?.profile);
 
   const masterData = masterDetails?.response;
-  //console.log('Master Data: ', masterData);
   const districtId = district?.id;
   const areaLabel = district?.district_code;
 
@@ -240,17 +241,20 @@ POST MODAL FLOW & SUBMISSION
                 style={styles.tabButton}
                 activeOpacity={0.8}
               >
-                {iconSource && (
-                  <Image
-                    source={iconSource}
-                    resizeMode="contain"
-                    style={[
-                      styles.tabIcon,
-                      route.name === CONST.SCREENS.DASHBOARD.CHAT &&
-                        styles.selectedChatIcon,
-                    ]}
-                  />
-                )}
+                <View style={styles.iconSlot}>
+                  {iconSource && (
+                    <Image
+                      source={iconSource}
+                      resizeMode="contain"
+                      style={[
+                        styles.tabIcon,
+                        route.name === CONST.SCREENS.DASHBOARD.CHAT &&
+                          styles.selectedChatIcon,
+                        { marginTop: ICON_NUDGE[route.name] ?? 0 },
+                      ]}
+                    />
+                  )}
+                </View>
                 <Text
                   style={[styles.tabLabel, isSelected && styles.selectedTab]}
                 >
@@ -341,11 +345,13 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.fs12,
     fontFamily: Typography.fontFamily.Primary.Medium,
     color: COLORS.TEXT_MUTED,
+    lineHeight: METRICS.ms(15),
   },
   selectedTab: {
     color: COLORS.TAB_TEXT,
     fontFamily: Typography.fontFamily.Primary.Bold,
     fontSize: Typography.fontSizes.fs11,
+    lineHeight: METRICS.ms(15),
   },
   emptySpace: {
     flex: 1,
@@ -373,5 +379,12 @@ const styles = StyleSheet.create({
   centerIcon: {
     width: '100%',
     height: '100%',
+  },
+  iconSlot: {
+    width: METRICS.s(24),
+    height: METRICS.s(24),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: METRICS.ms(2),
   },
 });

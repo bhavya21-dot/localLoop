@@ -12,7 +12,12 @@ import { METRICS, COLORS, Typography } from '../../Config/AppStyling';
 import { ICONS } from '../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../i18n/locales/keys';
-import { HighlightBlink, Loader } from '../Common';
+import {
+  HighlightBlink,
+  Loader,
+  CommentPhotos,
+  getCommentPhotos,
+} from '../Common';
 
 const CommentItem = ({
   item,
@@ -28,6 +33,9 @@ const CommentItem = ({
   onChangeReplyText,
   onSubmitInlineReply,
   onPickReplyMedia,
+  replyMedia,
+  onRemoveReplyMedia,
+  getPhotoUri,
   isSubmittingReply = false,
   isHighlighted,
   onLongPress,
@@ -39,8 +47,14 @@ const CommentItem = ({
   onToggleReplies,
   onLoadMoreReplies,
 }) => {
+  const textValue = value => {
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number') return String(value);
+    return '';
+  };
   const authorName = item?.user_details?.full_name || 'User';
   const timeLabel = formatCommentTimestamp?.(item?.created_at);
+  const commentText = item?.comment;
 
   const hasEmbeddedReplies =
     Array.isArray(item?.replies) || Array.isArray(item?.reply_comments);
@@ -70,6 +84,11 @@ const CommentItem = ({
     [item, onLongPress],
   );
 
+  const photos = useMemo(
+    () => getCommentPhotos(item, getPhotoUri),
+    [item, getPhotoUri],
+  );
+
   return (
     <View style={styles.commentCard}>
       <HighlightBlink active={isHighlighted} />
@@ -96,9 +115,11 @@ const CommentItem = ({
             ) : null}
           </View>
 
-          {item?.comment ? (
-            <Text style={styles.commentText}>{item.comment}</Text>
+          {commentText ? (
+            <Text style={styles.commentText}>{commentText}</Text>
           ) : null}
+
+          <CommentPhotos photos={photos} style={styles.commentPhotos} />
 
           <View style={styles.commentActionsRow}>
             <TouchableOpacity
@@ -154,6 +175,13 @@ const CommentItem = ({
                   maxLength={500}
                 />
               </View>
+
+              <CommentPhotos
+                photos={replyMedia}
+                onRemove={onRemoveReplyMedia}
+                size={METRICS.s(56)}
+                style={styles.replyPickedPhotos}
+              />
 
               <View style={styles.inlineFooterRow}>
                 <TouchableOpacity
@@ -385,6 +413,12 @@ const styles = StyleSheet.create({
   repliesContainer: {
     marginTop: METRICS.ms(12),
     gap: METRICS.ms(10),
+  },
+  commentPhotos: {
+    marginTop: METRICS.ms(8),
+  },
+  replyPickedPhotos: {
+    marginTop: METRICS.ms(10),
   },
   hitSlop: {
     top: 6,
