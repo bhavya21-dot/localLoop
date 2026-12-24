@@ -68,20 +68,6 @@ const Postdeal = () => {
   const districtCode = district?.district_code ?? '-';
   const businessPageId = route?.params?.businessPageId;
 
-  const categoryOptions = useMemo(
-    () =>
-      (masterData?.categories ?? [])
-        .filter(category => category?.category_type === 'business')
-        .map(category => ({
-          id: Number(category.id),
-          label: category.category_title,
-        })),
-    [masterData?.categories],
-  );
-  const categoryData = useMemo(
-    () => categoryOptions.map(c => ({ ...c, value: String(c.id) })),
-    [categoryOptions],
-  );
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [title, setTitle] = useState('');

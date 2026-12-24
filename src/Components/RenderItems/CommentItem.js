@@ -239,7 +239,7 @@ const CommentItem = ({
               <View style={styles.repliesToggleLine} />
               <Text style={styles.repliesToggleText}>
                 {repliesExpanded
-                  ? 'Hide replies'
+                  ? t(i18nKeys.BUTTONS.HIDE_REPLIES)
                   : `View ${totalReplies} ${
                       totalReplies === 1 ? 'reply' : 'replies'
                     }`}

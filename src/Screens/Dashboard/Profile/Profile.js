@@ -356,16 +356,7 @@ MODAL VISIBILITY & PROFILE ITEMS
         resizeMode="cover"
         style={styles.headerBackground}
       >
-        <SafeAreaView
-          edges={['top']}
-          style={styles.safeAreaHeader}
-          // onLayout={event => {
-          //   const nextHeight = event.nativeEvent.layout.height;
-          //   setViewportHeight(current =>
-          //     current === nextHeight ? current : nextHeight,
-          //   );
-          // }}
-        >
+        <SafeAreaView edges={['top']} style={styles.safeAreaHeader}>
           <View
             style={[
               styles.headerTopRow,

@@ -106,6 +106,7 @@ export const i18nKeys = {
     PUBLISHING: 'buttonTexts:publishing',
     PUBLISH: 'buttonTexts:publish',
     MARK_AS_READ: 'buttonTexts:markRead',
+    HIDE_REPLIES: 'buttonTexts:hideReply',
   },
   TEXTS: {
     BRAND: 'texts:localLoop',
@@ -171,6 +172,9 @@ export const i18nKeys = {
     NO_CATEGORIES: 'texts:noCategories',
     LOADING: 'texts:loading',
     VIEW_REPLIES: 'texts:viewReply',
+    LOCAL_DEAL: 'texts:localDeal',
+    DEAL: 'texts:deal',
+    EXPIRED: 'texts:expired',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

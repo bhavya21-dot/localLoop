@@ -322,10 +322,6 @@ const DealDetails = ({ route }) => {
             setCommentInput('');
           }
         }
-
-        // setTimeout(() => {
-        //   scrollViewRef.current?.scrollToEnd({ animated: true });
-        // }, 100);
       }
       pendingCommentRef.current = null;
     } else if (addDealCommentRes.status === CONST.RESPONSES.FAILED) {
@@ -602,8 +598,6 @@ const DealDetails = ({ route }) => {
     ) {
       return;
     }
-
-    // Ignore responses that belong to another screen's request
     const active = inflightDealLikeRef.current;
     if (
       !active ||
@@ -1104,7 +1098,6 @@ const DealDetails = ({ route }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Top Hero Media Carousel + Floating Header */}
           <View style={styles.heroContainer}>
             <FlatList
               data={mediaSlides}
@@ -1117,7 +1110,6 @@ const DealDetails = ({ route }) => {
             />
 
             <View style={[styles.heroOverlay, StyleSheet.absoluteFill]} />
-
             <View
               style={[
                 styles.heroHeader,

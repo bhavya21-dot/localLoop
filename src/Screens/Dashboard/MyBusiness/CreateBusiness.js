@@ -846,7 +846,6 @@ const CreateBusiness = ({ navigation, route }) => {
             style={styles.submitButton}
             onPress={handleSubmit}
           />
-
           <SuccessModal visible={visible} onClose={handleClose} />
         </ScrollView>
       </KeyboardAvoidingView>

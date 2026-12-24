@@ -1,6 +1,7 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
+import { ICONS } from '../../Config';
 
 const EMPTY = [];
 
@@ -42,7 +43,7 @@ const CommentPhotos = ({
               style={styles.removeBtn}
               disabled={disabled}
             >
-              <Text style={styles.removeText}>✕</Text>
+              <Image source={ICONS.REMOVE_MODAL} resizeMode="cover" />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -73,12 +74,11 @@ const styles = StyleSheet.create({
   },
   removeBtn: {
     position: 'absolute',
-    top: METRICS.ms(4),
-    right: METRICS.ms(4),
+    top: METRICS.ms(-8),
+    right: METRICS.ms(-5),
     width: METRICS.s(18),
     height: METRICS.s(18),
     borderRadius: 999,
-    backgroundColor: COLORS.BLACK_10,
     alignItems: 'center',
     justifyContent: 'center',
   },

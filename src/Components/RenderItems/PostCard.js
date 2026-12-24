@@ -80,7 +80,9 @@ const PostCard = ({
     if (isDeal) {
       return {
         ...BADGE_STYLES[6],
-        label: item.is_local_deal ? 'Local Deal' : 'Deal',
+        label: item.is_local_deal
+          ? t(i18nKeys.TEXTS.LOCAL_DEAL)
+          : t(i18nKeys.TEXTS.DEAL),
       };
     }
     if (isAdminPost && Number(item?.post_type) === 7) {
@@ -253,7 +255,10 @@ const PostCard = ({
               <Text style={styles.subMetaText} numberOfLines={1}>
                 {districtLabel} | {timeAgo}
                 {isDeal && Number(item?.is_expired) === 1 ? (
-                  <Text style={styles.expiredText}> | Expired</Text>
+                  <Text style={styles.expiredText}>
+                    {' '}
+                    | {t(i18nKeys.TEXTS.EXPIRED)}
+                  </Text>
                 ) : null}
               </Text>
             )}

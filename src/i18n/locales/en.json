@@ -104,7 +104,8 @@
     "createDeal": "Create a Deal",
     "publishing": "Publishing...",
     "publish": "Publish Deal",
-    "markRead": "Mark all as read"
+    "markRead": "Mark all as read",
+    "hideReply": "Hide replies"
   },
   "texts": {
     "localLoop": "Local Loop",
@@ -169,7 +170,10 @@
     "supportEmail": "support@localoop.com",
     "noCategories": "No categories available",
     "loading": "Loading...",
-    "viewReply": "View more replies"
+    "viewReply": "View more replies",
+    "localDeal": "Local Deal",
+    "deal": "Deal",
+    "expired": "Expired"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",
