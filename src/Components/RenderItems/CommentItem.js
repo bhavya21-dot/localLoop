@@ -52,16 +52,22 @@ const CommentItem = ({
     if (typeof value === 'number') return String(value);
     return '';
   };
-  const authorName = item?.user_details?.full_name || 'User';
-  const timeLabel = formatCommentTimestamp?.(item?.created_at);
-  const commentText = item?.comment;
+  const authorName = textValue(item?.user_details?.full_name) || 'User';
+  const timeLabel = textValue(formatCommentTimestamp?.(item?.created_at));
+  const commentText = textValue(item?.comment);
 
   const hasEmbeddedReplies =
     Array.isArray(item?.replies) || Array.isArray(item?.reply_comments);
 
   const nestedReplies = useMemo(() => {
-    if (hasEmbeddedReplies) return item.replies ?? item.reply_comments;
-    return repliesExpanded ? replies : [];
+    if (repliesExpanded) {
+      return replies.length > 0
+        ? replies
+        : hasEmbeddedReplies
+        ? item.replies ?? item.reply_comments ?? []
+        : [];
+    }
+    return [];
   }, [
     hasEmbeddedReplies,
     item?.replies,
@@ -70,7 +76,10 @@ const CommentItem = ({
     repliesExpanded,
   ]);
 
-  const showRepliesToggle = !hasEmbeddedReplies && totalReplies > 0;
+  const showRepliesToggle =
+    totalReplies > 0 ||
+    (Array.isArray(item?.replies) && item.replies.length > 0) ||
+    (Array.isArray(item?.reply_comments) && item.reply_comments.length > 0);
 
   const canSend = Boolean(replyText?.trim()) && !isSubmittingReply;
 
@@ -84,9 +93,10 @@ const CommentItem = ({
     [item, onLongPress],
   );
 
+  const medias = item?.medias ?? item?.post_comment_medias;
   const photos = useMemo(
-    () => getCommentPhotos(item, getPhotoUri),
-    [item, getPhotoUri],
+    () => getCommentPhotos(medias, getPhotoUri),
+    [medias, getPhotoUri],
   );
 
   return (
@@ -181,6 +191,7 @@ const CommentItem = ({
                 onRemove={onRemoveReplyMedia}
                 size={METRICS.s(56)}
                 style={styles.replyPickedPhotos}
+                disabled={isSubmittingReply}
               />
 
               <View style={styles.inlineFooterRow}>
@@ -189,6 +200,7 @@ const CommentItem = ({
                   onPress={onPickReplyMedia}
                   hitSlop={styles.hitSlop}
                   style={styles.mediaPickerCircle}
+                  disabled={isSubmittingReply}
                 >
                   <Image
                     source={ICONS.COMMENT_MEDIA}
@@ -247,7 +259,9 @@ const CommentItem = ({
                   hitSlop={styles.hitSlop}
                 >
                   <Text style={styles.repliesToggleText}>
-                    {repliesLoading ? 'Loading…' : 'View more replies'}
+                    {repliesLoading
+                      ? t(i18nKeys.TEXTS.LOADING)
+                      : t(i18nKeys.TEXTS.VIEW_REPLIES)}
                   </Text>
                 </TouchableOpacity>
               ) : null}

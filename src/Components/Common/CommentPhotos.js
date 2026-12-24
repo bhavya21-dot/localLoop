@@ -4,8 +4,10 @@ import { COLORS, METRICS, Typography } from '../../Config/AppStyling';
 
 const EMPTY = [];
 
-export const getCommentPhotos = (comment, resolveUri) => {
-  const list = comment?.medias ?? comment?.post_comment_medias;
+export const getCommentPhotos = (source, resolveUri) => {
+  const list = Array.isArray(source)
+    ? source
+    : source?.medias ?? source?.post_comment_medias;
   if (!Array.isArray(list) || list.length === 0) return EMPTY;
   const out = [];
   list.forEach((m, i) => {
@@ -15,7 +17,13 @@ export const getCommentPhotos = (comment, resolveUri) => {
   return out.length ? out : EMPTY;
 };
 
-const CommentPhotos = ({ photos, onRemove, size = METRICS.s(72), style }) => {
+const CommentPhotos = ({
+  photos,
+  onRemove,
+  size = METRICS.s(72),
+  style,
+  disabled = false,
+}) => {
   if (!photos || photos.length === 0) return null;
   return (
     <View style={[styles.row, style]}>
@@ -32,6 +40,7 @@ const CommentPhotos = ({ photos, onRemove, size = METRICS.s(72), style }) => {
               onPress={() => onRemove(p.key)}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               style={styles.removeBtn}
+              disabled={disabled}
             >
               <Text style={styles.removeText}>✕</Text>
             </TouchableOpacity>
@@ -42,7 +51,17 @@ const CommentPhotos = ({ photos, onRemove, size = METRICS.s(72), style }) => {
   );
 };
 
-export default React.memo(CommentPhotos);
+const areEqual = (a, b) =>
+  a.size === b.size &&
+  a.onRemove === b.onRemove &&
+  a.style === b.style &&
+  a.disabled === b.disabled &&
+  (a.photos?.length ?? 0) === (b.photos?.length ?? 0) &&
+  (a.photos ?? []).every(
+    (p, i) => p.key === b.photos[i].key && p.uri === b.photos[i].uri,
+  );
+
+export default React.memo(CommentPhotos, areEqual);
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: METRICS.ms(8) },

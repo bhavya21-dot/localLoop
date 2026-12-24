@@ -147,7 +147,7 @@ const Comments = ({ route, navigation }) => {
   const [repliesMap, setRepliesMap] = useState({});
   const repliesMapRef = useRef(repliesMap);
   repliesMapRef.current = repliesMap;
-  const repliesInflightRef = useRef(null);
+  const repliesInflightRef = useRef(new Set());
   const handledRepliesRes = useRef(repliesRes);
   const pendingSubmitRef = useRef(null);
 
@@ -239,7 +239,7 @@ FETCH COMMENTS / PAGINATION
     setIsLoading(cachedList.length === 0);
     setIsLoadingMore(false);
     setRepliesMap({});
-    repliesInflightRef.current = null;
+    repliesInflightRef.current.clear();
     onEndReachedCalledDuringMomentum.current = true;
 
     if (!postId) {
@@ -269,9 +269,9 @@ FETCH COMMENTS / PAGINATION
 
   const fetchReplies = useCallback(
     (parentId, pageNum = 1) => {
-      if (repliesInflightRef.current !== null) return;
       const key = String(parentId);
-      repliesInflightRef.current = key;
+      if (repliesInflightRef.current.has(key)) return;
+      repliesInflightRef.current.add(key);
       setRepliesMap(prev => ({
         ...prev,
         [key]: {
@@ -326,14 +326,32 @@ FETCH COMMENTS / PAGINATION
     const { status, response } = repliesRes;
     if (status === CONST.RESPONSES.NULL) return;
     handledRepliesRes.current = repliesRes;
-    repliesInflightRef.current = null;
 
-    const parentKey = String(response?.parent_comment_id);
+    const payload = response?.data ?? response ?? {};
+    const parentKey = String(
+      payload?.parent_comment_id ?? response?.parent_comment_id ?? '',
+    );
+    if (parentKey) {
+      repliesInflightRef.current.delete(parentKey);
+    }
 
     if (status === CONST.RESPONSES.SUCCESS) {
-      const incoming = Array.isArray(response?.list) ? response.list : [];
-      const resPage = Number(response?.current_page ?? 1);
-      const total = Number(response?.total_count ?? incoming.length);
+      const incoming = Array.isArray(payload?.list)
+        ? payload.list
+        : Array.isArray(payload?.replies)
+        ? payload.replies
+        : Array.isArray(payload?.reply_comments)
+        ? payload.reply_comments
+        : [];
+      const resPage = Number(
+        payload?.current_page ?? payload?.page ?? response?.current_page ?? 1,
+      );
+      const total = Number(
+        payload?.total_count ??
+          payload?.total ??
+          response?.total_count ??
+          incoming.length,
+      );
       setRepliesMap(prev => {
         const entry = prev[parentKey] ?? EMPTY_REPLIES;
         const existing = resPage > 1 ? entry.list : EMPTY_LIST;
@@ -534,9 +552,19 @@ FETCH COMMENTS / PAGINATION
     [replyMedia],
   );
 
+  const photoUriCache = useMemo(() => new Map(), []);
   const getPhotoUri = useCallback(
-    file => resolveMediaUri(file, mediaBaseUrl, config, 'post_media'),
-    [config, mediaBaseUrl],
+    file => {
+      if (!file) return null;
+      if (!photoUriCache.has(file)) {
+        photoUriCache.set(
+          file,
+          resolveMediaUri(file, mediaBaseUrl, config, 'post_media'),
+        );
+      }
+      return photoUriCache.get(file);
+    },
+    [photoUriCache, config, mediaBaseUrl],
   );
 
   const submitComment = useCallback(
@@ -1266,6 +1294,7 @@ NAVIGATION / RENDER ITEMS
             onRemove={removeCommentPhoto}
             size={METRICS.s(56)}
             style={styles.composerPhotos}
+            disabled={isSubmitting}
           />
           <View style={styles.inputPill}>
             <TouchableOpacity

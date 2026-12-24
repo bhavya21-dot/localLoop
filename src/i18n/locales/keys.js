@@ -169,6 +169,8 @@ export const i18nKeys = {
     SUPPORT_PHONE: 'texts:supportPhone',
     SUPPORT_EMAIL: 'texts:supportEmail',
     NO_CATEGORIES: 'texts:noCategories',
+    LOADING: 'texts:loading',
+    VIEW_REPLIES: 'texts:viewReply',
   },
   ERROR: {
     NO_SERVICE: 'error:noservice',

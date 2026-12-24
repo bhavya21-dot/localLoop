@@ -902,8 +902,8 @@ const styles = StyleSheet.create({
     height: METRICS.s(26),
   },
   notificationIcon: {
-    width: METRICS.s(21),
-    height: METRICS.s(21),
+    width: METRICS.s(18),
+    height: METRICS.s(18),
   },
   listContent: {
     flexGrow: 1,

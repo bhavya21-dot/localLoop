@@ -167,7 +167,9 @@
     "localSub": "Visible only to locals in your district",
     "supportPhone": "+1 1234567890",
     "supportEmail": "support@localoop.com",
-    "noCategories": "No categories available"
+    "noCategories": "No categories available",
+    "loading": "Loading...",
+    "viewReply": "View more replies"
   },
   "error": {
     "noservice": "We couldn't connect to the server. Check your connection and try again.",
