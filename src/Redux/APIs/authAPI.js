@@ -3,6 +3,7 @@ import { CONST, VARIABLE } from '../../Config';
 import { API } from './Apis';
 import { apiSlice } from './apiSlice';
 import { GLOBAL } from '../../Helpers/Global';
+import { profileAPI } from './profileAPI';
 
 const DEVICE_TYPE = Platform.OS === 'ios' ? 'iOS' : 'Android';
 
@@ -140,6 +141,32 @@ export const authAPI = apiSlice.injectEndpoints({
         method: CONST.METHODS.POST,
         body: formData,
       }),
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        const phoneNumber =
+          typeof arg?.get === 'function'
+            ? arg.get('phone_number')
+            : arg?.phone_number;
+        const countryCode =
+          typeof arg?.get === 'function'
+            ? arg.get('country_code')
+            : arg?.country_code;
+
+        const patch = dispatch(
+          profileAPI.util.updateQueryData('getProfile', undefined, draft => {
+            if (!draft) return;
+            const target =
+              draft?.response?.data ?? draft?.response ?? draft?.data;
+            if (phoneNumber) target.phone_number = phoneNumber;
+            if (countryCode) target.country_code = countryCode;
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch (error) {
+          patch.undo();
+        }
+      },
+      invalidatesTags: ['Profile'],
     }),
 
     logout: builder.mutation({

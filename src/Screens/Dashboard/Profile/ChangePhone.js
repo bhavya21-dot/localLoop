@@ -95,8 +95,8 @@ const ChangePhone = ({ route }) => {
       });
     } catch (error) {
       const rawData = error?.data;
-      if (typeof rawData === 'string' && rawData.trim().startsWith('<')) {
-        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 3000);
+      if (typeof rawData === 'string' && rawData.trim()) {
+        ToastMessage.error(t(i18nKeys.ERROR.BUSINESS_ADDRESS_REQUIRED), 3000);
         return;
       }
 

@@ -18,7 +18,6 @@ import React, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { getNotificationReq } from '../../../Redux/Slices/ProfileSlice';
 import { CONST, ICONS, IMAGES } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
 import { PostCard } from '../../../Components/RenderItems';
@@ -36,6 +35,7 @@ import {
   useDeletePostMutation,
   useGetProfileQuery,
   useGetMasterDetailsQuery,
+  useLazyGetNotificationsQuery,
 } from '../../../Redux/APIs';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import { Loader } from '../../../Components/Common';
@@ -69,6 +69,7 @@ const Dashboard = () => {
       skip: !userToken,
     },
   );
+  const [triggerGetNotifications] = useLazyGetNotificationsQuery();
 
   const isNetworkError = isError && error?.status === 'FETCH_ERROR';
   const isLoadingMore = isFetching && page > 1;
@@ -164,9 +165,10 @@ REDUX RESPONSE HANDLING
 -------------------------------------------------------------------*/
 
   useEffect(() => {
+    if (!userToken) return;
     refetchProfile();
-    dispatch(getNotificationReq());
-  }, [dispatch, refetchProfile]);
+    triggerGetNotifications();
+  }, [userToken, triggerGetNotifications, refetchProfile]);
 
   useEffect(() => {
     if (isError && !isNetworkError) {

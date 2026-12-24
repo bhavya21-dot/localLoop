@@ -13,14 +13,7 @@ const AuthSlice = createSlice({
   reducers: { ...AuthReducer },
 });
 
-export const {
-  deleteAccRequest,
-  deleteAccSuccess,
-  deleteAccFailed,
-  clearSession,
-  setVersion,
-  setToken,
-} = AuthSlice.actions;
+export const { clearSession, setVersion, setToken } = AuthSlice.actions;
 
 const authReducer = AuthSlice.reducer;
 

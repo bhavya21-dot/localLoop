@@ -32,7 +32,6 @@ import { i18nKeys } from '../../i18n/locales/keys';
 import { useDispatch } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import { setToken } from '../../Redux/Slices/AuthSlice';
-import { updateProfile } from '../../Redux/Slices/ProfileSlice';
 import {
   useResendOtpMutation,
   useVerifyChangeNumberMutation,
@@ -123,17 +122,17 @@ const VerifyOTP = ({ route }) => {
 
       try {
         await verifyChangeNumber(formData).unwrap();
-        dispatch(
-          updateProfile({
-            phone_number: phoneNumber,
-            ...(countryCode ? { country_code: countryCode } : {}),
-          }),
-        );
         navigate(CONST.SCREENS.MAIN, {
           screen: CONST.SCREENS.DASHBOARD.PROFILE,
         });
       } catch (error) {
         const payload = error?.data ?? error;
+        if (typeof payload === 'string' && payload.trim().startsWith('<')) {
+          const fallbackMsg = t(i18nKeys.ERROR.NO_SERVICE);
+          ToastMessage.error(fallbackMsg, 3000);
+          setErrorMsg(fallbackMsg);
+          return;
+        }
         handleFailResponse(payload);
         setErrorMsg(payload?.message || '');
       }

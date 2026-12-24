@@ -37,6 +37,9 @@ export {
   useLikePostMutation,
   useChangePhoneNumberMutation,
   useEditProfileMutation,
+  useReadNotificationsMutation,
+  useGetNotificationsQuery,
+  useLazyGetNotificationsQuery,
 } from './profileAPI';
 export {
   useGetBusinessDealsQuery,

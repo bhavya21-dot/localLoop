@@ -13,14 +13,13 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
 import { CONST, ICONS } from '../../../Config';
 import { TitleHeader } from '../../../Components/Common';
-import { useDispatch, useSelector } from 'react-redux';
-import { useEffect, useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { ToastMessage, navigate } from '../../../Helpers';
 import { NotificationItem } from '../../../Components/RenderItems';
 import {
-  getNotificationReq,
-  readNotificationReq,
-} from '../../../Redux/Slices/ProfileSlice';
+  useGetNotificationsQuery,
+  useReadNotificationsMutation,
+} from '../../../Redux/APIs';
 
 const EmptyState = () => (
   <View style={styles.scrollContent}>
@@ -42,56 +41,61 @@ const EmptyState = () => (
 const keyExtractor = item => String(item.id);
 
 const Notifications = () => {
-  const dispatch = useDispatch();
-  const notificationRes = useSelector(state => state.profile.notificationRes);
+  const {
+    data: notificationData,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetNotificationsQuery();
 
-  const [refreshing, setRefreshing] = useState(false);
+  const [readNotification, { isLoading: isMarkingRead }] =
+    useReadNotificationsMutation();
 
   const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    dispatch(getNotificationReq());
-  }, [dispatch]);
+    refetch();
+  }, [refetch]);
 
-  const notifications = useMemo(
-    () =>
-      notificationRes?.status === CONST.RESPONSES.SUCCESS
-        ? notificationRes?.response?.list ?? []
-        : [],
-    [notificationRes],
-  );
-  //console.log('Notifications: ', notifications);
+  const notifications = useMemo(() => {
+    if (!notificationData) return [];
+    if (Array.isArray(notificationData)) return notificationData;
+    return (
+      notificationData?.list ??
+      notificationData?.response?.list ??
+      notificationData?.data?.list ??
+      []
+    );
+  }, [notificationData]);
 
   const unreadIds = useMemo(
     () => notifications.filter(n => Number(n.is_read) === 0).map(n => n.id),
     [notifications],
   );
 
-  const disabledButton = unreadIds.length === 0;
-
-  const handleMarkAllRead = useCallback(() => {
-    if (unreadIds.length === 0) return;
-    dispatch(readNotificationReq(unreadIds));
-  }, [dispatch, unreadIds]);
+  const disabledButton = unreadIds.length === 0 || isMarkingRead;
 
   useEffect(() => {
-    const status = notificationRes?.status;
-    if (
-      status === CONST.RESPONSES.SUCCESS ||
-      status === CONST.RESPONSES.FAILED
-    ) {
-      setRefreshing(false);
-    }
-    if (status === CONST.RESPONSES.FAILED) {
+    if (isError) {
       ToastMessage.error(t(i18nKeys.TOAST.NOTIFICATION_FAILED), 3000);
     }
-  }, [notificationRes]);
+  }, [isError]);
+
+  const handleMarkAllRead = useCallback(async () => {
+    if (unreadIds.length === 0 || isMarkingRead) return;
+    try {
+      await readNotification(unreadIds).unwrap();
+    } catch {
+      ToastMessage.error(t(i18nKeys.TOAST.NOTIFICATION_FAILED), 3000);
+    }
+  }, [isMarkingRead, readNotification, unreadIds]);
 
   const handleNotificationPress = useCallback(
     notification => {
       if (!notification) return;
 
       if (Number(notification.is_read) === 0) {
-        dispatch(readNotificationReq([notification.id]));
+        readNotification([notification.id])
+          .unwrap()
+          .catch(() => {});
       }
 
       if (notification.business_deal_id != null) {
@@ -107,7 +111,7 @@ const Notifications = () => {
         });
       }
     },
-    [dispatch],
+    [readNotification],
   );
 
   const renderItem = useCallback(
@@ -120,6 +124,7 @@ const Notifications = () => {
     ),
     [handleNotificationPress, notifications.length],
   );
+
   return (
     <SafeAreaView style={styles.safeContainer}>
       <View style={styles.titleContainer}>
@@ -149,7 +154,7 @@ const Notifications = () => {
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={isFetching && notifications.length > 0}
             onRefresh={handleRefresh}
             tintColor={COLORS.PRIMARY}
             colors={[COLORS.PRIMARY]}

@@ -11,9 +11,6 @@ const BusinessSlice = createSlice({
 });
 
 export const {
-  getBusinessDetailsFailed,
-  getBusinessDetailsReq,
-  getBusinessDetailsSuccess,
   createBusinessFailed,
   createBusinessRequest,
   createBusinessSuccess,
@@ -24,11 +21,7 @@ export const {
   updateBusinessSuccess,
   clearUpdateBusinessRes,
   clearLastUpdatedBusiness,
-  postDealFailed,
-  postDealRequest,
-  postDealSuccess,
   addLocalBusinessDeal,
-  clearPostDeal,
   clearDeleteBusinessRes,
 } = BusinessSlice.actions;
 

@@ -1,25 +1,6 @@
 import { CONST } from '../../Config';
 
 const businessReducer = {
-  getBusinessDetailsReq: state => {
-    state.getBusinessDetailsRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
-  },
-  getBusinessDetailsSuccess: (state, action) => {
-    state.getBusinessDetailsRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-  },
-  getBusinessDetailsFailed: (state, action) => {
-    state.getBusinessDetailsRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-  },
-
   createBusinessRequest: state => {
     state.createBusinessRes = {
       status: CONST.RESPONSES.NULL,
@@ -71,40 +52,6 @@ const businessReducer = {
     state.lastUpdatedBusiness = null;
   },
 
-  postDealRequest: state => {
-    state.postDealRes = { status: CONST.RESPONSES.NULL, response: null };
-  },
-  postDealSuccess: (state, action) => {
-    state.postDealRes = {
-      status: CONST.RESPONSES.SUCCESS,
-      response: action.payload,
-    };
-    const { localDealId, deal } = action.payload ?? {};
-    if (
-      localDealId == null ||
-      !deal ||
-      !Array.isArray(state.localBusinessDeals)
-    ) {
-      return;
-    }
-    state.localBusinessDeals = state.localBusinessDeals.map(localDeal =>
-      localDeal.local_id === localDealId
-        ? { ...localDeal, ...deal, local_id: localDealId, is_pending: false }
-        : localDeal,
-    );
-  },
-  postDealFailed: (state, action) => {
-    state.postDealRes = {
-      status: CONST.RESPONSES.FAILED,
-      response: action.payload,
-    };
-    const localDealId = action.payload?.localDealId;
-    if (localDealId != null && Array.isArray(state.localBusinessDeals)) {
-      state.localBusinessDeals = state.localBusinessDeals.filter(
-        localDeal => localDeal.local_id !== localDealId,
-      );
-    }
-  },
   addLocalBusinessDeal: (state, action) => {
     const deal = action.payload;
     if (!deal?.local_id) return;
@@ -115,16 +62,6 @@ const businessReducer = {
       deal,
       ...localDeals.filter(item => item.local_id !== deal.local_id),
     ];
-  },
-  clearPostDeal: state => {
-    state.postDealRes = null;
-  },
-
-  deleteBusinessReq: state => {
-    state.deleteBusinessRes = {
-      status: CONST.RESPONSES.NULL,
-      response: null,
-    };
   },
 };
 

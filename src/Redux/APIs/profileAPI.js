@@ -1,4 +1,3 @@
-import { UpdateBucketMetadataJournalTableConfigurationRequest$ } from '@aws-sdk/client-s3';
 import { CONST } from '../../Config';
 import { API } from './Apis';
 import { apiSlice } from './apiSlice';
@@ -25,19 +24,15 @@ export const profileAPI = apiSlice.injectEndpoints({
         { dispatch, queryFulfilled },
       ) {
         const patch = dispatch(
-          profileAPI.util.updateQueryData(
-            'getProfile',
-            UpdateBucketMetadataJournalTableConfigurationRequest$,
-            draft => {
-              if (draft) {
-                draft.is_notifications_on = desired_is_notifications_on;
-              }
-            },
-          ),
+          profileAPI.util.updateQueryData('getProfile', undefined, draft => {
+            if (draft) {
+              draft.is_notifications_on = desired_is_notifications_on;
+            }
+          }),
         );
         try {
           await queryFulfilled;
-        } catch (error) {
+        } catch {
           patch.undo();
         }
       },
@@ -64,10 +59,10 @@ export const profileAPI = apiSlice.injectEndpoints({
     }),
 
     changePhoneNumber: builder.mutation({
-      query: body => ({
+      query: params => ({
         url: API.CHANGE_NUMBER,
-        method: CONST.METHODS.POST,
-        body,
+        method: CONST.METHODS.GET,
+        params,
       }),
     }),
 
@@ -77,7 +72,48 @@ export const profileAPI = apiSlice.injectEndpoints({
         method: CONST.METHODS.POST,
         body,
       }),
-      invalidatesTags: [{ type: 'Profile', id: 'ME' }],
+      invalidatesTags: ['Profile'],
+    }),
+
+    getNotifications: builder.query({
+      query: () => ({
+        url: API.GET_NOTIFICATIONS,
+        method: CONST.METHODS.GET,
+      }),
+      providesTags: [{ type: 'Notifications', id: 'LIST' }],
+    }),
+
+    readNotifications: builder.mutation({
+      query: ids => ({
+        url: API.READ_NOTIFICATION,
+        method: CONST.METHODS.POST,
+        body: { notification_ids: ids },
+      }),
+      async onQueryStarted(ids, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          profileAPI.util.updateQueryData(
+            'getNotifications',
+            undefined,
+            draft => {
+              const list =
+                draft?.list ?? draft?.data?.list ?? draft?.data ?? draft;
+              if (Array.isArray(list)) return;
+              const targetIds = new Set(ids.map(String));
+              for (const item of list) {
+                if (targetIds.has(String(item?.id))) {
+                  item.is_read = 1;
+                }
+              }
+            },
+          ),
+        );
+        try {
+          await queryFulfilled;
+        } catch (error) {
+          patch.undo();
+        }
+      },
+      invalidatesTags: [{ type: 'Notifications', id: 'LIST' }],
     }),
   }),
 });
@@ -89,4 +125,7 @@ export const {
   useLikePostMutation,
   useChangePhoneNumberMutation,
   useEditProfileMutation,
+  useGetNotificationsQuery,
+  useLazyGetNotificationsQuery,
+  useReadNotificationsMutation,
 } = profileAPI;
