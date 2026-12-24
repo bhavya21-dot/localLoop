@@ -48,7 +48,6 @@ apiClient.interceptors.response.use(
     if (error?.response?.status === 401) {
       const sentAuth = error?.config?.headers?.Authorization;
       const currentToken = GLOBAL.userToken;
-      // the request must have been sent with the token that is still active
       const isCurrentSession =
         Boolean(currentToken) && sentAuth === `Bearer ${currentToken}`;
       if (isCurrentSession && error?.config?.url !== API.LOGOUT) {
@@ -118,48 +117,4 @@ export const API = {
   // Deals
   GET_ALL_DEALS: '/business/getAllDeals',
   REPORT_DEAL: '/business/reportBusinessDeal',
-};
-
-export const ApiService = {
-  /* ======================================================
-  MY BUSINESS
-  ========================================================= */
-  createBusiness(params) {
-    return apiClient
-      .post(API.CREATE_BUSINESS, params, {
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log(
-          'Error while creating business: ',
-          error,
-          error?.response?.data,
-          error?.code,
-        );
-        throw error;
-      });
-  },
-  updateBusiness(params) {
-    return apiClient
-      .post(API.UPDATE_BUSINESS, params, {
-        headers: {
-          Authorization: `Bearer ${GLOBAL.userToken}`,
-          istestdata: IS_TESTDATA,
-        },
-      })
-      .then(response => response?.data)
-      .catch(error => {
-        console.log(
-          'Error while editing business: ',
-          error,
-          error?.response?.data,
-          error?.code,
-        );
-        throw error;
-      });
-  },
 };

@@ -1,13 +1,11 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import authReducer from './AuthSlice';
 import commonReducer from './CommonSlice';
-import businessReducer from './BusinessSlice';
 import { apiSlice } from '../APIs/apiSlice';
 
 const combinedReducers = combineReducers({
   auth: authReducer,
   common: commonReducer,
-  business: businessReducer,
   [apiSlice.reducerPath]: apiSlice.reducer,
 });
 

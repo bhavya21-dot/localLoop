@@ -25,7 +25,7 @@ import {
   TitleHeader,
 } from '../../../Components/Common';
 import { COLORS, METRICS, Typography } from '../../../Config/AppStyling';
-import { CONST, ICONS } from '../../../Config';
+import { ICONS } from '../../../Config';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
 import {
@@ -36,13 +36,12 @@ import {
 } from '../../../Helpers';
 import ImageCropPicker from 'react-native-image-crop-picker';
 import { ImagePickerModal, SuccessModal } from '../../../Components/Modals';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import {
-  clearUpdateBusinessRes,
-  clearCreateBusinessRes,
-  createBusinessRequest,
-  updateBusinessReq,
-} from '../../../Redux/Slices/BusinessSlice';
+  authAPI,
+  useCreateBusinessMutation,
+  useUpdateBusinessMutation,
+} from '../../../Redux/APIs';
 import Geolocation from '@react-native-community/geolocation';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
@@ -76,13 +75,29 @@ const getBusinessImageUri = (imageName, mediaBaseUrl) => {
 };
 
 const CreateBusiness = ({ route }) => {
-  const dispatch = useDispatch();
-  const createBusinessRes = useSelector(s => s.business.createBusinessRes);
-  const updateBusinessRes = useSelector(s => s.business.updateBusinessRes);
-  const masterDetails = useSelector(state => state.auth.masterDetails);
-  const masterData = masterDetails?.response;
+  const authMasterDetails = useSelector(state => state.auth?.masterDetails);
+  const cachedMasterDetails = useSelector(
+    state => authAPI.endpoints.getMasterDetails.select()(state)?.data,
+  );
+  const masterData = useMemo(() => {
+    const raw =
+      authMasterDetails?.response ??
+      authMasterDetails?.data ??
+      cachedMasterDetails?.response ??
+      cachedMasterDetails?.data ??
+      cachedMasterDetails;
+    return raw?.mediaBaseUrl ? raw : raw?.data ?? raw;
+  }, [authMasterDetails, cachedMasterDetails]);
+
+  const [createBusiness, { isLoading: isCreatingBusiness }] =
+    useCreateBusinessMutation();
+  const [updateBusiness, { isLoading: isUpdatingBusiness }] =
+    useUpdateBusinessMutation();
+
   const business = route?.params?.business;
   const isEditing = Boolean(business?.id);
+  const loading = isCreatingBusiness || isUpdatingBusiness;
+
   const businessTypeOptions = useMemo(() => {
     const categories = masterData?.categories
       ?.filter(category => category?.category_type === 'business')
@@ -113,6 +128,7 @@ const CreateBusiness = ({ route }) => {
       },
     ];
   }, [business, masterData?.categories]);
+
   const districtOptions = useMemo(() => {
     const options = [...DISTRICTS];
     for (const existingDistrict of business?.districts ?? []) {
@@ -154,7 +170,6 @@ const CreateBusiness = ({ route }) => {
   const descriptionRef = useRef(null);
   const addressRef = useRef(null);
   const coordsRef = useRef(DEFAULT_COORDS);
-  const isSubmittingRef = useRef(false);
   const prefilledRef = useRef(false);
   const scrollRef = useRef(null);
   const scrollYRef = useRef(0);
@@ -172,7 +187,6 @@ const CreateBusiness = ({ route }) => {
   const [address, setAddress] = useState('');
   const [district, setDistrict] = useState(null);
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
   const [visible, setVisible] = useState(false);
 
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
@@ -364,47 +378,6 @@ const CreateBusiness = ({ route }) => {
     masterData?.mediaBaseUrl,
   ]);
 
-  useEffect(() => {
-    if (!createBusinessRes) return;
-
-    const { status } = createBusinessRes;
-
-    if (status === CONST.RESPONSES.SUCCESS) {
-      isSubmittingRef.current = false;
-      setLoading(false);
-      setVisible(true);
-      dispatch(clearCreateBusinessRes());
-    } else if (status === CONST.RESPONSES.FAILED) {
-      isSubmittingRef.current = false;
-      setLoading(false);
-      ToastMessage.error('Failed to create business');
-      dispatch(clearCreateBusinessRes());
-    }
-  }, [createBusinessRes, dispatch]);
-
-  useEffect(() => {
-    if (!updateBusinessRes) return;
-
-    if (updateBusinessRes.status === CONST.RESPONSES.SUCCESS) {
-      isSubmittingRef.current = false;
-      setLoading(false);
-      ToastMessage.success(
-        updateBusinessRes.response?.message || 'Business updated successfully',
-        2500,
-      );
-      dispatch(clearUpdateBusinessRes());
-      goBack();
-    } else if (updateBusinessRes.status === CONST.RESPONSES.FAILED) {
-      isSubmittingRef.current = false;
-      setLoading(false);
-      ToastMessage.error(
-        updateBusinessRes.response?.message || 'Failed to update business',
-        3000,
-      );
-      dispatch(clearUpdateBusinessRes());
-    }
-  }, [dispatch, updateBusinessRes]);
-
   const handleCountrySelect = useCallback(country => {
     setCallingCode(country.dial_code.replace('+', ''));
     setCountryCode(country.code);
@@ -475,7 +448,7 @@ const CreateBusiness = ({ route }) => {
   }, []);
 
   const handleSubmit = async () => {
-    if (loading || isSubmittingRef.current) return;
+    if (loading) return;
 
     Keyboard.dismiss();
 
@@ -515,9 +488,6 @@ const CreateBusiness = ({ route }) => {
 
     const hasError = Object.values(nextErrors).some(Boolean);
     if (hasError) return;
-
-    isSubmittingRef.current = true;
-    setLoading(true);
 
     try {
       const latestCoords = isEditing
@@ -568,16 +538,29 @@ const CreateBusiness = ({ route }) => {
       };
 
       if (isEditing) {
-        dispatch(updateBusinessReq(payload));
+        const response = await updateBusiness(payload).unwrap();
+        ToastMessage.success(
+          response?.message || 'Business updated successfully',
+          2500,
+        );
+        goBack();
       } else {
-        dispatch(createBusinessRequest(payload));
+        await createBusiness(payload).unwrap();
+        setVisible(true);
       }
     } catch (error) {
       console.log('Submit error:', error);
-      isSubmittingRef.current = false;
-      setLoading(false);
+      const rawData = error?.data;
+      if (typeof rawData === 'string' && rawData.trim().startsWith('<')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 3000);
+        return;
+      }
       ToastMessage.error(
-        error?.message || t(i18nKeys.ERROR.IMAGE_FAILED),
+        rawData?.message ||
+          error?.message ||
+          (isEditing
+            ? 'Failed to update business'
+            : 'Failed to create business'),
         3000,
       );
     }
@@ -900,7 +883,6 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   form: {
-    //marginTop: METRICS.ms(4),
     gap: METRICS.ms(0),
     paddingHorizontal: METRICS.ms(36),
   },

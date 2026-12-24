@@ -120,6 +120,24 @@ export const businessAPI = apiSlice.injectEndpoints({
         body,
       }),
     }),
+
+    createBusiness: builder.mutation({
+      query: body => ({
+        url: API.CREATE_BUSINESS,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: [{ type: 'Businesses', id: 'LIST' }],
+    }),
+
+    updateBusiness: builder.mutation({
+      query: body => ({
+        url: API.UPDATE_BUSINESS,
+        method: CONST.METHODS.POST,
+        body,
+      }),
+      invalidatesTags: [{ type: 'Businesses', id: 'LIST' }],
+    }),
   }),
 });
 
@@ -136,4 +154,6 @@ export const {
   useLazyGetAllBusinessesQuery,
   useDeleteBusinessMutation,
   usePostDealMutation,
+  useCreateBusinessMutation,
+  useUpdateBusinessMutation,
 } = businessAPI;

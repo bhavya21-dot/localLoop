@@ -6,16 +6,11 @@ import {
   RefreshControl,
   Image,
 } from 'react-native';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
 import { METRICS, Typography, COLORS } from '../../../Config/AppStyling';
 import { CONST, IMAGES, ICONS } from '../../../Config';
 import { navigate, ToastMessage } from '../../../Helpers';
-import {
-  clearLastUpdatedBusiness,
-  clearLastCreatedBusiness,
-} from '../../../Redux/Slices/BusinessSlice';
 import {
   useDeleteBusinessMutation,
   useLazyGetAllBusinessesQuery,
@@ -28,11 +23,6 @@ import { i18nKeys } from '../../../i18n/locales/keys';
 import { BusinessItem } from '../../../Components/RenderItems';
 
 const MyBusiness = () => {
-  const dispatch = useDispatch();
-  const { lastCreatedBusiness, lastUpdatedBusiness } = useSelector(
-    state => state.business,
-  );
-
   const [triggerGetAllBusinesses] = useLazyGetAllBusinessesQuery();
   const [deleteBusinessMutation] = useDeleteBusinessMutation();
 
@@ -105,53 +95,6 @@ const MyBusiness = () => {
       fetchBusinessesPage(1, { isRefresh: true });
     }, [fetchBusinessesPage]),
   );
-
-  useEffect(() => {
-    if (!lastCreatedBusiness) return;
-
-    const alreadyListed = businessListRef.current.some(
-      business =>
-        business?.id != null &&
-        String(business.id) === String(lastCreatedBusiness.id),
-    );
-    const nextList = [
-      lastCreatedBusiness,
-      ...businessListRef.current.filter(
-        business =>
-          business?.id == null ||
-          String(business.id) !== String(lastCreatedBusiness.id),
-      ),
-    ];
-    businessListRef.current = nextList;
-    setBusinessList(nextList);
-    if (!alreadyListed) {
-      setTotalCount(count => count + 1);
-    }
-    setIsLoading(false);
-    dispatch(clearLastCreatedBusiness());
-  }, [dispatch, lastCreatedBusiness]);
-
-  useEffect(() => {
-    if (!lastUpdatedBusiness) return;
-
-    const alreadyListed = businessListRef.current.some(
-      business => String(business?.id) === String(lastUpdatedBusiness.id),
-    );
-    const updatedList = businessListRef.current.map(business =>
-      String(business?.id) === String(lastUpdatedBusiness.id)
-        ? lastUpdatedBusiness
-        : business,
-    );
-    const nextList = alreadyListed
-      ? updatedList
-      : [lastUpdatedBusiness, ...updatedList];
-    businessListRef.current = nextList;
-    setBusinessList(nextList);
-    if (!alreadyListed) {
-      setTotalCount(count => count + 1);
-    }
-    dispatch(clearLastUpdatedBusiness());
-  }, [dispatch, lastUpdatedBusiness]);
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -261,8 +204,13 @@ const MyBusiness = () => {
       if (previousTotal > 0) {
         setTotalCount(previousTotal);
       }
+      const rawData = error?.data;
+      if (typeof rawData === 'string' && rawData.trim().startsWith('<')) {
+        ToastMessage.error(t(i18nKeys.ERROR.NO_SERVICE), 2500);
+        return;
+      }
       ToastMessage.error(
-        error?.data?.message || 'Could not delete business. Try again.',
+        rawData?.message || 'Could not delete business. Try again.',
         2500,
       );
     } finally {

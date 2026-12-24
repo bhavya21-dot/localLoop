@@ -18,7 +18,7 @@ import React, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createThumbnail } from 'react-native-create-thumbnail';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { ICONS } from '../../../Config';
 import { METRICS, COLORS, Typography } from '../../../Config/AppStyling';
 import {
@@ -41,8 +41,11 @@ import {
 } from '../../../Helpers';
 import { t } from 'i18next';
 import { i18nKeys } from '../../../i18n/locales/keys';
-import { addLocalBusinessDeal } from '../../../Redux/Slices/BusinessSlice';
-import { usePostDealMutation } from '../../../Redux/APIs';
+import {
+  authAPI,
+  useGetProfileQuery,
+  usePostDealMutation,
+} from '../../../Redux/APIs';
 
 const MAX_MEDIA_COUNT = 5;
 
@@ -52,14 +55,36 @@ const isVideoMedia = item =>
 const Postdeal = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const dispatch = useDispatch();
 
   const insets = useSafeAreaInsets();
-  const masterData = useSelector(s => s.auth.masterDetails?.response);
-  const profile = useSelector(s => {
-    const p = s.profile.getProfileRes;
-    return p?.response?.data ?? p?.response;
+  const userToken = useSelector(s => s.auth?.userToken);
+  const authMasterDetails = useSelector(s => s.auth?.masterDetails);
+  const cachedMasterDetails = useSelector(
+    s => authAPI.endpoints.getMasterDetails.select()(s)?.data,
+  );
+
+  const masterData = useMemo(() => {
+    const raw =
+      authMasterDetails?.response ??
+      authMasterDetails?.data ??
+      cachedMasterDetails?.response ??
+      cachedMasterDetails?.data ??
+      cachedMasterDetails;
+    return raw?.mediaBaseUrl ? raw : raw?.data ?? raw;
+  }, [authMasterDetails, cachedMasterDetails]);
+
+  const { data: profileResponse } = useGetProfileQuery(undefined, {
+    skip: !userToken,
   });
+
+  const profile = useMemo(
+    () =>
+      profileResponse?.response?.data ??
+      profileResponse?.response ??
+      profileResponse?.data ??
+      profileResponse,
+    [profileResponse],
+  );
 
   const [postDeal, { isLoading: isPostingDeal }] = usePostDealMutation();
 
@@ -326,38 +351,6 @@ const Postdeal = () => {
 
     setIsSubmitting(true);
 
-    const localDealId = `local-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}`;
-    const localDeal = {
-      local_id: localDealId,
-      id: localDealId,
-      business_page_id: businessPageId,
-      category_id: selectedCategory.id,
-      title: title.trim(),
-      description: description.trim(),
-      created_at: new Date().toISOString(),
-      start_date: formatApiDateTime(startDate),
-      end_date: formatApiDateTime(endDate),
-      is_local_deal: isDistrictFixed ? 'true' : 'false',
-      is_pending: true,
-      total_likes: 0,
-      total_comments: 0,
-      is_liked: 0,
-      user_id: profile?.id,
-      user_details: {
-        id: profile?.id,
-        full_name: profile?.full_name ?? 'You',
-        profile_image: profile?.profile_image,
-      },
-      districts: [district],
-      post_medias: selectedMedia.map(item => ({
-        media_type: isVideoMedia(item) ? 2 : 1,
-        media: item?.thumbnailUri ?? item?.uri,
-        media_url: item?.uri,
-        thumbnail_image: item?.thumbnailUri ?? item?.uri,
-      })),
-    };
     const requestPayload = {
       business_page_id: businessPageId,
       category_id: selectedCategory.id,
@@ -368,8 +361,6 @@ const Postdeal = () => {
       is_local_deal: isDistrictFixed ? 'true' : 'false',
       district_ids: [district.id],
     };
-
-    dispatch(addLocalBusinessDeal(localDeal));
 
     const publishDeal = async () => {
       try {
@@ -382,10 +373,14 @@ const Postdeal = () => {
           media_files: mediaFiles,
         }).unwrap();
       } catch (error) {
-        ToastMessage.error(
-          error?.data?.message || error?.message || 'Unable to create deal.',
-          2500,
-        );
+        const rawData = error?.data;
+        const message =
+          typeof rawData === 'string' && rawData.trim().startsWith('<')
+            ? t(i18nKeys.ERROR.NO_SERVICE)
+            : rawData?.message || error?.message || 'Unable to create deal.';
+        ToastMessage.error(message, 2500);
+      } finally {
+        setIsSubmitting(false);
       }
     };
 
@@ -394,7 +389,6 @@ const Postdeal = () => {
   }, [
     businessPageId,
     description,
-    dispatch,
     district,
     endDate,
     isDistrictFixed,
@@ -404,7 +398,6 @@ const Postdeal = () => {
     masterData,
     navigation,
     postDeal,
-    profile,
     selectedCategory,
     selectedMedia,
     startDate,

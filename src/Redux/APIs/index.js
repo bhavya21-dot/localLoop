@@ -54,4 +54,6 @@ export {
   useReportDealMutation,
   useDeleteDealMutation,
   usePostDealMutation,
+  useCreateBusinessMutation,
+  useUpdateBusinessMutation,
 } from './businessAPI';
