@@ -195,12 +195,12 @@ REDUX RESPONSE HANDLING
     useCallback(() => {
       if (Date.now() - lastFetchRef.current < 600000) return;
       lastFetchRef.current = Date.now();
-      dispatch(getPostRequest());
       dispatch(getNotificationReq());
     }, [dispatch]),
   );
 
   useEffect(() => {
+    dispatch(getPostRequest());
     dispatch(getProfileRequest());
   }, [dispatch]);
 

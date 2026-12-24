@@ -56,6 +56,19 @@ const formatDuration = seconds => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 };
 
+const URI_TTL_MS = 50 * 60 * 1000;
+const uriCache = new Map();
+
+const getCachedMediaUri = (file, mediaBaseUrl, config, folder) => {
+  if (!file) return null;
+  const key = `${folder}|${file}`;
+  const hit = uriCache.get(key);
+  if (hit && Date.now() - hit.at < URI_TTL_MS) return hit.uri;
+  const uri = resolveMediaUri(file, mediaBaseUrl, config, folder);
+  uriCache.set(key, { uri, at: Date.now() });
+  return uri;
+};
+
 const ImageSlide = React.memo(({ uri, slideStyle, mediaStyle, onError }) => {
   const [isLoading, setIsLoading] = useState(true);
 
@@ -451,17 +464,20 @@ const MediaPreviewModal = ({
         mediaItem?.media_url ??
         mediaItem?.url ??
         mediaItem?.uri;
-      const resolvedUri = rawUri
-        ? resolveMediaUri(rawUri, mediaBaseUrl, config, 'post_media')
-        : null;
-      const posterUri = mediaItem?.thumbnail_image
-        ? resolveMediaUri(
-            mediaItem.thumbnail_image,
-            mediaBaseUrl,
-            config,
-            'thumbnail',
-          )
-        : undefined;
+
+      const resolvedUri = getCachedMediaUri(
+        rawUri,
+        mediaBaseUrl,
+        config,
+        'post_media',
+      );
+      const posterUri =
+        getCachedMediaUri(
+          mediaItem?.thumbnail_image,
+          mediaBaseUrl,
+          config,
+          'thumbnail',
+        ) ?? undefined;
 
       const isVideo = isVideoMedia(mediaItem);
       const isCurrentSlide = visible && index === activeIndex;
