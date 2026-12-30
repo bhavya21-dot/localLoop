@@ -76,7 +76,6 @@ yarn-error.log
 
 # Environemnt Variables
 keys*.json
-src/Assets
 ios/tmp.xcconfig
 LocalLoop.postman_collection 10.json
 NEW SLICING
